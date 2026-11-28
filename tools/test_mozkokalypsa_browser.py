@@ -15,14 +15,14 @@ with sync_playwright() as pw:
  requests=[];page.on('request',lambda r:requests.append({'url':r.url,'method':r.method}))
  try:
   page.goto(origin+'/?mozkokalypsa=preview',wait_until='domcontentloaded')
-  page.locator('#mozkokalypsaInvite:not(.hidden)').wait_for();page.wait_for_function('!!puzzleDB && !document.documentElement.classList.contains("proplet-current-ui-booting") && !document.getElementById("propletBootScreen") && typeof document.querySelector("#mkInviteButton")?.onclick==="function"');page.wait_for_timeout(500)
+  page.locator('[data-os-key=playtest]').wait_for();page.wait_for_function('!!puzzleDB && !document.documentElement.classList.contains("proplet-current-ui-booting") && !document.getElementById("propletBootScreen") && typeof document.querySelector("#mkInviteButton")?.onclick==="function"');page.wait_for_timeout(500)
   page.screenshot(path=str(args.output/'01-invite-mobile.png'),full_page=True)
   page.evaluate("document.documentElement.dataset.theme='dark'")
   page.screenshot(path=str(args.output/'01b-invite-dark-mobile.png'),full_page=True)
   page.evaluate("document.documentElement.dataset.theme='light'")
   assert page.locator('#onboardingModal').get_attribute('class').find('hidden')>=0
   baseline=page.evaluate('JSON.stringify({completed:getState().completed,inProgress:getState().inProgress,queue:getQueue()})')
-  page.locator('#mkInviteButton').click();page.locator('#mkBoardList button').first.click()
+  page.locator('[data-os-key=playtest]').click();page.locator('#mkBoardList button').first.click()
   page.wait_for_function("currentGame?.mode==='playtest' && currentScreen==='game'")
   # One word through actual pointer gestures, using the frozen path as a test oracle.
   path=page.evaluate('currentGame.puzzle.answers[0].path')
@@ -41,7 +41,7 @@ with sync_playwright() as pw:
   assert page.evaluate('currentGame.calmMode') is True
   page.evaluate("nav('daily')")
   first_id=page.evaluate('currentGame.puzzle.id')
-  page.reload(wait_until='domcontentloaded');page.wait_for_function('!!puzzleDB');page.locator('#mkInviteButton').click();page.locator('#mkBoardList button').first.click()
+  page.reload(wait_until='domcontentloaded');page.wait_for_function('!!puzzleDB');page.locator('[data-os-key=playtest]').click();page.locator('#mkBoardList button').first.click()
   page.wait_for_function("currentGame?.mode==='playtest'")
   assert page.evaluate('currentGame.found.length')==1
   assert page.evaluate('currentGame.hints')==1
@@ -61,7 +61,7 @@ with sync_playwright() as pw:
     tp.on('request',lambda r:requests.append({'url':r.url,'method':r.method}))
     tp.goto(origin+'/?mozkokalypsa=preview',wait_until='domcontentloaded')
     tp.wait_for_function('!!puzzleDB && !document.documentElement.classList.contains("proplet-current-ui-booting") && !document.getElementById("propletBootScreen") && typeof document.querySelector("#mkInviteButton")?.onclick==="function"')
-    tp.locator('#mkInviteButton').click();tp.locator('#mkBoardList button').nth(1).click()
+    tp.locator('[data-os-key=playtest]').click();tp.locator('#mkBoardList button').nth(1).click()
     tp.wait_for_function("currentGame?.mode==='playtest' && document.body.classList.contains('game-tablet-portrait')")
     tp.wait_for_timeout(250)
     assert tp.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
@@ -83,7 +83,7 @@ with sync_playwright() as pw:
     page.locator('#mkResultNext').click()
     assert page.locator('#mkResultModal').is_visible()
     page.locator('#mkResultMenu').click()
-    page.locator('#mkInviteButton').click()
+    page.locator('[data-os-key=playtest]').click()
     page.locator('#mkHubModal:not(.hidden)').wait_for()
     assert 'doplnit hodnocení' in page.locator('#mkBoardList button').first.inner_text()
     page.locator('#mkBoardList button').first.click()
