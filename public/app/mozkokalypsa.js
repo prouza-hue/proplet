@@ -183,7 +183,7 @@ function deadlineLabel(){
  const time=new Intl.DateTimeFormat('cs-CZ',options).format(end);
  const midnight=time==='00:00';
  const day=new Intl.DateTimeFormat('cs-CZ',{timeZone:'Europe/Prague',weekday:'short',day:'numeric',month:'numeric'}).format(end-(midnight?1:0));
- return `${status?.deadlineIsExample?'Ukázkový konec':'Konec'}: ${day} ve ${midnight?'24:00':time} · český čas`;
+ return `${status?.deadlineIsExample?'Ukázkový konec':'Konec'}: ${day} ve ${midnight?'24:00':time} (český čas)`;
 }
 function stopCountdown(){clearTimeout(countdownTimer);countdownTimer=null}
 function updateCountdown(){
@@ -229,7 +229,7 @@ function render(){
  }
  const deadline=deadlineLabel();$('#mkInviteDeadline').textContent=deadline;
  const hubDeadline=$('#mkHubDeadline');if(hubDeadline)hubDeadline.textContent=deadline;
- const progress=$('#mkInviteProgressText');if(progress)progress.textContent=`${count}/${TOTAL} dohráno · ${reviewed} ohodnoceno`;
+ const progress=$('#mkInviteProgressText');if(progress)progress.textContent=`${count}/${TOTAL} dohráno, ${reviewed} ohodnoceno`;
  const marks=$('#mkInviteProgress')?.children||[];
  for(let i=0;i<marks.length;i++){
   const row=stored(status.order?.[i]);
@@ -250,10 +250,10 @@ async function hub(){
  const root=$('#mkBoardList');root.replaceChildren();
  status.order.forEach((id,i)=>{
   const row=stored(id),button=document.createElement('button');button.type='button';button.className='secondary-btn mk-board-link';
-  button.textContent=`${i+1}. deska${row?.completed?(rated(row)?' · hotovo · +200 XP':' · doplnit hodnocení'):row?.progress?.elapsedMs?' · pokračovat':''}`;
-  if(round3()&&row?.completed&&rated(row))button.textContent=`${i+1}. deska · ohodnoceno` ;
+  button.textContent=`${i+1}. deska${row?.completed?(rated(row)?' - hotovo (+200 XP)':' - doplnit hodnocení'):row?.progress?.elapsedMs?' - pokračovat':''}`;
+  if(round3()&&row?.completed&&rated(row))button.textContent=`${i+1}. deska - ohodnoceno` ;
   button.disabled=!round3()&&!!row?.completed&&rated(row);button.onclick=()=>row?.conflict?resolveConflict(id):launch(id);
-  if(row?.conflict)button.textContent=`${i+1}. deska · obnovit postup`;
+  if(row?.conflict)button.textContent=`${i+1}. deska - obnovit postup`;
   root.appendChild(button);
  });
  $('#mkHubNote').textContent=status.qa?'Náhled druhého kola. Hraní a hodnocení zůstávají jen v tomto zařízení; žádné skutečné XP se nepřipisují.':'Vyber si desku. Za dohrání a odeslané hodnocení náročnosti i zábavnosti dostaneš 200 XP. Všechno stihni před uzávěrkou. Denní série se nemění.';
@@ -315,7 +315,7 @@ function renderSync(){
 function showResult(row){
  feedbackBoard=row.board_id;inspecting=false;$('#mkReturnRating')?.classList.add('hidden');
  const p=row.progress||{};
- $('#mkResultStats').textContent=`${global.fmtTime(p.elapsedMs||0)} · ${p.moves||0} tahů · ${p.hints||0} nápověd`;
+ $('#mkResultStats').textContent=`${global.fmtTime(p.elapsedMs||0)} - ${p.moves||0} tahů, ${p.hints||0} nápověd`;
  $('#mkResultTitle').textContent=completeCount()===TOTAL?'Všech dvanáct. Respekt.':'Další deska je doma.';
  if(round3()){$('#mkResultTitle').textContent=completeCount()===TOTAL?'Celá osmička rozpletená.':'Další deska je doma.';$('#mkResultNext').textContent=completeCount()===TOTAL?'Uložit hodnocení':'Uložit a další deska'}
  $('#mkRatingDifficulty').value=row.feedback?.difficulty||'';$('#mkRatingFun').value=row.feedback?.fun||'';$('#mkRatingNote').value=row.feedback?.note||'';

@@ -36,7 +36,7 @@
     const source=puzzle?.source;if(!source?.url||!/^https:\/\//i.test(String(source.url)))return '';
     const href=esc(String(source.url)),label=esc(source.label||'zdroj');
     if(source.author){
-      const byline=[source.author,source.work].filter(Boolean).map(esc).join(' · ');
+      const byline=[source.author,source.work].filter(Boolean).map(esc).join(', ');
       return `<span>${byline}</span><a href="${href}" target="_blank" rel="noopener noreferrer">Zdroj ↗</a>`;
     }
     return `<span>Zdroj:</span><a href="${href}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
@@ -102,7 +102,7 @@
 
   function rowMarkup(rows){
     if(typeof rankingExpandedRows==='function')return rankingExpandedRows(rows||[]);
-    return (rows||[]).map(row=>`<div class="mini-leader-row result-player-row ${row.isMine?'me':''}" data-result-elapsed="${esc(row.elapsedMs??'')}" data-result-moves="${esc(row.moves??'')}" data-result-hints="${esc(row.hintsUsed??'')}" data-result-clean="${typeof row.cleanSolve==='boolean'?String(row.cleanSolve):''}"><b class="result-player-rank">${Number(row.rank)||'—'}.</b><span class="result-player-avatar" data-player-avatar="${esc(row.avatar||'🎭')}">${esc(row.avatar||'🎭')}</span><span class="result-player-copy"><strong>${row.isMine?'Ty':esc(row.name||'Anonymní propletač')}</strong><small>${cleanLabel(row)} · ${countCzLocal(Number(row.moves)||0,'tah','tahy','tahů')}</small></span><em class="result-player-time">${fmtTimeLocal(row.elapsedMs)}</em></div>`).join('');
+    return (rows||[]).map(row=>`<div class="mini-leader-row result-player-row ${row.isMine?'me':''}" data-result-elapsed="${esc(row.elapsedMs??'')}" data-result-moves="${esc(row.moves??'')}" data-result-hints="${esc(row.hintsUsed??'')}" data-result-clean="${typeof row.cleanSolve==='boolean'?String(row.cleanSolve):''}"><b class="result-player-rank">${Number(row.rank)||'—'}.</b><span class="result-player-avatar" data-player-avatar="${esc(row.avatar||'🎭')}">${esc(row.avatar||'🎭')}</span><span class="result-player-copy"><strong>${row.isMine?'Ty':esc(row.name||'Anonymní propletač')}</strong><small>${cleanLabel(row)} - ${countCzLocal(Number(row.moves)||0,'tah','tahy','tahů')}</small></span><em class="result-player-time">${fmtTimeLocal(row.elapsedMs)}</em></div>`).join('');
   }
   function fitLongRankingNames(root){
     root?.querySelectorAll?.('.result-player-copy>strong').forEach(name=>{
@@ -115,7 +115,7 @@
     if(typeof rankingExpandMarkup==='function')return rankingExpandMarkup({total:data?.total,myRank:data?.myRank});
     const total=Number(data?.total||0);if(total<=1)return '';
     const rank=Number(data?.myRank||0);
-    return `<details class="ranking-expand"><summary>Zobrazit pořadí · ${countCzLocal(total,'hráč','hráči','hráčů')}</summary><p class="ranking-expanded-position">${rank?`Tvoje pozice: ${rank}. z ${total}.`:'Celkové pořadí hráčů.'}</p><div class="ranking-expanded-rows"></div><button type="button" class="secondary-btn ranking-more">Načíst pořadí</button></details>`;
+    return `<details class="ranking-expand"><summary>Zobrazit pořadí (${countCzLocal(total,'hráč','hráči','hráčů')})</summary><p class="ranking-expanded-position">${rank?`Tvoje pozice: ${rank}. z ${total}.`:'Celkové pořadí hráčů.'}</p><div class="ranking-expanded-rows"></div><button type="button" class="secondary-btn ranking-more">Načíst pořadí</button></details>`;
   }
   async function fetchTajenkaPage(puzzleId,offset=null){
     const headers={},token=profileToken();
@@ -178,7 +178,7 @@
       return;
     }
     const topLine=total===1?'První hráč této Tajenky.':`Patříš mezi nejlepších ${Number(data?.topPercent)||1} % hráčů této Tajenky.`;
-    box.innerHTML=`<div class="daily-world-summary"><div><strong>${rank}.</strong><span>místo</span></div><p>${topLine}</p></div><div class="daily-world-neighbours">${rowMarkup(rows)}</div>${expansionMarkup(data)}<small class="daily-world-privacy">Jméno se ukáže jen po souhlasu · ostatní mají anonymní přezdívku.</small>`;
+    box.innerHTML=`<div class="daily-world-summary"><div><strong>${rank}.</strong><span>místo</span></div><p>${topLine}</p></div><div class="daily-world-neighbours">${rowMarkup(rows)}</div>${expansionMarkup(data)}<small class="daily-world-privacy">Jméno se ukáže jen po souhlasu. Ostatní mají anonymní přezdívku.</small>`;
     fitLongRankingNames(box);
     bindTajenkaExpansion(box,data,puzzleId);
   }
@@ -214,7 +214,7 @@
   }
   function resultLine(result){
     const elapsed=Number(result?.elapsedMs)||0,moves=Math.max(0,Number(result?.moves)||0);
-    return `${fmtTimeLocal(elapsed)} · ${countCzLocal(moves,'tah','tahy','tahů')} · Tajenka`;
+    return `${fmtTimeLocal(elapsed)} - ${countCzLocal(moves,'tah','tahy','tahů')} (Tajenka)`;
   }
   function cleanLabel(result){
     const hints=Math.max(0,Number(result?.hints??result?.hintsUsed)||0);
@@ -238,7 +238,7 @@
     q('#tajenkaWinPhrase',modal)?.classList.add('hidden');
     const text=q('#winText',modal);if(text)text.textContent=resultLine(result);syncTajenkaSourceLine(modal,puzzleId);
     const chips=q('.win-summary-chips',modal);chips?.classList.remove('hidden');
-    const xp=q('#winXp',modal);if(xp){xp.textContent=review?'Náhled · bez XP':!recap&&game?.isReplay?'Bez dalších XP':'+200 XP';xp.classList.remove('hidden')}
+    const xp=q('#winXp',modal);if(xp){xp.textContent=review?'Náhled bez XP':!recap&&game?.isReplay?'Bez dalších XP':'+200 XP';xp.classList.remove('hidden')}
     const clean=q('#winClean',modal);if(clean){clean.textContent=cleanLabel(result);clean.classList.remove('hidden','hinted')}
     const share=q('#winShareBtn',modal);
     if(share){

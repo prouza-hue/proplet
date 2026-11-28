@@ -52,7 +52,7 @@
       return;
     }
 
-    if(sub&&d.textContent==='Vypnout')dt.textContent='Zapnuto na tomto zařízení · Daily i pondělní novinky.';
+    if(sub&&d.textContent==='Vypnout')dt.textContent='Na tomto zařízení dostáváš upozornění na Denní výzvu i pondělní novinky.';
     else if(!sub&&permission!=='denied'&&d.textContent==='Zapnout')dt.textContent='Vypnuto na tomto zařízení.';
   };
 

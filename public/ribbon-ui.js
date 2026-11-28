@@ -4,7 +4,7 @@
 document.documentElement.classList.add('ribbon-ui','tiskarna-ui');
 const catalog=global.PropletRibbonCatalog||{};
 function identity(label,category){
- const name=String(label||'').replace(/^Nový odznak · /,'').replace(/^\d+[. ·–-]*\s*/, '').trim();
+ const name=String(label||'').replace(/^Nový odznak\s*[:·–—-]\s*/,'').replace(/^\d+[. ·–-]*\s*/, '').trim();
  if(category)return {name,key:catalog[category]?.[name]};
  const matches=Object.values(catalog).map(f=>f[name]).filter(Boolean);
  return {name,key:matches.length===1?matches[0]:null};

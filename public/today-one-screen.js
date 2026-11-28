@@ -31,8 +31,8 @@
   const mainAction=complete&&hasDaily?'#studioDailyResult button':'#playDailyBtn';
   const target=q(mainAction),style=getComputedStyle(hero);
   const shortAction=complete||/výsledek/i.test(text(play))?'Výsledek':/pokračovat/i.test(text(play))?'Pokračovat':/načíst|zkusit/i.test(text(play))?'Zkusit znovu':'Hrát';
-  const metrics=text(daily?.querySelector('.studio-result-metrics'));
-  const meta=q('#dailyMeta'),metaDetails=meta?.children.length?[...meta.children].filter(e=>!e.classList.contains('studio-xp')).map(text).join(' · '):text(meta);
+  const metrics=text(daily?.querySelector('.studio-result-metrics')).replace(/\s+·\s+/g,' - ');
+  const meta=q('#dailyMeta'),metaDetails=meta?.children.length?[...meta.children].filter(e=>!e.classList.contains('studio-xp')).map(text).filter(Boolean).join(' - '):text(meta);
   const feature={key:'feature',title:text(q('#dailyHeroTitle'))||'Denní výzva',art:q('#studioDailyArt')?.getAttribute('src'),
    detail:complete?'✓ Hotovo':metaDetails,metrics:complete?metrics:'',
    reward:complete?'':reward(q('#dailyMeta')),action:shortAction,target:mainAction,disabled:!target||!!target.disabled,
@@ -40,7 +40,7 @@
    colors:['--feature','--feature-ink','--feature-muted','--feature-action'].map(k=>style.getPropertyValue(k).trim())};
   feature.label=[feature.title,feature.detail,feature.metrics,feature.reward,complete?'Zobrazit výsledek':text(play)].filter(Boolean).join('. ');
   const tiles=[];
-  if(special&&hasDaily)tiles.push({key:'daily-result',title:'Denní',detail:'✓ '+(metrics.split(' · ')[0]||'Hotovo'),art:'/rewards/printshop/symbol-daily.svg',target:'#studioDailyResult button',label:'Zobrazit výsledek Denní výzvy. '+metrics,kind:'daily-done'});
+  if(special&&hasDaily)tiles.push({key:'daily-result',title:'Denní',detail:'✓ '+(daily.dataset.primaryMetric||metrics.split(' - ')[0]||'Hotovo'),art:'/rewards/printshop/symbol-daily.svg',target:'#studioDailyResult button',label:'Zobrazit výsledek Denní výzvy. '+metrics,kind:'daily-done'});
   else if(special)tiles.push({key:'daily-base',title:'Denní',detail:'Základní výzva',art:'/rewards/printshop/symbol-daily.svg',target:'#playDailyBtn',label:'Otevřít základní Denní výzvu',kind:'daily-choice'});
   const extra=q('#studioExtraCard'),tajenka=q('#tajenkaPreviewCard');
   if(visible(extra)){const detail=reward(extra)?'':text(extra.querySelector('p')?.lastElementChild);tiles.push({key:'extra',title:'Extra',detail:/^(?:✓\s*)?(?:Hotovo|Dokončeno)$/i.test(detail)?'✓ Hotovo':detail,reward:reward(extra),art:icon(extra),target:'#studioExtraCard>button',label:'Extra. '+separatedText(extra.querySelector('p'))+'. '+text(extra.querySelector('button')),kind:'extra'});}
@@ -52,13 +52,13 @@
   const archiveResume=q('#axArchiveResume'),freeResume=q('#homeResumeCard');
   const resume=visible(archiveResume)?archiveResume:visible(freeResume)?freeResume:null;
   const difficultyCount=document.querySelectorAll('#difficultyCards [data-play-free]').length;
-  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv · '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?text(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
+  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?text(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
   const newsTarget='#todayNewContentBanner #playTodayNewContentBtn';
   const playTile=!resume&&visible(q('#todayNewContentBanner'))&&q(newsTarget)
    ?{key:'monday-five',title:'Pondělní pětka',detail:'Hrát novinky',art:'/weekly-banner-icon-optimized.svg',target:newsTarget,kind:free.kind}
    :free;
   complete?tiles.unshift(playTile):tiles.push(playTile);
-  tiles.push({key:'team',title:'Soutěže',detail:'Týdenní · měsíční',art:'/assets/navigation/competitions-v1.webp',target:'.bottom-nav [data-nav="leaderboard"]',label:'Otevřít soutěže. Týdenní a měsíční soutěž.',kind:'team'});
+  tiles.push({key:'team',title:'Soutěže',detail:'Týdenní a měsíční',art:'/assets/navigation/competitions-v1.webp',target:'.bottom-nav [data-nav="leaderboard"]',label:'Otevřít soutěže. Týdenní a měsíční soutěž.',kind:'team'});
   if(tiles.length<4&&q('#axPlayArchive [data-archive-action="open"]'))tiles.push({key:'archive',title:'Archiv',detail:'800 desek',art:'/assets/archive/archive-letterpress-v2.webp',target:'#axPlayArchive [data-archive-action="open"]',label:'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
   const week=[...document.querySelectorAll('#dailyWeekRhythm .daily-week-day')].map(e=>({day:text(e.querySelector('b')),art:e.querySelector('.daily-week-icon')?.getAttribute('src'),extra:e.querySelector('.daily-week-special-mark')?.getAttribute('src'),active:e.classList.contains('active')}));
   const pending=[];
@@ -69,7 +69,7 @@
   if(visible(referral)){
    const progress=text(referral.querySelector('.ref-progress-caption strong'));
    const accept=referral.querySelector('[data-ref-accept]');
-   pending.push({key:'referral',title:referral.classList.contains('ref-paid')?'Bonus +1 000 XP':progress?'Pozvánka · '+progress:text(referral.querySelector('h2')),target:accept?'#referralHome [data-ref-accept]':referral.querySelector('[data-ref-play]')?'#referralHome [data-ref-play]':'.bottom-nav [data-nav="profile"]'});
+   pending.push({key:'referral',title:referral.classList.contains('ref-paid')?'Bonus +1 000 XP':progress?'Pozvánka: '+progress:text(referral.querySelector('h2')),target:accept?'#referralHome [data-ref-accept]':referral.querySelector('[data-ref-play]')?'#referralHome [data-ref-play]':'.bottom-nav [data-nav="profile"]'});
   }
   if(visible(q('#rescueCard')))pending.push({key:'rescue',title:text(q('#rescueTitle'))||'Zachránit sérii',target:'#rescueBtn'});
   if(visible(q('#mozkokalypsaInvite')))pending.push({key:'playtest',title:text(q('#mkInviteTitle')),target:'#mkInviteButton'});

@@ -22,7 +22,7 @@ function fixture(){
    addEventListener:(name,fn)=>events.set(name,fn)},
   nav:screen=>{context.currentScreen=screen;events.get('proplet:screen-changed')({detail:{screen}});},
   rankingsOrchestration:()=>({openView(){}}),openProfileModal(){},openTeamMembershipModal(){},openFamilyLeagueModal(){},
-  window:{PropletRankings:{mountViewNavigation(){}}}};
+  window:{PropletRankings:require('../../public/app/rankings/rankings.js')}};
  vm.runInNewContext(source,context);
  function respond(requests,data=metadata,rankingName='Aktuální tým'){
   for(const request of requests){
@@ -44,6 +44,19 @@ test('guest sees exact tied gold totals and escaped names without personal troph
  assert.match(html,/class="pos">3\./);assert.doesNotMatch(html,/váš tým/);
  assert.equal(f.get('.week-nav').hidden,false);
  f.get('#medalsTab').onclick();assert.equal(f.get('#medals').hidden,false);assert.equal(f.get('#week').hidden,true);
+});
+test('weekly standings display the shared Czech member counts',async()=>{
+ const f=fixture();f.open();
+ const counts=[0,1,2,4,5,11,12,21,22];
+ const teams=counts.map((memberCount,index)=>({name:'Tým '+index,rank:index+1,xp:0,memberCount}));
+ for(const request of f.pending){
+  request.resolve(request.url.startsWith('/api/rankings/xp')?{teams}:metadata);
+ }
+ await tick();
+ const html=f.get('.rank-list').innerHTML;
+ for(const expected of ['0 členů','1 člen','2 členové','4 členové','5 členů','11 členů','12 členů','21 členů','22 členové']){
+  assert.ok(html.includes('<small>'+expected+'</small>'),expected);
+ }
 });
 test('archive paging uses frozen standings, boundaries and return to current week',async()=>{
  const f=fixture();f.open();f.respond(f.pending);await tick();

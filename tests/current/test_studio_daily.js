@@ -40,7 +40,7 @@ assert.equal(nodes.get('#dailyHeroTitle').textContent,'Extra výzva');
 assert.match(nodes.get('#dailyMeta').innerHTML,/>Mozkožrout<.*>\+200 XP</,'difficulty stays readable in metadata, not the large heading');
 assert.equal(nodes.get('#studioDailyArt').src,'/difficulty/printshop/hardcore.webp');
 assert.equal(nodes.get('#studioExtraCard').hidden,true);
-assert.equal(nodes.get('#studioDailyResult').querySelector('.studio-result-metrics').textContent,'2:03 · 7 tahů');
+assert.equal(nodes.get('#studioDailyResult').querySelector('.studio-result-metrics').textContent,'2:03 - 7 tahů');
 assert.equal(nodes.get('#studioDailyResult').parentElement,nodes.get('#screen-daily'),'base result remains separate when Extra owns the hero');
 ui.start();assert.equal(routes.pop(),'special');
 

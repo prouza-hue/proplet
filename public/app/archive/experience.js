@@ -148,7 +148,7 @@ function home(){
  const latest=Object.values(getState().inProgress||{}).filter(r=>r.mode==='free').sort((a,b)=>(b.savedAt||0)-(a.savedAt||0))[0];
  const archiveResume=latest&&read().progress[latest.puzzleId];let resume=q('#axArchiveResume');
  if(archiveResume){if(!resume){resume=document.createElement('button');resume.id='axArchiveResume';resume.className='home-resume-card';root.prepend(resume);}
-  const level=Number(latest.puzzleId.split('-').pop());resume.dataset.archiveStart=latest.puzzleId;const copy='<span class="home-resume-icon">'+difficultyIconMarkup(latest.difficulty,'home-resume-difficulty-icon')+'</span><span class="home-resume-copy"><strong>Rozehráno v Archivu: '+labels[latest.difficulty]+' · deska '+level+'</strong></span><b>Pokračovat <i>→</i></b>';if(resume.innerHTML!==copy)resume.innerHTML=copy;q('#homeResumeCard')?.classList.add('hidden');
+  const level=Number(latest.puzzleId.split('-').pop());resume.dataset.archiveStart=latest.puzzleId;const copy='<span class="home-resume-icon">'+difficultyIconMarkup(latest.difficulty,'home-resume-difficulty-icon')+'</span><span class="home-resume-copy"><strong>Rozehráno v Archivu: '+labels[latest.difficulty]+' - deska '+level+'</strong></span><b>Pokračovat <i>→</i></b>';if(resume.innerHTML!==copy)resume.innerHTML=copy;q('#homeResumeCard')?.classList.add('hidden');
  }else{resume?.remove();q('#homeResumeCard')?.classList.remove('hidden');}
   // Stable nodes retain their real handlers; the Today owner applies one direct-child order.
   window.PropletHomeLayout?.orderDailyNodes?.();
@@ -202,7 +202,7 @@ async function install(){
   if(!g?.puzzle?.meta?.archiveExperience)return;
   const s=read(g.archiveScope);delete s.progress[g.puzzle.id];write(s,g.archiveScope);
   q('#winMenuBtn').textContent='Zpět do Archivu';q('#winPrimaryBtn').textContent='Vybrat jinou desku';
-  q('#winText').textContent=labels[g.puzzle.difficulty]+' · archivní deska '+g.puzzle.meta.level+' · '+fmtTime(g.elapsedMs);
+  q('#winText').textContent=labels[g.puzzle.difficulty]+', archivní deska '+g.puzzle.meta.level+' - '+fmtTime(g.elapsedMs);
   q('#levelLeaderboardBox').classList.add('hidden');
   renderResult(g);
   q('#winModal').classList.add('ax-archive-result');
@@ -267,7 +267,7 @@ function detail(id){
  const r=row(id);if(!r)return;const done=completion(r),progress=getState().inProgress['free:'+id],earned=paid(r),guest=!getProfile()?.token;
  const heading=earned===true?'Odměna už je tvoje':earned===false?'Čeká na tebe '+r.rewardXp+' XP':guest?'Zahraj si i bez účtu':'Odměna zatím není ověřená';
  const copy=earned===true?'Historickou odměnu za tuto úroveň už máš získanou. Desku si přesto můžeš zahrát kdykoli.':earned===false?'Tuhle odměnu ještě nemáš. Novější desky se počítají zvlášť.':guest?'Výsledek uložíme v tomto zařízení. Dostupnost historické odměny ověříme po přihlášení.':'Přehled odměn se nepodařilo načíst. Hrát můžeš; XP potvrdí server po připojení.';
- modal('<div class="ax-detail-heading">'+difficultyIconMarkup(r.difficulty,'ax-detail-art')+'<div><h2 id="axModalTitle">Deska '+r.level+'</h2><p>'+labels[r.difficulty]+' · Archiv</p></div></div><div class="ax-detail-reward"><strong>'+heading+'</strong><p>'+copy+'</p></div><p class="ax-detail-state">'+(progress?'Rozehráno · '+progress.found.length+' slov nalezeno':done?'Tuto desku už máš odehranou.':'Tuto desku jsi ještě nehrál.')+'</p><button class="primary-btn big" data-archive-start="'+id+'">'+(progress?'Pokračovat':done?'Zahrát znovu':'Hrát desku '+r.level)+' →</button>','ax-detail');
+ modal('<div class="ax-detail-heading">'+difficultyIconMarkup(r.difficulty,'ax-detail-art')+'<div><h2 id="axModalTitle">Deska '+r.level+'</h2><p>'+labels[r.difficulty]+' (Archiv)</p></div></div><div class="ax-detail-reward"><strong>'+heading+'</strong><p>'+copy+'</p></div><p class="ax-detail-state">'+(progress?'Rozehráno, '+progress.found.length+' slov nalezeno':done?'Tuto desku už máš odehranou.':'Tuto desku jsi ještě nehrál.')+'</p><button class="primary-btn big" data-archive-start="'+id+'">'+(progress?'Pokračovat':done?'Zahrát znovu':'Hrát desku '+r.level)+' →</button>','ax-detail');
 }
 function snapshot(g){const r=row(g.puzzle);return {solutionPolicyRevision:r.solutions.solutionPolicyRevision,found:g.found.map(f=>({word:f.word,path:[...f.path]})),revealed:g.archiveHints||[]};}
 function contract(g){return window.PropletArchiveSolutions.create(row(g.puzzle).puzzle,row(g.puzzle).solutions);}

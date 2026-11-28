@@ -51,7 +51,7 @@ function updateCard() {
   const action = entry.querySelector('.os-spojky-action-text');
   entry.dataset.state = status;
   const newBoardDetail = edition.week === 1 ? launchSubtitle(today(), edition.start) : '';
-  detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno · ${found} ze 3` : newBoardDetail;
+  detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno: ${found} ze 3` : newBoardDetail;
   entry.querySelector('.os-spojky-done').hidden = status !== 'complete';
   action.textContent = status === 'complete' ? 'Řetěz' : status === 'started' ? 'Pokračovat' : 'Hrát';
   entry.setAttribute('aria-label', status === 'complete' ? 'Prohlédnout dokončený řetěz Spojek' : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');

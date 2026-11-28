@@ -85,7 +85,7 @@
       updateWinAccountCta=function(){
         const result=originalUpdateWinAccountCta.apply(this,arguments);
         const button=document.querySelector('#winAccountBtn');
-        if(button&&!button.classList.contains('hidden'))button.textContent='🎁 Uložit postup · +500 XP';
+        if(button&&!button.classList.contains('hidden'))button.textContent='🎁 Uložit postup (+500 XP)';
         return result;
       };
     }

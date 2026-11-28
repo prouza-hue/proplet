@@ -98,7 +98,7 @@
       closeDialog();
       const started = await startGame(boards[context.board - 1], 'otisky', null, {otisky: context});
       if (started && currentGame?.otisky === context) {
-        const reward = context.completed.includes(context.board) ? 'Opakování · bez dalších XP'
+        const reward = context.completed.includes(context.board) ? 'Opakování bez dalších XP'
           : '300 XP za první dohrání. Počítají se jen do Vaší osobní hodnosti.';
         const hud = document.getElementById('cleanStatus');
         if (hud) hud.title = reward;
@@ -193,7 +193,7 @@
     boards.forEach((b, i) => {
       const n = i + 1;
       if (context.completed.includes(n) || n === next) {
-        menu.append(button((n === next ? 'Pokračovat · ' : 'Znovu · ') + b.title, () => open({edition:context.edition, preview:context.preview, board:n}), n === next));
+        menu.append(button((n === next ? 'Pokračovat: ' : 'Znovu: ') + b.title, () => open({edition:context.edition, preview:context.preview, board:n}), n === next));
       }
     });
     menu.append(button('Zavřít', leave));
@@ -244,7 +244,7 @@
     const complete = context.completed.length === chapterCount;
     const view = sheet(complete ? config.finale : game.puzzle.title);
     view.append(imprint(context));
-    view.append(element('p',receipt.awardedXp > 0 ? '+300 XP do osobní hodnosti' : 'Dohráno znovu · bez dalších XP','otisky-award'));
+    view.append(element('p',receipt.awardedXp > 0 ? '+300 XP do osobní hodnosti' : 'Dohráno znovu bez dalších XP','otisky-award'));
     if (complete) appendThanks(view, context.edition);
     const actions = actionBar();
     if (!complete) actions.append(button('Další deska', () => open({edition:context.edition, preview:context.preview}), true));

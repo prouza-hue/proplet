@@ -50,7 +50,7 @@
             message = body.detail || body.message || message;
             requestId = String(body.requestId || '').replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 24);
           } catch (_) {}
-          if (requestId) message += ` · kód ${requestId}`;
+          if (requestId) message += ` (kód ${requestId})`;
           const error = new Error(message);
           error.status = response.status;
           const retryAfter = response.headers?.get?.('Retry-After');

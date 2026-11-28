@@ -145,7 +145,7 @@
   const hasBenchmark=ctx=>Number.isFinite(ctx?.elapsedMs)&&Number.isFinite(ctx?.hintsUsed)&&Number.isFinite(ctx?.moves);
   const benchmarkShort=ctx=>{
     if(!hasBenchmark(ctx))return '🎯 Sdílená výzva';
-    return `🎯 Překonej ${fmtTime(ctx.elapsedMs)} · ${Number(ctx.hintsUsed||0)===0?'bez nápovědy':countCz(ctx.hintsUsed,'nápověda','nápovědy','nápověd')}`;
+    return `🎯 Překonej ${fmtTime(ctx.elapsedMs)} - ${Number(ctx.hintsUsed||0)===0?'bez nápovědy':countCz(ctx.hintsUsed,'nápověda','nápovědy','nápověd')}`;
   };
 
   const attachGameChallengeUi=ctx=>{
@@ -153,7 +153,7 @@
     document.body.classList.add('game-shared-challenge');
     currentGame.sharedChallenge=ctx;
     const label=document.querySelector('#gameModeLabel');
-    if(label){label.textContent=ctx.kind==='daily'?`Výzva od kamaráda · ${formatDateCZ(ctx.dailyDate)}`:ctx.kind==='tajenka'?'Tajenka od kamaráda':'Výzva od kamaráda';label.classList.remove('hidden')}
+    if(label){label.textContent=ctx.kind==='daily'?`Výzva od kamaráda na ${formatDateCZ(ctx.dailyDate)}`:ctx.kind==='tajenka'?'Tajenka od kamaráda':'Výzva od kamaráda';label.classList.remove('hidden')}
     const title=document.querySelector('.game-title');
     if(title){
       let target=document.querySelector('#sharedChallengeTarget');
@@ -221,7 +221,7 @@
     const attempt={elapsedMs:Math.max(1000,Math.round(g.elapsedMs||0)),hintsUsed:Number(g.hints||0),moves:Number(g.moves||0)};
     const verdict=challengeResult(attempt,ctx),card=ensureResultCard();
     if(card){
-      const benchmark=hasBenchmark(ctx)?`Cíl: ${fmtTime(ctx.elapsedMs)} · ${cleanLabel(ctx.hintsUsed)} · ${countCz(ctx.moves,'tah','tahy','tahů')}`:'Sdílená úroveň';
+      const benchmark=hasBenchmark(ctx)?`Cíl: ${fmtTime(ctx.elapsedMs)} - ${countCz(ctx.moves,'tah','tahy','tahů')}, ${cleanLabel(ctx.hintsUsed)}`:'Sdílená úroveň';
       card.className=`shared-challenge-result ${verdict.outcome}`;
       card.innerHTML=`<div class="shared-challenge-result-icon">${verdict.outcome==='win'?'🏆':verdict.outcome==='tie'?'🤝':'🎯'}</div><div><strong>${verdict.title}</strong><p>${verdict.copy}</p><small>${benchmark}</small></div>`;
     }
@@ -244,7 +244,7 @@
     u.searchParams.set('open','daily');u.searchParams.set('via','share-daily');
     return u.href;
   };
-  const performanceLine=rec=>`⏱ ${fmtTime(rec.elapsedMs)} · ${cleanLabel(rec.hintsUsed??rec.hints)}`;
+  const performanceLine=rec=>`⏱ ${fmtTime(rec.elapsedMs)} - ${cleanLabel(rec.hintsUsed??rec.hints)}`;
   const shareEvents={
     daily:['daily_share_clicked','daily_share_native_completed','daily_share_clipboard_completed','daily_share_created','daily_share_cancelled','daily_share_failed'],
     level:['level_share_clicked','level_share_native_completed','level_share_clipboard_completed','level_share_created','level_share_cancelled','level_share_failed'],
@@ -266,19 +266,19 @@
     const puzzle=g?.puzzle||daily?.puzzle,stored=daily?.active||null;
     const rec=g?.finished?{elapsedMs:g.elapsedMs,moves:g.moves,hintsUsed:g.hints??stored?.hintsUsed??0}:stored;
     if(!puzzle||!rec){showToast('Nejdřív dokonči Denní výzvu.');return}
-    const title='Proplet · Denní výzva';
-    const text=`☀️ Proplet · ${formatDateCZ(date)}\n${performanceLine(rec)}\nPřekonáš mě?`;
+    const title='Proplet - Denní výzva';
+    const text=`☀️ Proplet - ${formatDateCZ(date)}\n${performanceLine(rec)}\nPřekonáš mě?`;
     await sendShare(title,text,buildDailyUrl(puzzle,rec,date),'daily');
   };
   const shareCompetitive=async(puzzle,rec)=>{
     if(!puzzle||!rec)return;
-    const title=`Proplet · ${diffLabel(puzzle.difficulty)} · úroveň ${Number(puzzle.meta?.level)||'?'}`;
+    const title=`Proplet: ${diffLabel(puzzle.difficulty)} - úroveň ${Number(puzzle.meta?.level)||'?'}`;
     await sendShare(title,`🧩 ${title}\n${performanceLine(rec)}\nPřekonáš mě?`,buildChallengeUrl(puzzle,rec),'level');
   };
   const shareTajenka=async(puzzle,rec)=>{
     if(!puzzle||!rec)return;
     const u=new URL(SHARE_URL);u.searchParams.set('play',puzzle.id);u.searchParams.set('kind','tajenka');u.searchParams.set('open','tajenka');
-    await sendShare('Proplet · Tajenka',`✦ Proplet · Tajenku mám odhalenou!\n${performanceLine(rec)}\nOdhalíš ji taky?`,u.href,'tajenka');
+    await sendShare('Proplet - Tajenka',`✦ Proplet: Tajenku mám odhalenou!\n${performanceLine(rec)}\nOdhalíš ji taky?`,u.href,'tajenka');
   };
   function resumeInvitation(){
     if(pendingResolved){const {puzzle,ctx}=pendingResolved;pendingResolved=null;startSharedChallenge(puzzle,ctx);return true}

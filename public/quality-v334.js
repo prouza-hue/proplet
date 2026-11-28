@@ -36,7 +36,7 @@ function installRescue60s(){
     const baseRenderRescueCard=renderRescueCard;
     renderRescueCard=function(...args){
       const out=baseRenderRescueCard(...args);
-      try{if(rescueStatus?.state==='available')q('#rescueBtn').textContent=`Zachránit sérii · ${RESCUE_LIMIT_SECONDS} s`;}catch{}
+      try{if(rescueStatus?.state==='available')q('#rescueBtn').textContent=`Zachránit sérii (${RESCUE_LIMIT_SECONDS} s)`;}catch{}
       return out;
     };
   }
@@ -91,14 +91,14 @@ function installRescue60s(){
         ok=passed&&elapsed<=RESCUE_LIMIT_MS;
       }
     }catch(e){ok=false;showToast(`Záchranu se nepodařilo potvrdit: ${e.message}`)}
-q('#winModal').classList.remove('hidden');q('#winAccountBtn')?.classList.add('hidden');q('#winBadge').textContent=ok?'🔥':'💨';q('#winTitle').textContent=ok?'Série zachráněna!':'Série tentokrát padla';q('#winPraise').textContent=ok?'Minuta stačila. Série může dýchat dál.':'Nevadí. I série občas potřebuje nový začátek.';q('#winPraise').classList.remove('hidden');q('#winText').textContent=ok?`Hotovo za ${fmtTime(elapsed)}. Tvoje série pokračuje.`:'Pokus je vyčerpaný. Dnešní výzva může odstartovat novou sérii.';q('#winXp').textContent=ok?'Série pokračuje · bez XP':'Nový začátek';q('#winClean').classList.add('hidden');q('#winWords').innerHTML=ok?g.found.map(f=>`<span class="win-word" style="--word-color:${COLORS[f.colorIndex%COLORS.length]};background:color-mix(in srgb,${COLORS[f.colorIndex%COLORS.length]} 55%,white)">${f.word}</span>`).join(''):'';if(typeof renderWinBadges==='function')renderWinBadges();else q('#newBadgeBox')?.classList.add('hidden');q('#winReplayBtn').classList.add('hidden');q('#winShareBtn').classList.add('hidden');q('#winMenuBtn').classList.add('hidden');q('#winPrimaryBtn').textContent='Zpět na dnešek';renderWinFeedback();if(ok){confetti();fx('win')}else fx('wrong');await refreshRescueStatus();renderProfile();
+q('#winModal').classList.remove('hidden');q('#winAccountBtn')?.classList.add('hidden');q('#winBadge').textContent=ok?'🔥':'💨';q('#winTitle').textContent=ok?'Série zachráněna!':'Série tentokrát padla';q('#winPraise').textContent=ok?'Minuta stačila. Série může dýchat dál.':'Nevadí. I série občas potřebuje nový začátek.';q('#winPraise').classList.remove('hidden');q('#winText').textContent=ok?`Hotovo za ${fmtTime(elapsed)}. Tvoje série pokračuje.`:'Pokus je vyčerpaný. Dnešní výzva může odstartovat novou sérii.';q('#winXp').textContent=ok?'Série pokračuje (bez XP)':'Nový začátek';q('#winClean').classList.add('hidden');q('#winWords').innerHTML=ok?g.found.map(f=>`<span class="win-word" style="--word-color:${COLORS[f.colorIndex%COLORS.length]};background:color-mix(in srgb,${COLORS[f.colorIndex%COLORS.length]} 55%,white)">${f.word}</span>`).join(''):'';if(typeof renderWinBadges==='function')renderWinBadges();else q('#newBadgeBox')?.classList.add('hidden');q('#winReplayBtn').classList.add('hidden');q('#winShareBtn').classList.add('hidden');q('#winMenuBtn').classList.add('hidden');q('#winPrimaryBtn').textContent='Zpět na dnešek';renderWinFeedback();if(ok){confetti();fx('win')}else fx('wrong');await refreshRescueStatus();renderProfile();
   };
 
   const bindRescueButtons=()=>{
     const rescueBtn=q('#rescueBtn'),confirmBtn=q('#confirmRescueBtn');
     if(rescueBtn)rescueBtn.onclick=openRescueOffer;
     if(confirmBtn)confirmBtn.onclick=beginRescue;
-    try{if(rescueStatus?.state==='available'&&rescueBtn)rescueBtn.textContent=`Zachránit sérii · ${RESCUE_LIMIT_SECONDS} s`;}catch{}
+    try{if(rescueStatus?.state==='available'&&rescueBtn)rescueBtn.textContent=`Zachránit sérii (${RESCUE_LIMIT_SECONDS} s)`;}catch{}
   };
   bindRescueButtons();
   [50,200,600,1400].forEach(ms=>setTimeout(bindRescueButtons,ms));
@@ -108,7 +108,7 @@ q('#winModal').classList.remove('hidden');q('#winAccountBtn')?.classList.add('hi
 installRescue60s();
 
 const core=document.createElement('script');
-core.src='/quality-v334-core-v40114.js?v=game-hints1';
+core.src='/quality-v334-core-v40114.js?v=gameplay-copy1';
 core.async=false;
 core.onerror=()=>console.error('Proplet quality core se nepodařilo načíst.');
 document.head.appendChild(core);

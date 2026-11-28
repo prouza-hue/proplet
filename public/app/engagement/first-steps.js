@@ -149,7 +149,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     renderStarterCoach(n+1,titles[n],helped?'Zkus zvýrazněnou cestu. Pomoc je v pořádku.':copy[n]);
     $('#starterCoachStep').textContent=`${n+1} / 3`;
     $('#screen-game').classList.add('first-steps-training');
-    $('#gameDifficulty').textContent='Trénink · 3×3';
+    $('#gameDifficulty').textContent='Trénink 3×3';
     hideStarterHintNudge();renderGameBoard();renderGameHUD();updateGameFeel();return true;
   }
   function assist(g,force=false){

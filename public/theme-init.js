@@ -185,7 +185,7 @@
   }
 
   const styles=[
-    ['/app-play.css?v=ui-refinement2','propletAppPlayCss'],
+    ['/app-play.css?v=gameplay-copy1','propletAppPlayCss'],
     ['/ranking-polish.css?v=5','propletRankingPolishCss'],
     ['/app-onboarding.css?v=40140-s13b','propletAppOnboardingCss'],
     ['/difficulty-nudge.css?v=2','propletDifficultyNudgeCss'],
@@ -247,10 +247,10 @@
   };
 
   const loadExtras=async()=>{
-    loadScript('/challenge-cta-v3333.js?v=result-sticker1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=game-hints2','propletRuntimeMeta',{wait:true});
+    loadScript('/challenge-cta-v3333.js?v=gameplay-copy1','propletChallengeCtaV3333');
+    await loadScript('/runtime-meta.js?v=gameplay-copy1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
-    loadScript('/home-layout.js?v=all-resume1','propletHomeLayout');
+    loadScript('/home-layout.js?v=gameplay-copy1','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
     await loadScript('/account-auth.js?v=woodpecker1','propletAccountAuth',{wait:true});
     loadScript('/auth-recovery-guard-v3326.js?v=2','propletAuthRecoveryGuard');
@@ -258,18 +258,18 @@
     await loadScript('/app/client-diagnostics.js?v=actor-context1','propletClientDiagnostics',{wait:true});
     loadScript('/gesture-guard-v3325.js?v=clienterrors2','propletGestureGuard');
     await loadScript('/recognition/lexicon.js?v=bonuscs1','propletBonusLexicon',{wait:true});
-    loadScript('/valid-word-feedback-v3330.js?v=denni-tajenka2','propletValidWordFeedback');
-    loadScript('/copy-density-v3327.js?v=play-one-screen1','propletCopyDensity');
+    loadScript('/valid-word-feedback-v3330.js?v=gameplay-copy1','propletValidWordFeedback');
+    loadScript('/copy-density-v3327.js?v=gameplay-copy1','propletCopyDensity');
     loadScript('/push-retention-v3329.js?v=settingssimple1','propletPushRetention');
     loadScript('/account-team-v33210.js?v=3','propletAccountTeamIntegrity');
-    loadScript('/competitive-sharing-v3331.js?v=game-hints1','propletCompetitiveSharing');
-    loadScript('/footer-hotfix-v40120.js?v=search1','propletFooterHotfixV40120');
-    await loadScript('/account-bonus-v3331.js?v=monthly-releaseprep6','propletAccountBonusV3331',{wait:true});
-    await loadScript('/account-conversion-v3331.js?v=ui-refinement1','propletAccountConversionV3331',{wait:true});
-    loadScript('/settings-ia-v40122.js?v=game-hints1','propletSettingsIaV40122');
-    loadScript('/settings-polish-v40122.js?v=ui-refinement1','propletSettingsPolishV40122');
-    await loadScript('/printshop-release-polish.js?v=game-hints2','propletPrintshopReleasePolish',{wait:true});
-    await loadScript('/tajenka-release-fix.js?v=game-hints2','propletTajenkaReleaseFix',{wait:true});
+    loadScript('/competitive-sharing-v3331.js?v=gameplay-copy1','propletCompetitiveSharing');
+    loadScript('/footer-hotfix-v40120.js?v=gameplay-copy1','propletFooterHotfixV40120');
+    await loadScript('/account-bonus-v3331.js?v=gameplay-copy1','propletAccountBonusV3331',{wait:true});
+    await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
+    loadScript('/settings-ia-v40122.js?v=gameplay-copy1','propletSettingsIaV40122');
+    loadScript('/settings-polish-v40122.js?v=gameplay-copy1','propletSettingsPolishV40122');
+    await loadScript('/printshop-release-polish.js?v=gameplay-copy1','propletPrintshopReleasePolish',{wait:true});
+    await loadScript('/tajenka-release-fix.js?v=gameplay-copy1','propletTajenkaReleaseFix',{wait:true});
     loadScript('/tajenka-cadence-copy.js?v=denni-tajenka2','propletTajenkaCadenceCopy');
     loadScript('/tajenka-card-polish.js?v=result-heading2','propletTajenkaCardPolish');
     loadScript('/tajenka-runtime-polish.js?v=idleoffline1','propletTajenkaRuntimePolish');

@@ -7,9 +7,6 @@
   const $$=selector=>[...document.querySelectorAll(selector)];
 
   function polishStaticCopy(){
-    const freeSubtitle=$('#screen-free .screen-title .muted');
-    if(freeSubtitle)freeSubtitle.textContent='Série roste jen Denní výzvou.';
-
     const rankingTitle=$('#screen-leaderboard .screen-title');
     rankingTitle?.querySelector('.muted')?.remove();
 
@@ -32,61 +29,12 @@
       if(eyebrow){
         if(progress.resume){
           const level=Number(progress.resume?.meta?.level)||null;
-          eyebrow.textContent=`ROZEHRÁNO${level?` · ÚROVEŇ ${level}`:''}`;
+          eyebrow.textContent=`ROZEHRÁNO${level?` - ÚROVEŇ ${level}`:''}`;
         }else eyebrow.remove();
       }
       const history=card.querySelector('[data-played-levels]');
       if(history)history.textContent='▦ Postup a úrovně';
     });
-  }
-
-  function ensurePlayedHeader(){
-    const card=$('#playedLevelsModal .played-levels-card');
-    const title=$('#playedLevelsTitle');
-    const meta=$('#playedLevelsMeta');
-    if(!card||!title||!meta)return null;
-    card.querySelector(':scope > .eyebrow')?.remove();
-    let head=card.querySelector('.played-levels-head');
-    if(!head){
-      head=document.createElement('div');
-      head.className='played-levels-head';
-      const heading=document.createElement('div');
-      heading.className='played-levels-heading';
-      const icon=document.createElement('span');
-      icon.id='playedLevelsIcon';
-      icon.className='played-levels-icon';
-      const progress=document.createElement('div');
-      progress.id='playedLevelsProgress';
-      progress.className='played-levels-progress';
-      progress.setAttribute('aria-label','Načítám postup');
-      progress.style.setProperty('--progress','0%');
-      progress.innerHTML='<div><strong>…</strong><small>z 200</small></div>';
-      heading.append(icon,title);
-      head.append(heading,progress);
-      meta.before(head);
-      meta.classList.add('played-levels-meta');
-    }
-    return head;
-  }
-
-  function polishPlayedLevels(diff){
-    ensurePlayedHeader();
-    const card=$('#playedLevelsModal .played-levels-card');
-    const icon=$('#playedLevelsIcon');
-    const progress=$('#playedLevelsProgress');
-    const meta=$('#playedLevelsMeta');
-    const rows=$$('#playedLevelsList .played-level-row');
-    const total=typeof sortedFreeBank==='function'?sortedFreeBank(diff).length:200;
-    const done=typeof freeProgress==='function'?freeProgress(diff).done:rows.filter(row=>!row.classList.contains('transferred')).length;
-    const pct=total?Math.round(done/total*100):0;
-    if(card)card.dataset.diff=diff;
-    if(icon&&typeof difficultyIconMarkup==='function')icon.innerHTML=difficultyIconMarkup(diff,'played-levels-difficulty-icon');
-    if(progress){
-      progress.innerHTML=`<div><strong>${done}</strong><small>z ${total}</small></div>`;
-      progress.style.setProperty('--progress',`${pct}%`);
-      progress.setAttribute('aria-label',`${done} z ${total} odehraných úrovní`);
-    }
-    if(meta&&/^Postup\s+\d+\//.test(meta.textContent.trim()))meta.textContent='';
   }
 
   function polishLevelDetail(){
@@ -110,17 +58,6 @@
       const wrapped=function(...args){const result=base.apply(this,args);polishFreeCards();return result};
       wrapped.__copyDensity3327=true;
       renderFree=wrapped;
-    }
-    if(typeof openPlayedLevels==='function'&&!openPlayedLevels.__copyDensity3327){
-      const base=openPlayedLevels;
-      const wrapped=async function(diff,...args){
-        ensurePlayedHeader();
-        const result=await base.call(this,diff,...args);
-        if(result!==false&&(!$('#playedLevelsModal')?.__playedLevelsDifficulty||$('#playedLevelsModal').__playedLevelsDifficulty===diff))polishPlayedLevels(diff);
-        return result;
-      };
-      wrapped.__copyDensity3327=true;
-      openPlayedLevels=wrapped;
     }
     if(typeof openLevelDetail==='function'&&!openLevelDetail.__copyDensity3327){
       const base=openLevelDetail;

@@ -35,7 +35,7 @@ async function resolve(rows){await tick();assert(pending.length);pending.shift()
 (async()=>{
  prepare();assert.equal(board.resultContext,null);assert(!duplicate(),'loading has a visible performance fallback');
  assert.equal(nodes.get('#winTitle').textContent,'Původní tajenka');const byline=nodes.get('.tajenka-result-source').innerHTML;
- assert(byline.includes('Autor · Dílo')&&byline.includes('https://example.test/source'));
+ assert(byline.includes('Autor, Dílo')&&byline.includes('https://example.test/source'));
  await resolve([row()]);assert(duplicate(),'saved Tajenka recap uses its own identity even with stale Daily currentGame');
  assert.equal(board.resultContext.result,result);assert.equal(board.resultContext.kind,'tajenka');
  assert.equal(nodes.get('#winTitle').textContent,'Původní tajenka');assert.equal(nodes.get('.tajenka-result-source').innerHTML,byline);

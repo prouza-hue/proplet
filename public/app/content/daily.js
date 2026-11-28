@@ -26,7 +26,7 @@
       }
       const p=daily.puzzle,stats=deps.effectiveStats(),done=daily.active,upgrade=daily.legacy;
       if(dateLabel)dateLabel.textContent=deps.formatDateCZ(date);
-      if(meta)meta.textContent=`${deps.DIFF[p.difficulty].label} · ${deps.countCz(p.meta.cells,'políčko','políčka','políček')} · ${deps.countCz(p.answers.length,'slovo','slova','slov')}`;
+      if(meta)meta.textContent=`${deps.DIFF[p.difficulty].label} - ${deps.countCz(p.meta.cells,'políčko','políčka','políček')}, ${deps.countCz(p.answers.length,'slovo','slova','slov')}`;
       deps.renderDailyWeekRhythm(date);
       if(action)action.textContent=done?'Zobrazit dnešní výsledek':upgrade?'Zahrát novou dnešní výzvu':'Hrát dnešní výzvu';
       share?.classList.toggle('hidden',!done);

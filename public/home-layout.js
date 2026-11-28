@@ -128,7 +128,7 @@
         card.className='home-resume-card';
       }
       card.dataset.diff=difficulty;
-      card.innerHTML=`<span class="home-resume-icon">${difficultyIconMarkup(difficulty,'home-resume-difficulty-icon')}</span><span class="home-resume-copy"><strong>Rozehráno: ${htmlEsc(d.label)} · úroveň ${level}</strong></span><b>Pokračovat <i>→</i></b>`;
+      card.innerHTML=`<span class="home-resume-icon">${difficultyIconMarkup(difficulty,'home-resume-difficulty-icon')}</span><span class="home-resume-copy"><strong>Rozehráno: ${htmlEsc(d.label)} - úroveň ${level}</strong></span><b>Pokračovat <i>→</i></b>`;
       card.onclick=()=>startFree(difficulty);
       if(screenId==='screen-daily'){if(card.parentElement!==screen)screen.append(card)}
       else if(anchor.previousElementSibling!==card)screen.insertBefore(card,anchor);
@@ -152,7 +152,7 @@
     const days=streak===1?'den':streak>=2&&streak<=4?'dny':'dní';
     const remaining=l.next?Math.max(0,l.next.xp-points):0;
     const next=l.next?`<span class="studio-progress-next">Do hodnosti ${htmlEsc(l.next.name)} zbývá ${remaining.toLocaleString('cs-CZ')} XP</span>`:'';
-    root.innerHTML=`<img src="/rewards/printshop/symbol-streak.svg" alt="" width="38" height="42"><div><strong>${streak} ${days} v řadě</strong><span>${htmlEsc(l.current.name)} · ${points.toLocaleString('cs-CZ')} XP</span>${next}</div>`;
+    root.innerHTML=`<img src="/rewards/printshop/symbol-streak.svg" alt="" width="38" height="42"><div><strong>${streak} ${days} v řadě</strong><span>${htmlEsc(l.current.name)} (${points.toLocaleString('cs-CZ')} XP)</span>${next}</div>`;
   }
 
   function orderDailyNodes(){

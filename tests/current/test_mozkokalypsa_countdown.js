@@ -39,7 +39,7 @@ const settle=()=>new Promise(r=>setImmediate(r));
  winEvents.pagehide();assert.equal(timers.size,1);winEvents.pageshow();assert.equal(timers.size,2);
  const storageKey='proplet-playtest:mozkokalypsa-round2-20260925:test-invited';
  const attempts={};for(let i=1;i<=12;i++){const id=`mk2-${String(i).padStart(2,'0')}`;attempts[id]={board_id:id,completed:true,reward_points:0}}
- local.set(storageKey,JSON.stringify({attempts}));ctx.PropletPlaytest.render();assert.equal(node('#mkInviteButton').textContent,'Doplnit hodnocení');assert.match(node('#mkInviteProgressText').textContent,/12\/12 dohráno · 0 ohodnoceno/);
+ local.set(storageKey,JSON.stringify({attempts}));ctx.PropletPlaytest.render();assert.equal(node('#mkInviteButton').textContent,'Doplnit hodnocení');assert.match(node('#mkInviteProgressText').textContent,/12\/12 dohráno, 0 ohodnoceno/);
  for(const a of Object.values(attempts))a.reward_points=200;
  local.set(storageKey,JSON.stringify({attempts}));ctx.PropletPlaytest.render();assert.equal(node('#mkInviteTitle').textContent,'Druhé kolo pokořeno.');assert.equal(node('#mkInviteButton').textContent,'Prohlédnout druhé kolo');
  profile={id:'outsider'};await ctx.PropletPlaytest.refresh();assert(node('#mozkokalypsaInvite').classList.contains('hidden'));assert.equal(timers.size,0,'account switch clears timers');

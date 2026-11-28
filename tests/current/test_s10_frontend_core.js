@@ -99,7 +99,7 @@ async function verifyApiModule() {
     fetch: async () => ({ok:false,status:409,json:async()=>({detail:'Konflikt',requestId:'req:1'})}),
     getProfile:()=>null,getAnonymousId:()=> 'a',getVersion:()=> 'v',getPreviewDate:()=>'',isOnline:()=>true,
   });
-  await assert.rejects(httpClient('/api/fail'), error => error.message==='Konflikt · kód req:1' && error.status===409 && !error.networkUnavailable);
+  await assert.rejects(httpClient('/api/fail'), error => error.message==='Konflikt (kód req:1)' && error.status===409 && !error.networkUnavailable);
 
   const timeoutClient = create({
     fetch: async (_u,o) => new Promise((_,reject) => o.signal.addEventListener('abort',()=>{const e=new Error('aborted');e.name='AbortError';reject(e);})),

@@ -12,7 +12,7 @@
   const gen5CandidatePreview=previewHost&&(location.hostname.startsWith('proplet-git-feat-gen5-lab-')||new URLSearchParams(location.search).get('releasePreview')==='1');
   if(gen4CandidatePreview)document.documentElement?.classList?.add('gen4-preview-booting');
   const META=Object.freeze({
-    version:'4.11.4',
+    version:'4.11.5',
     environment:previewHost?'preview':'production',
     datedDailyCutover:'2026-10-08',
     canonicalOrigin,
@@ -182,7 +182,7 @@
     if(legacyOriginSession)return;
     if(document.querySelector('script[data-proplet-push-origin]'))return;
     const script=document.createElement('script');
-    script.src='/push-origin-v3325.js?v=settingssimple1';
+    script.src='/push-origin-v3325.js?v=gameplay-copy1';
     script.async=false;
     script.dataset.propletPushOrigin='1';
     document.body.appendChild(script);

@@ -504,7 +504,7 @@ function replaceVisibleEmoji(root=decorationRoot){
 }
 function updateFooter(){
  const footer=decorationOne('.app-footer');if(!footer)return;
- const line=footer.querySelector('span');if(line&&line.textContent!=='© 2026 Proplet · Česká slovní hra')line.textContent='© 2026 Proplet · Česká slovní hra';
+ const line=footer.querySelector('span');if(line&&line.textContent!=='© 2026 Proplet, česká slovní hra')line.textContent='© 2026 Proplet, česká slovní hra';
  const author=footer.querySelector('strong');if(author&&!author.hidden)author.hidden=true;
 }
 function updateThemeMeta(){

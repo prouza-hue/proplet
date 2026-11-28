@@ -472,10 +472,10 @@
           // state unambiguously whether this particular discovery actually earned XP.
           const awardState=await awardDiscovery(candidate);
           if(currentGame!==candidate.game||candidate.game.finished)return;
-          const suffix=awardState==='awarded'?' · +1 XP'
-            :awardState==='daily_limit'?' · Odměna čeká na aktualizaci serveru.'
-            :awardState==='pending'?' · XP ověříme po připojení.'
-            :awardState==='rejected'?' · Bonus XP se tentokrát nepřipsal.'
+          const suffix=awardState==='awarded'?' (+1 XP)'
+            :awardState==='daily_limit'?'. Odměna čeká na aktualizaci serveru.'
+            :awardState==='pending'?'. XP ověříme po připojení.'
+            :awardState==='rejected'?'. Bonus XP se tentokrát nepřipsal.'
             :'';
           message(`„${candidate.word}“ je platné, mimo řešení${suffix}`);
           if(awardState!=='disabled'&&validNonSolutionStreak>=TRIGGER_STREAK&&!failsafeShown())showFailsafe();

@@ -25,11 +25,11 @@
   function rewardPresentation(source){
     const strong=source?.querySelector('strong'),small=source?.querySelector('small');
     const headline=(strong?.textContent||source?.textContent||'').trim();
-    const detail=(small?.textContent||'').trim().replace(/(\+\s*\d+) bonus(?:ová slova)?$/,'$1 za slova navíc');
-    const numeric=headline.match(/^(\+\s*[0-9][0-9\s\u00a0,.]*\s*XP)(?:\s*[·–—]\s*(.+))?$/i);
-    if(numeric)return {value:numeric[1].trim(),detail:[numeric[2],detail].filter(Boolean).join(' · '),status:''};
+    const detail=(small?.textContent||'').trim().replace(/\s*·\s*/g, ', ').replace(/(\+\s*\d+) bonus(?:ová slova)?$/,'$1 za slova navíc');
+    const numeric=headline.match(/^(\+\s*[0-9][0-9\s\u00a0,.]*\s*XP)(?:\s+\((.+)\)|\s*[·–—-]\s*(.+))?$/i);
+    if(numeric)return {value:numeric[1].trim(),detail:[numeric[2]||numeric[3],detail].filter(Boolean).join(', '),status:''};
     if(headline==='XP'&&detail==='Ověřujeme')return {value:'',status:'Odměnu ověřujeme.'};
-    return {value:'',status:[headline,detail].filter(Boolean).join(' · ')};
+    return {value:'',status:[headline.replace(/\s*·\s*/g, ', '),detail].filter(Boolean).join(', ')};
   }
 
   function syncRewardPresentation(){
