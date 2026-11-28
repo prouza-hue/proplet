@@ -185,7 +185,9 @@
     "starter_v1_presentation_checked",
     "starter_v1_idle",
     "starter_v1_input_outcome",
-    "entry_board_load_failed"
+    "entry_board_load_failed",
+    "first_steps_v1_direct_coach",
+    "first_steps_v1_direct_drag"
   ],
   "starter_presentation_context": {
     "events": ["starter_v1_presentation_checked", "starter_v1_idle"],

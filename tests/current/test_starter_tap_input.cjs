@@ -2,13 +2,13 @@
 const assert=require('node:assert/strict');
 const input=require(process.env.INPUT_MODULE||'../../public/app/game/input.js');
 const paths=[[0,1,2],[3,6,7],[4,5,8]];
-function harness(mode='starter',version=3){
+function harness(mode='starter',version=3,options={}){
  let game;const submissions=[],feedback=[],outcomes=[];
  const reset=()=>game={mode,puzzle:{meta:{starterVersion:version},cols:3,letters:[...'PESLČAESJ'],answers:paths.map(path=>({path}))},found:[],used:new Map(),path:[],dragging:false};reset();
  const cell=index=>({dataset:{index:String(index)},setPointerCapture(){},closest(){return this}});
  const xy=index=>({clientX:(index%3)*50+25,clientY:Math.floor(index/3)*50+25});
  const event=(index,id=1)=>({currentTarget:cell(index),pointerId:id,isPrimary:true,button:0,preventDefault(){},...xy(index)});
- const api=input.create({getGame:()=>game,neighbours:i=>[i-3,i+3,i-1,i+1].filter(j=>j>=0&&j<9&&Math.abs(j%3-i%3)+Math.abs(Math.floor(j/3)-Math.floor(i/3))===1),documentObj:{elementFromPoint:(x,y)=>cell(Math.floor(y/50)*3+Math.floor(x/50))},firstInput:s=>outcomes.push(s),feedback:s=>feedback.push(s),submit:()=>{submissions.push([...game.path]);const ai=paths.findIndex(p=>JSON.stringify(p)===JSON.stringify(game.path));if(ai>=0){game.found.push({answerIndex:ai});game.path.forEach(i=>game.used.set(i,ai))}game.path=[];}});
+ const api=input.create({...options,getGame:()=>game,neighbours:i=>[i-3,i+3,i-1,i+1].filter(j=>j>=0&&j<9&&Math.abs(j%3-i%3)+Math.abs(Math.floor(j/3)-Math.floor(i/3))===1),documentObj:{elementFromPoint:(x,y)=>cell(Math.floor(y/50)*3+Math.floor(x/50))},firstInput:s=>outcomes.push(s),feedback:s=>feedback.push(s),submit:()=>{submissions.push([...game.path]);const ai=paths.findIndex(p=>JSON.stringify(p)===JSON.stringify(game.path));if(ai>=0){game.found.push({answerIndex:ai});game.path.forEach(i=>game.used.set(i,ai))}game.path=[];}});
  const tap=i=>{api.pointerDown(event(i));api.pointerUp(event(i));};
  const drag=path=>{api.pointerDown(event(path[0]));for(const i of path.slice(1))api.pointerMove(event(i));api.pointerUp(event(path.at(-1)));};
  return {api,tap,drag,event,submissions,feedback,outcomes,game:()=>game,restart:reset};
@@ -39,4 +39,18 @@ for(const [mode,version] of [['free',3],['daily',3],['starter',2]]){const h=harn
 {const h=harness();h.tap(4);assert.deepEqual(h.outcomes,['invalid']);}
 {const h=harness();h.tap(0);h.api.pointerCancel(h.event(0));assert.deepEqual(h.outcomes,['cancelled']);}
 {const h=harness();h.api.resetStarter();assert.deepEqual(h.outcomes,[]);}
+{
+ let recognized=0;
+ const h=harness('free',null,{onDrag(game){recognized++;game.directEntryCoach=false}});
+ h.game().directEntryCoach=true;
+ h.tap(0);h.api.pointerDown(h.event(0));h.api.pointerCancel(h.event(0));
+ h.api.pointerEnter(h.event(1));assert.equal(recognized,0,'tap, cancel and hover do not recognize a drag');
+ h.api.pointerDown(h.event(0));h.api.pointerEnter(h.event(4));
+ h.api.pointerEnter(h.event(1,2));assert.deepEqual(h.game().path,[0],'diagonal or second finger cannot extend');
+ h.api.pointerEnter(h.event(1));assert.equal(recognized,1);
+ h.api.pointerDown(h.event(2,2));h.api.pointerMove(h.event(2,2));h.api.pointerUp(h.event(2,2));h.api.pointerCancel(h.event(2,2));
+ assert.deepEqual(h.game().path,[0,1],'recognized drag keeps its original pointer through release');
+ h.api.pointerCancel(h.event(1));assert.equal(h.game().dragging,false);assert.deepEqual(h.game().path,[]);
+ h.drag(paths[0]);assert.deepEqual(h.submissions,[[0],paths[0]]);assert.equal(recognized,1);
+}
 console.log('PASS real input adapter: all words tap/drag/mixed, invalid/repeat/restart/cancel, pointer ownership, jitter, scope and exactly-once submission');

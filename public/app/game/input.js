@@ -21,6 +21,7 @@ function create(deps={}){
   const getSettings=deps.getSettings||(()=>({magnifier:true}));
   const feedback=deps.feedback||(()=>{});
   const shortStarter=game=>game?.mode==='starter'&&game.puzzle?.meta?.starterVersion===3;
+  const otherCoachPointer=(game,event)=>game?.coachPointerId!=null&&game.coachPointerId!==event?.pointerId;
   const activeAnswer=game=>game.puzzle.answers.find((_,i)=>!game.found.some(f=>f.answerIndex===i));
   function resetStarter(outcome='cancelled'){
     const game=getGame();if(!shortStarter(game))return false;
@@ -85,6 +86,7 @@ function create(deps={}){
     else{
       if(game.used.has(index)||path.includes(index)||!neighbours(last).includes(index))return false;
       path.push(index);fx('step');
+      if(game.directEntryCoach&&game.dragging&&path.length===2)deps.onDrag?.(game);
     }
     updateActive();
     const magnifier=query('#touchMagnifier');
@@ -104,6 +106,8 @@ function create(deps={}){
     event.preventDefault();ensureAudio();
     const game=getGame(),index=+event.currentTarget.dataset.index;
     if(!game||game.finished||game.pausedAt!=null||game.wrongPath?.length)return false;
+    if(game.dragging&&game.coachPointerId!=null)return false;
+    if(game.directEntryCoach&&(event.isPrimary===false||event.button!==0))return false;
     if(shortStarter(game)){
       if(game.starterPointer||event.isPrimary===false||(event.button!=null&&event.button!==0))return false;
       if(game.used.has(index)){reportInput('invalid');resetStarter(null);feedback('Začni znovu prvním písmenem hledaného slova.');return false;}
@@ -113,6 +117,7 @@ function create(deps={}){
       game.starterPointer={id:event.pointerId,index,x:event.clientX,y:event.clientY,drag:false,valid};
       game.path=valid?next:[index];
     }else{if(game.used.has(index))return false;game.path=[index];}
+    game.coachPointerId=game.directEntryCoach?event.pointerId:null;
     clearHints();
     if(game.undoSnapshot)hideUndo();
     game.dragging=true;game.lastPointer={x:event.clientX,y:event.clientY};fx('tap');updateActive();showMagnifier(index);
@@ -122,11 +127,13 @@ function create(deps={}){
   function pointerEnter(event){
     const game=getGame(),index=+event.currentTarget.dataset.index;
     if(!game?.dragging)return false;
+    if(otherCoachPointer(game,event))return false;
     if(game.starterPointer){if(event.pointerId!=null&&event.pointerId!==game.starterPointer.id)return false;if(index!==game.starterPointer.index)beginDrag(game);}
     return extendPath(index);
   }
   function pointerMove(event){
     const game=getGame();if(!game?.dragging)return false;
+    if(otherCoachPointer(game,event))return false;
     const pointer=game.starterPointer;
     if(pointer){
       if(event.pointerId!=null&&event.pointerId!==pointer.id)return false;
@@ -138,10 +145,11 @@ function create(deps={}){
     return true;
   }
   function pointerUp(event){
-    hideMagnifier();const game=getGame();if(!game?.dragging)return false;
+    const game=getGame();if(otherCoachPointer(game,event))return false;
+    hideMagnifier();if(!game?.dragging)return false;
     const pointer=game.starterPointer;
     if(pointer&&event?.pointerId!=null&&event.pointerId!==pointer.id)return false;
-    game.dragging=false;game.lastPointer=null;game.starterPointer=null;
+    game.dragging=false;game.lastPointer=null;game.starterPointer=null;game.coachPointerId=null;
     if(shortStarter(game)&&pointer&&!pointer.drag){
       if(!pointer.valid){reportInput('invalid');resetStarter(null);feedback('Začni znovu prvním písmenem hledaného slova.');return true;}
       const answer=activeAnswer(game);
@@ -149,7 +157,16 @@ function create(deps={}){
     }
     submit();return true;
   }
-  function pointerCancel(event){const game=getGame();if(!shortStarter(game)){hideMagnifier();return false;}if(game.starterPointer&&event?.pointerId!=null&&event.pointerId!==game.starterPointer.id)return false;return resetStarter();}
+  function pointerCancel(event){
+    const game=getGame();
+    if(otherCoachPointer(game,event))return false;
+    if(game?.coachPointerId!=null){
+      game.coachPointerId=null;game.dragging=false;game.lastPointer=null;game.path=[];updateActive();hideMagnifier();return true;
+    }
+    if(!shortStarter(game)){hideMagnifier();return false;}
+    if(game.starterPointer&&event?.pointerId!=null&&event.pointerId!==game.starterPointer.id)return false;
+    return resetStarter();
+  }
 
   return {magnifierDeviceSupported,magnifierAvailable,magnifierEnabled,ensureMagnifier,renderMagnifier,showMagnifier,hideMagnifier,currentWord,extendPath,samplePointer,pointerDown,pointerEnter,pointerMove,pointerUp,pointerCancel,resetStarter};
 }

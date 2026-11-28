@@ -1,4 +1,5 @@
 /* New-player flow only. Preserve the Printshop palette and Fraunces typography. */
+#directEntryCoach{font-size:15px;line-height:1.4;font-weight:600;color:var(--td-ink)}
 #screen-game.first-steps-training #board{max-width:360px!important;max-height:360px!important;margin:auto!important}
 #screen-game.first-steps-training #starterCoach{border-top:3px solid var(--primary,#2450aa)}
 #screen-game.first-steps-training #starterCoachCopy{max-width:38ch}

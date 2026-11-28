@@ -18,3 +18,7 @@ Při potížích lze stejný produkční řádek přepnout na `enabled=false`. T
 ## Měření
 
 `DIRECT-ENTRY-READOUT.sql` počítá produkční netestovací přiřazení tohoto spuštění, selhání načtení a dokončení skutečné hry do 24 hodin. Pro podíl používej `completed_24h / observed_24h`. Do jmenovatele patří všichni přiřazení, jimž už uplynulo celých 24 hodin. Počítají se Volná hra, Denní hra, Denní Extra a Tajenka. Spojky zatím ukládají dokončení jen v zařízení. Změny proti dřívějšímu provozu popisuj s ohledem na rozdílnou návštěvnost kampaně.
+
+Pokyn „Táhni přes sousední písmena.“ se týká nové přímé návštěvy. `DIRECT-GESTURE-READOUT.sql` rozlišuje přijetí pokynu a první spojení dvou sousedních políček, každé jednou na přiřazený průchod. Pro Release B vyber řádek s příslušným `client_release`. Chyby načtení sleduj ze všech přiřazení, včetně těch, kde se deska vůbec neotevřela. Dokončení první desky počítej jako `first_board_completed_24h / coach_observed_24h`. Při nulovém jmenovateli čekej na dozrání kohorty.
+
+Medián času do prvního správného slova vychází z aktivního herního času u pokusů s uloženým prvním slovem. Vedle mediánu čti i počet těchto pokusů. `first_board_resumed` počítá hry alespoň jednou obnovené z uloženého pokusu, včetně obnovení po refreshi. Prohlížeč přesný okamžik opuštění spolehlivě nepotvrdí. `last_signal_within_30s` je zástupný ukazatel pro nedokončené, znovu neotevřené pokusy se zaznamenanou poslední aktivitou během prvních 30 sekund po startu a s odstupem alespoň 24 hodin od přiřazení. Pokusy bez této informace zůstávají nezapočtené.
