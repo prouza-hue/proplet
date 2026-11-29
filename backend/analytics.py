@@ -191,6 +191,8 @@ EMBEDDED_EVENT_NAMES = (
     *REFERRAL_EVENT_NAMES,
     *STARTER_DIAGNOSTIC_EVENT_NAMES,
     "entry_board_load_failed",
+    "first_steps_v1_direct_coach",
+    "first_steps_v1_direct_drag",
 )
 
 

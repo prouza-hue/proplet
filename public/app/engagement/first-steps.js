@@ -30,6 +30,13 @@
     update({firstStepsRunId:typeof newAttemptId==='function'?newAttemptId():global.crypto.randomUUID(),clientRelease:typeof APP_PREVIEW_RELEASE==='string'?APP_PREVIEW_RELEASE:'legacy',onboardingVersion:VERSION,isTest:new URLSearchParams(location.search).get('tutorial')==='1'});
   }
   const ENTRY_KEY='new-player-entry-v1';
+  function ordinaryEntry(){
+    const params=new URLSearchParams(location.search);
+    return !location.hash&&!['open','play','invite','auth','via','review','tutorial','ref'].some(key=>params.has(key));
+  }
+  function gesturePending(flow=state()){
+    return flow.gesturePending===true&&!localStorage.getItem(HELPER_ONBOARD_KEY);
+  }
   function entryHeaders(flow=state()){
     const entry=flow.entryAssignment;
     if(!entry||entry.key!==ENTRY_KEY)return {};
@@ -49,7 +56,8 @@
       body:JSON.stringify({first_steps_run_id:run})});
     if(assigned?.variant===null){update({entryRequest:null});return}
     if(assigned?.key!==ENTRY_KEY||!['A','B'].includes(assigned.variant)||assigned.boardId!=='g4-e-009'||!assigned.firstStepsRunId)throw Error('entry-contract');
-    if(!update({entryRequest:null,entryAssignment:assigned,firstStepsRunId:assigned.firstStepsRunId,clientRelease:APP_PREVIEW_RELEASE,onboardingVersion:VERSION,isTest}))throw Error('entry-storage');
+    const gesturePending=assigned.variant==='B'&&ordinaryEntry()&&!localStorage.getItem(HELPER_ONBOARD_KEY);
+    if(!update({entryRequest:null,entryAssignment:assigned,firstStepsRunId:assigned.firstStepsRunId,clientRelease:APP_PREVIEW_RELEASE,onboardingVersion:VERSION,isTest,gesturePending}))throw Error('entry-storage');
   }
   function directEntryPending(){
     const flow=state();
@@ -68,9 +76,10 @@
     update({enrolled:true});
     if(!localSupportMode()&&!validSupportMode(profile()?.supportMode))rememberSupportMode('younger');
     localStorage.setItem(ONBOARD_KEY,'done');
-    localStorage.setItem(HELPER_ONBOARD_KEY,'done');
+    const pending=gesturePending();
+    if(!pending)localStorage.setItem(HELPER_ONBOARD_KEY,'done');
     localStorage.setItem('proplet-v3-32-8-rule-principle-seen','1');
-    startFirst();
+    startFirst(pending&&ordinaryEntry());
     return true;
   }
   function recordEntryLoadFailure(){
@@ -167,7 +176,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     ['#levelLeaderboardBox','#winAccountBtn','#winFeedback','#newBadgeBox','#winDetails','#winShareBtn','#winReplayBtn','#winMenuBtn','#starterHardActions','#winPraise'].forEach(s=>$(s)?.classList.add('hidden'));
     $('#winTimingNotice').hidden=true;
   }
-  async function startFirst(){
+  async function startFirst(showGesture=false){
     if(firstLaunch)return;firstLaunch=true;
     const button=$('#winPrimaryBtn');button.disabled=true;button.textContent='Načítám první hru…';
     try{
@@ -179,7 +188,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
       if(!p)throw Error('První hru se nepodařilo načíst. Zkus to znovu.');
       update({firstBoardId:p.id});
       if(assignment)once('first_board_experiment_assigned',experimentProperties(assignment));
-      const started=await startGame(p,'free',null,{firstSteps:true});
+      const started=await startGame(p,'free',null,{firstSteps:true,directEntryCoach:showGesture===true});
       if(started===false)throw Error('První hru se nepodařilo otevřít. Zkus to znovu.');
       if(game()?.mode==='free'&&game()?.puzzle.id===p.id)$('#winModal').classList.add('hidden');
     }catch(e){recordEntryLoadFailure();if(directEntryPending())showPuzzleBootError();else showToast(e.message)}finally{firstLaunch=false;button.disabled=false;button.textContent='Hrát dál';}
@@ -279,10 +288,46 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     if(trace)return validAssignment(trace.provenance.assignment)&&g.puzzle?.id===trace.provenance.assignment.boardId;
     return state().enrolled&&!state().finished&&g.puzzle?.id===state().firstBoardId;
   }
-  function afterStart(g){
+  function hideGesture(g){
+    g.directEntryCoach=false;
+    $('#directEntryCoach')?.remove();
+    g.coachAnimations?.forEach(animation=>animation.cancel());
+  }
+  function syncGesture(){
+    const g=game();
+    if(g?.directEntryCoach&&!gesturePending())hideGesture(g);
+  }
+  function completeGesture(g){
+    if(!g.directEntryCoach)return;
+    hideGesture(g);
+    if(!gesturePending()||state().firstStepsRunId!==g.firstStepsTelemetry?.provenance.firstStepsRunId)return;
+    update({gesturePending:false});
+    try{localStorage.setItem(HELPER_ONBOARD_KEY,'done')}catch{}
+    gameEvent(g,'first_steps_v1_direct_drag');
+  }
+  function showGesture(g,options){
+    if(g.firstStepsTelemetry?.provenance.entryAssignment?.variant!=='B'||g.found.length||g.isReplay||options.sharedChallenge||g.puzzle.meta?.archiveExperience||!ordinaryEntry())return;
+    const flow=state();
+    if(!gesturePending(flow))return;
+    if(flow.gestureAttemptId!==g.attemptId){
+      if(flow.gestureAttemptId||!options.directEntryCoach)return;
+      update({gestureAttemptId:g.attemptId});
+    }
+    g.directEntryCoach=true;
+    message('');
+    gameEvent(g,'first_steps_v1_direct_coach');
+    if(!g.calmMode&&!global.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+      const first=g.puzzle.mask[0],adjacent=pNeighbours(first)[0];
+      g.coachAnimations=[first,adjacent].map((i,step)=>$('#board .cell[data-index="'+i+'"]')?.animate?.(
+        {outlineColor:['transparent','var(--primary)','transparent'],outlineStyle:'solid',outlineWidth:'2px',outlineOffset:'-5px'},
+        {duration:650,delay:300+step*300}
+      )).filter(Boolean);
+    }
+  }
+  function afterStart(g,options={}){
     // Legacy presentation wrappers may not return startGame's promise. Close
     // the training result only when the requested board actually starts.
-    if(isFirstGame(g)){$('#winModal').classList.add('hidden');if(g.firstStepsTelemetry)recordStarted(g);else once('first_board_experiment_started',experimentProperties())}
+    if(isFirstGame(g)){$('#winModal').classList.add('hidden');if(g.firstStepsTelemetry)recordStarted(g);else once('first_board_experiment_started',experimentProperties());showGesture(g,options)}
     $('#screen-game').classList.toggle('first-steps-training',short(g));
     $('#winModal').classList.remove('first-steps-win');$('#firstStepsAccount')?.classList.add('hidden');
     $('#winPrimaryBtn').onclick=closeWinAndContinue;
@@ -314,9 +359,10 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
         if(profile()?.token)resumeAfterAuth();else{authBusy=false;accountWin();}
       }
     },{once:true});
-    global.addEventListener('pageshow',e=>{if(!e.persisted)return;authBusy=false;const button=$('#firstStepsGoogle');if(button)button.disabled=false;if(returnIntent()?.method==='google'&&!profile()?.token)cancelledAuthReturn();});
+    global.addEventListener('storage',e=>{if(e.key===HELPER_ONBOARD_KEY||e.key?.startsWith(KEY+':'))syncGesture()});
+    global.addEventListener('pageshow',e=>{if(!e.persisted)return;syncGesture();authBusy=false;const button=$('#firstStepsGoogle');if(button)button.disabled=false;if(returnIntent()?.method==='google'&&!profile()?.token)cancelledAuthReturn();});
   }
-  const facade={contractVersion:3,prepareEntry,directEntryPending,openDirectEntry,entryHeaders,recordEntryLoadFailure,eventHeaders,authHeaders,captureAccount,authOutcome,enabled,trainingPuzzle,guidance,assist,afterStart,resumeAfterAuth,cancelledAuthReturn,firstPending,isFirstGame,captureFirstGame,recordStarted,recordCompleted,
+  const facade={contractVersion:3,prepareEntry,directEntryPending,openDirectEntry,entryHeaders,recordEntryLoadFailure,eventHeaders,authHeaders,captureAccount,authOutcome,enabled,trainingPuzzle,guidance,assist,afterStart,completeGesture,resumeAfterAuth,cancelledAuthReturn,firstPending,isFirstGame,captureFirstGame,recordStarted,recordCompleted,
     firstBoardExperiment:()=>state().firstBoardExperiment||null,
     quiet:()=>enabled()&&read(sessionStorage,QUIET)===true,
     analyticsVersion:()=>enabled()&&(state().enrolled||(typeof freshStarterVisit==='function'&&freshStarterVisit()))?VERSION:null,
