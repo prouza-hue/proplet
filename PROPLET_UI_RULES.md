@@ -7,4 +7,4 @@
 - Sizes below 12 CSS px are reserved for genuinely optional metadata or decoration, never information needed to understand the game.
 - Every new responsive component must be checked at 390 CSS px as well as at a normal laptop width. Narrowing a desktop window is not enough unless the text remains comfortably readable there.
 - When space is tight, shorten or reflow the copy; do not solve the problem by shrinking meaningful text.
-
+- V uživatelských textech nepoužívat prostřední tečku `·`.

@@ -40,7 +40,7 @@ function checkLayout(){
 }
 setXp('+103 XP','100 základ · +3 bonus');ctx.syncShareCtas();const actions=checkLayout();
 assert.equal(primary.parentElement,actions);assert.equal(primary.onclick,nativeContinue);assert.equal(share.onclick,nativeShare);
-assert.equal(modal.querySelector('#winRewardValue').querySelector('strong').textContent,'+103 XP');assert.equal(modal.querySelector('#winRewardValue').querySelector('small').textContent,'100 základ · +3 za slova navíc');assert.equal(modal.querySelector('#winRewardStatus').hidden,true,'bonus detail is inside the sticker, never a second header paragraph');assert.equal(xp.textContent,'+103 XP100 základ · +3 bonus','presentation never rewrites the reward source');
+assert.equal(modal.querySelector('#winRewardValue').querySelector('strong').textContent,'+103 XP');assert.equal(modal.querySelector('#winRewardValue').querySelector('small').textContent,'100 základ, +3 za slova navíc');assert.equal(modal.querySelector('#winRewardStatus').hidden,true,'bonus detail is inside the sticker, never a second header paragraph');assert.equal(xp.textContent,'+103 XP100 základ · +3 bonus','presentation never rewrites the reward source');
 assert.equal(share.textContent,'Sdílet výsledek');assert(!share.classList.contains('challenge-share-cta'));primary.onclick();share.onclick();assert.deepEqual(calls,['canonical continue','canonical share']);
 ctx.syncShareCtas();assert.equal(checkLayout(),actions,'repeated paint preserves wrappers and native callbacks');
 const byline=make('div',null,'tajenka-result-source','Zdroj: muzeum');performance.after(byline);ctx.syncShareCtas();assert.equal(byline.parentElement,summary,'a source inserted by Tajenka remains visible under its title');byline.remove();
@@ -55,7 +55,9 @@ assert.equal(primary.onclick,nativeContinue,'Archive keeps canonical continuatio
 setXp('+15 XP');ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').textContent,'+15 XP');assert.equal(modal.querySelector('#winRewardStatus').hidden,true,'server-confirmed amount replaces pending presentation');
 setXp('Tréninkový pokus · 200 XP už máš');ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').hidden,true);assert.match(modal.querySelector('#winRewardStatus').textContent,/200 XP už máš/);
 setXp('+2 XP','+2 bonusová slova');ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').querySelector('strong').textContent,'+2 XP','replay bonus is not discarded or replaced by a guessed base reward');assert.equal(modal.querySelector('#winRewardValue').querySelector('small').textContent,'+2 za slova navíc');
-setXp('+200 XP · jednou za tuto Tajenku');ctx.currentGame={mode:'tajenka',finished:true};ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').querySelector('strong').textContent,'+200 XP');assert.equal(modal.querySelector('#winRewardValue').querySelector('small').textContent,'jednou za tuto Tajenku');assert.equal(modal.querySelector('#winRewardStatus').hidden,true);
+for(const tajenkaReward of ['+200 XP (jednou za tuto Tajenku)','+200 XP · jednou za tuto Tajenku']){
+ setXp(tajenkaReward);ctx.currentGame={mode:'tajenka',finished:true};ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').querySelector('strong').textContent,'+200 XP');assert.equal(modal.querySelector('#winRewardValue').querySelector('small').textContent,'jednou za tuto Tajenku');assert.equal(modal.querySelector('#winRewardStatus').hidden,true);
+}
 ctx.tajenkaRecapOpen=true;primary.textContent='Zavřít';ctx.syncShareCtas();assert.equal(primary.textContent,'Zavřít');assert.equal(primary.onclick,nativeContinue,'saved recap uses its canonical close handling');ctx.tajenkaRecapOpen=false;
 
 // A protected onboarding owner may replace its callback while the result is open.

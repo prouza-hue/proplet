@@ -62,7 +62,7 @@
           resolve();
         };
         const timer = setTimeout(finish, 10000);
-        script.src = '/app/account/statistics.js?v=ui-refinement1';
+        script.src = '/app/account/statistics.js?v=gameplay-copy1';
         script.onload = finish;
         script.onerror = finish;
         try {
@@ -134,7 +134,7 @@
         const profile = d.getProfile();
         select.innerHTML = [
           '<option value="">Vyber tým…</option>',
-          ...leaguesCache.map(league => `<option value="${d.esc(league.code)}">${d.esc(league.name)}${league.members ? ` · ${d.countCz(league.members, 'hráč', 'hráči', 'hráčů')}` : ''}</option>`),
+          ...leaguesCache.map(league => `<option value="${d.esc(league.code)}">${d.esc(league.name)}${league.members ? ` (${d.countCz(league.members, 'hráč', 'hráči', 'hráčů')})` : ''}</option>`),
         ].join('');
         if (previous && leaguesCache.some(league => league.code === previous)) select.value = previous;
         else if (profile?.familyCode && leaguesCache.some(league => league.code === profile.familyCode)) select.value = profile.familyCode;
@@ -173,7 +173,7 @@
         const select = d.$('#teamMembershipSelect');
         select.innerHTML = [
           '<option value="">Vyber tým…</option>',
-          ...leagues.map(league => `<option value="${d.esc(league.code)}">${d.esc(league.name)}${league.members ? ` · ${d.countCz(league.members, 'hráč', 'hráči', 'hráčů')}` : ''}</option>`),
+          ...leagues.map(league => `<option value="${d.esc(league.code)}">${d.esc(league.name)}${league.members ? ` (${d.countCz(league.members, 'hráč', 'hráči', 'hráčů')})` : ''}</option>`),
         ].join('');
       } catch (_) {
         // The modal remains usable for creating a new team while offline.
@@ -266,7 +266,7 @@
         const teamAccess = inTeam
           ? `<div class="team-access-card"><div><strong>👥 ${d.esc(profile.leagueName || profile.familyCode)}</strong><span>Týmové pořadí je aktivní. PIN slouží jen jako pozvánka pro další hráče.</span></div><button id="teamPinBtn" class="secondary-btn">Nastavit PIN</button></div>`
           : '<div class="team-access-card team-empty"><div><strong>👥 Tým je volitelný</strong><span>Účet funguje i bez něj. Přidej rodinu nebo partu, až budeš chtít společné pořadí.</span></div><button id="joinTeamBtn" class="secondary-btn">Přidat tým</button></div>';
-        d.$('#profileCard').innerHTML = `<div class="profile-summary"><div class="profile-identity"><div class="profile-avatar-control"><button type="button" id="editAvatarBtn" class="profile-avatar-big" aria-label="Změnit avatara">${d.esc(profile.avatar || '🙂')}</button><span aria-hidden="true">Změnit avatar</span></div><div><div class="profile-name">${d.esc(profile.name)}</div><div class="profile-family">${inTeam ? `Tým: ${d.esc(profile.leagueName || profile.familyCode)}` : 'Bez týmu · účet je uložený'}</div></div></div><div class="streak-bubble"><span class="streak-icon">🔥</span><strong>${stats.currentStreak || 0}</strong><small>${d.czPlural(stats.currentStreak || 0, 'den', 'dny', 'dní')}</small></div></div><div class="avatar-picker"><span class="stat-label">TVŮJ AVATAR</span><div class="avatar-grid">${avatars}</div></div><div class="profile-grid">${progressMarkup(stats,local,level,progressReady)}${statistics ? statistics.markup(statisticsOptions) : statisticsPlaceholder()}</div>${account}<div class="support-mode-card"><div><span class="stat-label">POMOCNÍK</span><strong>${d.SUPPORT_MODES[profile.supportMode || 'none']?.icon || '🧠'} ${d.esc(d.SUPPORT_MODES[profile.supportMode || 'none']?.label || 'Nenabízet')}</strong><small>${d.esc(d.SUPPORT_MODES[profile.supportMode || 'none']?.desc || '')}</small></div><button id="supportModeBtn" class="secondary-btn">Nastavit</button></div>${teamAccess}<a id="adminEntryBtn" class="admin-entry hidden" href="/admin"><span>🛠</span><div><strong>Proplet Admin</strong><small>Quality, hlášení a uživatelé</small></div><b>→</b></a><div class="sync-panel"><div class="sync-status ${statusClass}"><div><strong>${d.esc(status[0])}</strong><div>${d.esc(status[1])}</div></div><span>${syncState.status === 'syncing' ? '↻' : queue.length ? '☁️' : '✓'}</span></div><button id="syncBtn" class="secondary-btn" ${syncState.status === 'syncing' ? 'disabled' : ''}>${syncState.status === 'syncing' ? 'Synchronizuji…' : `Synchronizovat${queue.length ? ` (${queue.length})` : ''}`}</button></div><button id="logoutBtn" class="logout-btn">Odhlásit hráče z tohoto zařízení</button>`;
+        d.$('#profileCard').innerHTML = `<div class="profile-summary"><div class="profile-identity"><div class="profile-avatar-control"><button type="button" id="editAvatarBtn" class="profile-avatar-big" aria-label="Změnit avatara">${d.esc(profile.avatar || '🙂')}</button><span aria-hidden="true">Změnit avatar</span></div><div><div class="profile-name">${d.esc(profile.name)}</div><div class="profile-family">${inTeam ? `Tým: ${d.esc(profile.leagueName || profile.familyCode)}` : 'Bez týmu, účet je uložený'}</div></div></div><div class="streak-bubble"><span class="streak-icon">🔥</span><strong>${stats.currentStreak || 0}</strong><small>${d.czPlural(stats.currentStreak || 0, 'den', 'dny', 'dní')}</small></div></div><div class="avatar-picker"><span class="stat-label">TVŮJ AVATAR</span><div class="avatar-grid">${avatars}</div></div><div class="profile-grid">${progressMarkup(stats,local,level,progressReady)}${statistics ? statistics.markup(statisticsOptions) : statisticsPlaceholder()}</div>${account}<div class="support-mode-card"><div><span class="stat-label">POMOCNÍK</span><strong>${d.SUPPORT_MODES[profile.supportMode || 'none']?.icon || '🧠'} ${d.esc(d.SUPPORT_MODES[profile.supportMode || 'none']?.label || 'Nenabízet')}</strong><small>${d.esc(d.SUPPORT_MODES[profile.supportMode || 'none']?.desc || '')}</small></div><button id="supportModeBtn" class="secondary-btn">Nastavit</button></div>${teamAccess}<a id="adminEntryBtn" class="admin-entry hidden" href="/admin"><span>🛠</span><div><strong>Proplet Admin</strong><small>Quality, hlášení a uživatelé</small></div><b>→</b></a><div class="sync-panel"><div class="sync-status ${statusClass}"><div><strong>${d.esc(status[0])}</strong><div>${d.esc(status[1])}</div></div><span>${syncState.status === 'syncing' ? '↻' : queue.length ? '☁️' : '✓'}</span></div><button id="syncBtn" class="secondary-btn" ${syncState.status === 'syncing' ? 'disabled' : ''}>${syncState.status === 'syncing' ? 'Synchronizuji…' : `Synchronizovat${queue.length ? ` (${queue.length})` : ''}`}</button></div><button id="logoutBtn" class="logout-btn">Odhlásit hráče z tohoto zařízení</button>`;
         const mainAvatar = d.$('#profileCard .profile-avatar-big');
         if (mainAvatar) mainAvatar.innerHTML = profileAvatarMarkup(profile);
         setTimeout(() => {

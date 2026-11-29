@@ -130,16 +130,16 @@ assert(xpTeam.includes('4 členové'),'XP team member count drifted');
 assert(!xpTeam.includes('<small>tento týden</small>'),'XP team rows must not repeat the table period');
 
 const dailyPlayer=rankings.daily(payload,'players');
-assert(dailyPlayer.includes('Bez nápovědy · 7 tahů'),'Daily player quality/moves drifted');
+assert(dailyPlayer.includes('Bez nápovědy - 7 tahů'),'Daily player quality/moves drifted');
 assert(dailyPlayer.includes('1:23'),'Daily player time drifted');
 assert(!dailyPlayer.includes('<small>dnešní výzva</small>'),'Daily rows must not repeat the selected view');
 const hintedDaily={players:[{...payload.players[0],cleanSolve:false,hintsUsed:2,moves:1}],teams:[]};
-assert(rankings.daily(hintedDaily,'players').includes('2 nápovědy · 1 tah'),'Daily hint quality drifted');
+assert(rankings.daily(hintedDaily,'players').includes('2 nápovědy - 1 tah'),'Daily hint quality drifted');
 const noHintDaily={players:[{...payload.players[0],cleanSolve:false,hintsUsed:0,moves:3}],teams:[]};
-assert(rankings.daily(noHintDaily,'players').includes('Bez nápovědy · 3 tahy'),'Daily no-hint quality drifted');
+assert(rankings.daily(noHintDaily,'players').includes('Bez nápovědy - 3 tahy'),'Daily no-hint quality drifted');
 
 const dailyTeam=rankings.daily(payload,'teams');
-assert(dailyTeam.includes('3 výkony v dnešním skóre · 4 členové'),'Daily team contribution copy drifted');
+assert(dailyTeam.includes('3 výkony v dnešním skóre, 4 členové'),'Daily team contribution copy drifted');
 assert(dailyTeam.includes('98,5')||dailyTeam.includes('98.5'),'Daily team score drifted');
 assert(dailyTeam.includes('<small>/ 100</small>'),'Daily team score scale drifted');
 

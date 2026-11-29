@@ -57,7 +57,7 @@
     const byId=new Map(sortedFreeBank(diff).map(p=>[p.id,p]));
     for(const id of byId.keys()){
       const p=byId.get(id),button=document.createElement('button');button.type='button';button.dataset.sharedBoard=id;
-      button.textContent=String(p.meta.level);button.title=labels[diff]+' · úroveň '+p.meta.level;
+      button.textContent=String(p.meta.level);button.title=labels[diff]+' - úroveň '+p.meta.level;
       button.setAttribute('aria-label',labels[diff]+', úroveň '+p.meta.level);
       button.onclick=()=>{document.getElementById('playedLevelsModal')?.classList.add('hidden');openBoard(id)};grid.append(button);
     }

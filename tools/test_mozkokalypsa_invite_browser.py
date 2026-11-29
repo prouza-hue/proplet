@@ -23,41 +23,41 @@ with sync_playwright() as pw:
  page.route('**/api/mozkokalypsa/status*',active_deadline)
  try:
   page.goto(origin+'/?mozkokalypsa=preview',wait_until='domcontentloaded')
-  page.locator('#mozkokalypsaInvite:not(.hidden)').wait_for()
+  invite=page.locator('[data-os-key=playtest]')
+  invite.wait_for()
   page.wait_for_function('!!puzzleDB && !document.documentElement.classList.contains("proplet-current-ui-booting") && !document.getElementById("propletBootScreen")')
-  page.wait_for_timeout(400)
-  assert page.locator('.mk-round-stamp').text_content().strip()=='Druhé kolo'
-  assert page.locator('#mkInviteTitle').inner_text()=='Mozkokalypsa se vrací.'
-  assert 'Psst' not in page.locator('#mozkokalypsaInvite').inner_text()
-  assert 'mozkokalypsa-v2.svg' in page.locator('.mk-invite-art').get_attribute('src')
-  assert page.locator('#mkInviteCountdown').get_attribute('aria-live')=='off'
-  first=page.locator('#mkInviteCountdown').inner_text()
-  api_count=lambda:len([r for r in requests if '/api/mozkokalypsa/status' in r['url']])
-  before=api_count();page.wait_for_timeout(2200)
-  assert first!=page.locator('#mkInviteCountdown').inner_text(),'Seconds must visibly run'
-  assert before==api_count(),'Countdown must not poll the backend'
-  page.evaluate('for(let i=0;i<40;i++)PropletPlaytest.render()');page.wait_for_timeout(1200)
-  assert before==api_count(),'Rerendering must not create network timers'
-  report['checks']+=['visible-second-ticks','no-ticker-API-polling','repeated-render-safe','approved-artwork','distinct-round-two-copy','quiet-screenreader-clock']
+  assert invite.get_attribute('aria-label')=='Mozkokalypsa se vrací.'
+  assert invite.locator('strong').inner_text()=='Mozkokalypsa se vrací.'
   for name,width,height in [('narrow',320,780),('mobile',390,844),('fold',768,1024),('desktop',1440,1000)]:
    page.set_viewport_size({'width':width,'height':height})
    for theme in ['light','dark']:
     page.evaluate('(theme)=>document.documentElement.dataset.theme=theme',theme)
-    page.locator('#mozkokalypsaInvite').scroll_into_view_if_needed();page.wait_for_timeout(100)
+    invite.scroll_into_view_if_needed()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),f'{name} {theme}: page overflow'
-    layout=page.locator('#mozkokalypsaInvite').evaluate('(el)=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.clientHeight})')
-    assert layout['scroll']<=layout['width']+1,f'{name} {theme}: card overflow {layout}'
-    assert page.locator('#mkInviteButton').is_visible()
-    assert page.locator('#mkInviteButton').bounding_box()['height']>=44
-    page.locator('#mozkokalypsaInvite').screenshot(path=str(args.output/f'invite-{name}-{theme}.png'))
+    layout=invite.evaluate('(el)=>({width:el.clientWidth,scroll:el.scrollWidth,height:el.getBoundingClientRect().height})')
+    assert layout['scroll']<=layout['width']+1,f'{name} {theme}: invitation overflows {layout}'
+    assert layout['height']>=44 and invite.is_enabled()
+    invite.screenshot(path=str(args.output/f'invite-{name}-{theme}.png'))
     report['sizes'].append({'viewport':name,'theme':theme,**layout})
   report['checks'].append('320-390-768-1440-light-dark-no-overflow')
   page.set_viewport_size({'width':390,'height':844});page.evaluate("document.documentElement.dataset.theme='light'")
-  page.locator('#mkInviteButton').click();page.locator('#mkHubModal:not(.hidden)').wait_for()
-  page.wait_for_timeout(1100)
-  assert page.evaluate('document.querySelector("#mkHubCountdown").innerText===document.querySelector("#mkInviteCountdown").innerText'),'Hub and invite clocks must agree'
-  assert page.locator('#mkBoardList button').count()==12
-  page.locator('#mkHubModal .modal-card').screenshot(path=str(args.output/'invite-hub-mobile.png'))
+  invite.click()
+  hub=page.get_by_role('dialog',name='Mozkokalypsa')
+  hub.wait_for()
+  assert hub.locator('.mk-hub-kicker').inner_text()=='Druhé kolo s 12 novými deskami'
+  assert 'mozkokalypsa-v2.svg' in hub.locator('.mk-heading img').get_attribute('src')
+  assert hub.locator('#mkBoardList button').count()==12
+  clock=hub.get_by_role('timer')
+  assert clock.get_attribute('aria-live')=='off' and clock.is_visible()
+  first=clock.inner_text()
+  api_count=lambda:len([r for r in requests if '/api/mozkokalypsa/status' in r['url']])
+  before=api_count();page.wait_for_timeout(2200)
+  assert first!=clock.inner_text(),'Seconds must visibly run in the open hub'
+  assert before==api_count(),'Countdown must not poll the backend'
+  page.evaluate('for(let i=0;i<40;i++)PropletPlaytest.render()');page.wait_for_timeout(1200)
+  assert before==api_count(),'Rerendering must not create network timers'
+  hub.locator('.modal-card').screenshot(path=str(args.output/'invite-hub-mobile.png'))
+  report['checks']+=['visible-second-ticks','no-ticker-API-polling','repeated-render-safe','approved-artwork','distinct-round-two-copy','quiet-screenreader-clock']
   page.locator('#mkHubClose').click()
   # A deterministic synthetic deadline tests visible expiry without waiting days.
   expiry=browser.new_context(viewport={'width':390,'height':844},storage_state=context.storage_state());ep=expiry.new_page()
@@ -71,11 +71,11 @@ with sync_playwright() as pw:
    route.fulfill(response=response,json=data)
   ep.route('**/api/mozkokalypsa/status*',soon)
   ep.goto(origin+'/?mozkokalypsa=preview',wait_until='domcontentloaded')
-  ep.locator('#mozkokalypsaInvite:not(.hidden)').wait_for()
+  ep.locator('[data-os-key=playtest]').wait_for()
   ep.wait_for_function('!!puzzleDB && !document.documentElement.classList.contains("proplet-current-ui-booting") && !document.getElementById("propletBootScreen")');ep.evaluate('closeOnboarding(true)')
-  ep.locator('#mkInviteButton').click();ep.locator('#mkHubModal:not(.hidden)').wait_for()
-  ep.wait_for_function('document.querySelector("#mozkokalypsaInvite").classList.contains("hidden") && document.querySelector("#mkHubModal").classList.contains("hidden")',timeout=10000)
-  report['checks']+=['one-clock-for-invite-and-hub','deadline-hides-invite-and-hub-without-refresh']
+  ep.locator('[data-os-key=playtest]').click();ep.locator('#mkHubModal:not(.hidden)').wait_for()
+  ep.wait_for_function('!document.querySelector("[data-os-key=playtest]") && document.querySelector("#mkHubModal").classList.contains("hidden")',timeout=10000)
+  report['checks']+=['deadline-hides-invite-and-hub-without-refresh']
   expiry.close()
   assert not [r for r in requests if '/api/mozkokalypsa' in r['url'] and r['method']=='POST'],'UI QA must not write any playtest result'
   if report['errors']:raise AssertionError(report['errors'])

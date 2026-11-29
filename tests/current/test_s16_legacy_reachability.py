@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from pathlib import Path
 import json
+import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,10 +19,12 @@ manifest = json.loads(read("tests/current/manifest.json"))
 for asset in (
     "/p0-hotfix-v3336.css",
     "/p0-hotfix-v3336.js",
-    "/push-origin-v3325.js?v=settingssimple1",
     "/quality-hotfix-v334.css",
 ):
     assert asset in runtime, asset
+
+push_script = re.search(r"script\.src='(/push-origin-v3325\.js)\?v=[^']+'", runtime)
+assert push_script and (PUBLIC / push_script.group(1).lstrip("/")).is_file(), "versioned push guard must load from a published script"
 
 # These candidates are not part of the current production load chain.
 dead_candidates = (

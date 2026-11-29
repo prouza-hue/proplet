@@ -74,11 +74,21 @@
     return navigation;
   }
 
+  function formatCount(count,one,few,many,form=count){
+    return `${count} ${form===1?one:form>=2&&form<=4?few:many}`;
+  }
+
+  function teamMemberCount(count){
+    const lastTwo=count%100,units=count%10;
+    const useFew=units>=2&&units<=4&&(lastTwo<12||lastTwo>14);
+    return formatCount(count.toLocaleString('cs-CZ'),'člen','členové','členů',useFew?units:count);
+  }
+
   function create(deps={}){
     const d=deps;
     const $=d.$||(()=>null), $$=d.$$||(()=>[]);
     const getProfile=d.getProfile||(()=>null);
-    const countCz=d.countCz||((n,one,few,many)=>`${n} ${n===1?one:(n>=2&&n<=4?few:many)}`);
+    const countCz=d.countCz||formatCount;
     const esc=d.esc||(value=>String(value??''));
     const fmtTime=d.fmtTime||(()=> '0:00');
     const levelFor=d.levelFor||(()=>({current:{icon:'',name:''}}));
@@ -203,7 +213,7 @@
       section.back.hidden=!hasMore||!expanded;
       const scope=kind==='xp'?rankingXpScope:rankingDailyScope;
       section.summary.textContent=rows.length?(scope==='teams'?countCz(rows.length,'tým','týmy','týmů'):countCz(rows.length,'hráč','hráči','hráčů')):'';
-      const title=section.head.querySelector('h2');if(title&&kind==='xp')title.textContent=`XP · ${periodLabel()}`;
+      const title=section.head.querySelector('h2');if(title&&kind==='xp')title.textContent=`XP ${periodLabel()}`;
     }
     function installSections(){
       const doc=globalThis.document;if(!doc?.createElement)return;
@@ -242,7 +252,7 @@
         const selected=button.dataset[key]===value;button.classList.toggle('active',selected);button.setAttribute?.('aria-pressed',String(selected));
       }
       $('#dailyTeamMethod')?.classList.toggle('hidden',rankingDailyScope!=='teams');
-      const xpTitle=sections.get('xp')?.head.querySelector('h2');if(xpTitle)xpTitle.textContent=`XP · ${periodLabel()}`;
+      const xpTitle=sections.get('xp')?.head.querySelector('h2');if(xpTitle)xpTitle.textContent=`XP ${periodLabel()}`;
       syncViews();
     }
     function readRanking(url,key){
@@ -284,7 +294,7 @@
       const section=sections.get('xp');if(section){section.payload=input;section.identity=accountKey()}updateSection('xp',rows);
       if(!rows.length){list.innerHTML=`<div class="ranking-empty"><strong>${rankingXpScope==='teams'?'Týmy':'Hráči'} zatím nemají XP v tomto období.</strong><small>První body tu udělají pořádek velmi rychle. 😄</small></div>`;return}
       const rowHtml=r=>{
-        if(rankingXpScope==='teams')return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>👥 ${esc(r.name)}</strong><small>${countCz(r.memberCount||0,'člen','členové','členů')}</small></div><div class="leader-score"><strong>${Number(r.xp||0).toLocaleString('cs-CZ')} XP</strong></div></div>`;
+        if(rankingXpScope==='teams')return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>👥 ${esc(r.name)}</strong><small>${teamMemberCount(r.memberCount||0)}</small></div><div class="leader-score"><strong>${Number(r.xp||0).toLocaleString('cs-CZ')} XP</strong></div></div>`;
         const level=levelFor(Number(r.lifetimePoints||0)),team=r.teamName?`<span class="ranking-player-team">👥 ${esc(r.teamName)}</span>`:'';
         return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}" data-patron-badge="${r.patron===true?(r.patronBadge==='recurring'?'recurring':'supporter'):''}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>${esc(r.avatar||'🙂')} <span class="ranking-player-identity"><span class="ranking-player-name">${esc(r.name)}${r.isMine?' <span class="ranking-you">Ty</span>':''}</span></span></strong><small><span class="ranking-rank-chip">${level.current.icon} ${esc(level.current.name)}</span>${team}</small></div><div class="leader-score"><strong>${Number(r.xp||0).toLocaleString('cs-CZ')} XP</strong></div></div>`;
       };
@@ -298,9 +308,9 @@
       const section=sections.get('daily');if(section){section.payload=input;section.identity=accountKey()}updateSection('daily',rows);
       if(!rows.length){list.innerHTML='<div class="ranking-empty"><strong>Dnešní startovní rošt je zatím prázdný.</strong><small>Stačí dokončit Denní výzvu.</small></div>';return}
       const rowHtml=r=>{
-        if(rankingDailyScope==='teams')return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>👥 ${esc(r.name)}</strong><small>${countCz(r.players||0,'výkon','výkony','výkonů')} v dnešním skóre · ${countCz(r.memberCount||0,'člen','členové','členů')}</small></div><div class="leader-score"><strong>${Number(r.score||0).toLocaleString('cs-CZ',{maximumFractionDigits:1})}</strong><small>/ 100</small></div></div>`;
+        if(rankingDailyScope==='teams')return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>👥 ${esc(r.name)}</strong><small>${countCz(r.players||0,'výkon','výkony','výkonů')} v dnešním skóre, ${teamMemberCount(r.memberCount||0)}</small></div><div class="leader-score"><strong>${Number(r.score||0).toLocaleString('cs-CZ',{maximumFractionDigits:1})}</strong><small>/ 100</small></div></div>`;
         const quality=r.hintsUsed>0?countCz(r.hintsUsed,'nápověda','nápovědy','nápověd'):r.cleanSolve===true||r.hintsUsed===0?'Bez nápovědy':'Dokončeno',team=r.teamName?`<span class="ranking-player-team">👥 ${esc(r.teamName)}</span>`:'';
-        return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}" data-patron-badge="${r.patron===true?(r.patronBadge==='recurring'?'recurring':'supporter'):''}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>${esc(r.avatar||'🙂')} <span class="ranking-player-identity"><span class="ranking-player-name">${esc(r.name)}${r.isMine?' <span class="ranking-you">Ty</span>':''}</span></span></strong><small>${quality} · ${countCz(r.moves||0,'tah','tahy','tahů')}${team}</small></div><div class="leader-score"><strong>${fmtTime(r.elapsedMs)}</strong></div></div>`;
+        return `<div class="leader-row ranking-row ${r.isMine?'me':''}" data-patron="${r.patron===true}" data-patron-badge="${r.patron===true?(r.patronBadge==='recurring'?'recurring':'supporter'):''}"><div class="leader-rank">${rankingRankBadge(r.rank)}</div><div class="leader-name"><strong>${esc(r.avatar||'🙂')} <span class="ranking-player-identity"><span class="ranking-player-name">${esc(r.name)}${r.isMine?' <span class="ranking-you">Ty</span>':''}</span></span></strong><small>${quality} - ${countCz(r.moves||0,'tah','tahy','tahů')}${team}</small></div><div class="leader-score"><strong>${fmtTime(r.elapsedMs)}</strong></div></div>`;
       };
       const sliced=sectionSlice(rows,'daily');
       list.innerHTML=sliced.top.map(rowHtml).join('')+(sliced.mine?`${ownRankingDivider()}${rowHtml(sliced.mine)}`:'');
@@ -324,7 +334,7 @@
       const box=$('#rankingTeamCard'),p=getProfile();if(!box)return;
       if(!p?.token){box.innerHTML='<div><strong>Chceš soutěžit i za partu?</strong><small>Pořadí můžeš sledovat bez účtu. Pro vlastní tým si nejdřív ulož postup.</small></div><button id="rankingAccountBtn" class="secondary-btn">☁️ Uložit postup</button>';const button=$('#rankingAccountBtn');if(button)button.onclick=()=>d.openProfileModal?.('create');return}
       if(!p.familyCode){box.innerHTML='<div><strong>Jsi zatím bez týmu</strong><small>Účet funguje samostatně. Tým můžeš přidat kdykoli, bez vlivu na předchozí XP.</small></div><button id="rankingJoinTeamBtn" class="secondary-btn">Přidat / založit tým</button>';const button=$('#rankingJoinTeamBtn');if(button)button.onclick=()=>d.openTeamMembershipModal?.();return}
-      box.innerHTML=`<div><strong>${esc(p.leagueName||p.familyCode)}</strong><small>Do týmových XP se počítají jen XP získané během členství.</small></div><div class="tv-team-actions"><button id="rankingTeamVictoriesBtn" class="secondary-btn">Týdenní zlato · vitrína</button><button id="rankingTeamSettingsBtn" class="text-btn">Nastavení týmu</button></div>`;const button=$('#rankingTeamSettingsBtn');if(button)button.onclick=()=>d.openFamilyLeagueModal?.();const victories=$('#rankingTeamVictoriesBtn');if(victories)victories.onclick=()=>openWeeklyView('cabinet')||globalThis.PropletTeamVictories?.openCabinet();
+      box.innerHTML=`<div><strong>${esc(p.leagueName||p.familyCode)}</strong><small>Do týmových XP se počítají jen XP získané během členství.</small></div><div class="tv-team-actions"><button id="rankingTeamVictoriesBtn" class="secondary-btn">Vitrína týdenních zlat</button><button id="rankingTeamSettingsBtn" class="text-btn">Nastavení týmu</button></div>`;const button=$('#rankingTeamSettingsBtn');if(button)button.onclick=()=>d.openFamilyLeagueModal?.();const victories=$('#rankingTeamVictoriesBtn');if(victories)victories.onclick=()=>openWeeklyView('cabinet')||globalThis.PropletTeamVictories?.openCabinet();
     }
 
     let renderVersion=0;
@@ -365,6 +375,6 @@
     return {install,openView,openLastView,openWeeklyTeams,renderLeaderboard,renderXpRanking,renderDailyRanking,renderRankingPrivacyNote,renderRankingTeamCard,openRankingPrivacyModal,saveRankingVisibility,maybeShowRankingPrivacyNotice,rankingRows,rankingRankBadge,transformRankingPayload,getState:()=>({rankingView,rankingXpScope,rankingXpPeriod,rankingDailyScope,viewportAnchor:activeAnchor?{top:activeAnchor.top,interaction:activeAnchor.interaction,element:activeAnchor.element.className}:null,interactionVersion,lastAnchorInvalidation})};
   }
 
-  return {create,transformRankingPayload,mountViewNavigation};
+  return {create,transformRankingPayload,mountViewNavigation,teamMemberCount};
 });
 

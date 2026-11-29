@@ -105,7 +105,7 @@
   dialog.querySelector('#achievementDetailCondition').textContent=achievement.desc;
   const progress=dialog.querySelector('progress');progress.max=achievement.target;progress.value=Math.min(value,achievement.target);progress.hidden=achievement.group==='speed';progress.setAttribute('aria-label','Postup k získání úspěchu');
   const count=new Intl.NumberFormat('cs-CZ');
-  dialog.querySelector('#achievementDetailStatus').textContent=earned?'Získáno':achievement.group==='speed'?'Zatím nezískáno':`${count.format(Math.min(value,achievement.target))} / ${count.format(achievement.target)} · Zatím nezískáno`;
+  dialog.querySelector('#achievementDetailStatus').textContent=earned?'Získáno':achievement.group==='speed'?'Zatím nezískáno':`Zatím nezískáno (${count.format(Math.min(value,achievement.target))} / ${count.format(achievement.target)})`;
   dialog.dataset.earned=String(earned);dialog.dataset.achievementId=id;
   // Detail deliberately reveals the full-colour drawing even for a locked achievement.
   const art=global.PropletRibbonArt?.art(achievement.name,{category:'achievement',size:192});
@@ -138,11 +138,11 @@
   const condition=dialog.querySelector('#achievementDetailCondition'),status=dialog.querySelector('#achievementDetailStatus'),progress=dialog.querySelector('progress');
   progress.hidden=earned&&!isCurrent||isCurrent&&!next;
   if(isCurrent){
-   condition.textContent=`Tvoje současná hodnost · od ${fmt(rank.xp)} XP`;
-   if(next){progress.max=next.xp-rank.xp;progress.value=Math.min(progress.max,rankPoints-rank.xp);progress.setAttribute('aria-label',`Postup k hodnosti ${next.name}`);status.textContent=`Ještě ${fmt(next.xp-rankPoints)} XP · ${next.name}`;}
+   condition.textContent=`Tvoje současná hodnost (od ${fmt(rank.xp)} XP)`;
+   if(next){progress.max=next.xp-rank.xp;progress.value=Math.min(progress.max,rankPoints-rank.xp);progress.setAttribute('aria-label',`Postup k hodnosti ${next.name}`);status.textContent=`Do další hodnosti (${next.name}) zbývá ${fmt(next.xp-rankPoints)} XP`;}
    else status.textContent='Všechny hodnosti máš. Dál pokračují kapitoly po 5 000 XP.';
-  }else if(earned){condition.textContent=`Získaná hodnost · od ${fmt(rank.xp)} XP`;status.textContent='Patří do tvé sbírky.';}
-  else{condition.textContent=`Odemkne se při ${fmt(rank.xp)} XP`;progress.max=rank.xp;progress.value=rankPoints;progress.setAttribute('aria-label',`Postup k hodnosti ${rank.name}`);status.textContent=`Chybí ${fmt(rank.xp-rankPoints)} XP · Máš ${fmt(rankPoints)} XP`;}
+  }else if(earned){condition.textContent=`Získaná hodnost (od ${fmt(rank.xp)} XP)`;status.textContent='Patří do tvé sbírky.';}
+  else{condition.textContent=`Odemkne se při ${fmt(rank.xp)} XP`;progress.max=rank.xp;progress.value=rankPoints;progress.setAttribute('aria-label',`Postup k hodnosti ${rank.name}`);status.textContent=`Chybí ${fmt(rank.xp-rankPoints)} XP (máš ${fmt(rankPoints)} XP)`;}
   const slot=dialog.querySelector('#achievementDetailArt'),art=global.PropletRibbonArt?.art(rank.name,{category:'rank',size:192});slot.replaceChildren();
   if(art){art.removeAttribute('role');art.removeAttribute('aria-label');const img=art.querySelector('img');if(img){img.loading='eager';img.decoding='async'}slot.append(art);}else slot.textContent=rank.icon;
   const nav=dialog.querySelector('.rank-detail-navigation');nav.hidden=false;

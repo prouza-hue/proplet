@@ -38,7 +38,6 @@ body:has(#screen-daily.active.home-layout-active) .brand-mark>i:nth-child(4){bac
 #screen-daily.home-layout-active .daily-inline-date{display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:#fff;font-size:12.5px;font-weight:850;white-space:nowrap}
 #screen-daily.home-layout-active .daily-inline-date:before{content:"◷";margin-right:5px;font-size:11px;opacity:.82}
 #screen-daily.home-layout-active .daily-title-meta .hero-muted{font-size:12.5px;color:rgba(255,255,255,.82);font-weight:750}
-#screen-daily.home-layout-active .daily-title-meta .hero-muted:before{content:"·";margin-right:7px;color:rgba(255,255,255,.55)}
 #screen-daily.home-layout-active .daily-week-rhythm{margin:8px 0 10px;padding:7px 8px;border:0;border-radius:12px;background:rgba(255,255,255,.085)}
 #screen-daily.home-layout-active .daily-week-rhythm-head{margin-bottom:5px;align-items:center}
 #screen-daily.home-layout-active .daily-week-rhythm-head strong,#screen-daily.home-layout-active .daily-week-rhythm-head span{font-size:10px}

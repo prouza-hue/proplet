@@ -104,7 +104,7 @@
     }
     const state=privacyState(),p=profile();
     setText(q('.settings-privacy-copy strong',card),'Soukromí a pořadí');
-    setText(q('.settings-privacy-copy small',card),p?.token?`${state.title} · ${state.copy}`:'Po uložení účtu si zvolíš, jestli se v pořadí ukáže tvoje herní jméno.');
+    setText(q('.settings-privacy-copy small',card),p?.token?`${state.title}. ${state.copy}`:'Po uložení účtu si zvolíš, jestli se v pořadí ukáže tvoje herní jméno.');
     setText(q('.settings-privacy-action',card),p?.token?'Změnit':'Uložit postup');
   }
 

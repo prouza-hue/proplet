@@ -111,7 +111,7 @@
     const row=button('taj-ed-row'+(isToday?' taj-ed-today':''),'');
     const leaf=make('span','taj-ed-leaf'),date=new Date(entry.date+'T12:00:00Z');
     leaf.setAttribute('aria-hidden','true');leaf.append(make('small','',weekDay.format(date)),make('b','',date.getUTCDate()));
-    const label=(isToday?'Dnes · ':'')+dateTitle(entry.date);
+    const label=(isToday?'Dnes, ':'')+dateTitle(entry.date);
     const meta=make('span','taj-ed-action',state==='done'?'Výsledek':state==='started'?'Pokračovat':'Luštit');
     const arrow=make('span','taj-ed-arrow','›');arrow.setAttribute('aria-hidden','true');
     row.append(leaf,make('strong','taj-ed-date',label),meta,arrow);

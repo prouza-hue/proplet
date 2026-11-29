@@ -47,7 +47,7 @@ const server=http.createServer((req,res)=>{
  await page.locator('[data-tv-personal]').click();
  assert.equal(await page.locator('.tv-personal-history li').count(),3);
  assert.match(await page.locator('.tv-personal-history').innerText(),/Písmáci/);
- assert.match(await page.locator('.tv-personal-history').innerText(),/Sdílené 1. místo/);
+ assert.match(await page.locator('.tv-personal-history').innerText(),/24\s390 týmových XP \(sdílené 1\. místo\)/);
  await page.goto(base+'no-team');
  await page.waitForFunction(()=>document.querySelector('#profileTeamVictories')?.textContent.includes('Zlatá parta'));
  assert.equal(await page.evaluate(()=>getProfile()?.familyCode),null,'personal wins remain after leaving the team');

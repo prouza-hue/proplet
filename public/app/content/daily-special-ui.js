@@ -96,14 +96,14 @@
       if(button)button.onclick=()=>select(selected==='special'?'base':'special');
       return button;
     }
-    function resultCopy(record){
+    function resultMetrics(record){
       const parts=[];
       if(Number.isFinite(record?.elapsedMs)&&record.elapsedMs>=0){
         const seconds=Math.floor(record.elapsedMs/1000);
         parts.push(Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));
       }
       if(Number.isInteger(record?.moves)&&record.moves>=0)parts.push(record.moves+' '+(record.moves===1?'tah':record.moves>=2&&record.moves<=4?'tahy':'tahů'));
-      return parts.join(' · ');
+      return parts;
     }
     function renderStudioEntries(base,special,available){
       const root=$('#screen-daily');if(!root)return;
@@ -131,7 +131,9 @@
         const hero=$('#screen-daily .daily-hero'),action=$('#playDailyBtn');
         if(selected==='base'&&hero&&action){if(result.parentElement!==hero)hero.insertBefore(result,action.closest('.daily-main-actions')||action)}
         else if(result.parentElement!==root)root.prepend(result);
-        result.hidden=false;result.querySelector('.studio-result-metrics').textContent=resultCopy(base.active);
+        const metrics=resultMetrics(base.active);
+        result.hidden=false;result.dataset.primaryMetric=metrics[0]||'';
+        result.querySelector('.studio-result-metrics').textContent=metrics.join(' - ');
         const queued=(deps.getQueue?.()||[]).some(row=>row.challengeKey==='daily:'+day),sync=deps.getSyncState?.()||{},status=result.querySelector('.studio-result-sync');
         status.textContent=queued?(sync.status==='error'?'Výsledek čeká na synchronizaci: '+(sync.error||'zkus to znovu'):'Výsledek čeká na synchronizaci'):!deps.getProfile?.()?.token?'Výsledek je uložený v tomto zařízení':'';
         status.hidden=!status.textContent;result.classList.toggle('studio-sync-error',queued&&sync.status==='error');
@@ -149,8 +151,8 @@
         if(!diff){cell.removeAttribute('role');cell.removeAttribute('tabindex');cell.onclick=null;cell.onkeydown=null;return}
         const name=deps.DIFF?.[diff]?.label||diff;
         const mark=document.createElement('img');mark.src=icon(diff);mark.className='daily-week-special-mark';mark.alt='';mark.setAttribute('aria-hidden','true');cell.append(mark);
-        cell.title=`${weekdayLabels[index]} · ${deps.DIFF?.[baseDifficulties[index]]?.label||''} + ${name}`;
-        cell.setAttribute('aria-label',cell.title+' · přehled týdne');cell.setAttribute('role','button');cell.tabIndex=0;
+        cell.title=`${weekdayLabels[index]}, ${deps.DIFF?.[baseDifficulties[index]]?.label||''} + ${name}`;
+        cell.setAttribute('aria-label',cell.title+', přehled týdne');cell.setAttribute('role','button');cell.tabIndex=0;
         cell.onclick=()=>openWeek(cell);cell.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openWeek(cell)}};
       });
     }

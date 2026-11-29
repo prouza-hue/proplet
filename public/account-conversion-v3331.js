@@ -80,7 +80,7 @@
       updateWinAccountCta=function(){
         const result=originalUpdateWinAccountCta.apply(this,arguments);
         const button=$('#winAccountBtn');
-        if(button&&!button.classList.contains('hidden'))button.textContent='🔒 Uložit výsledky · +500 XP';
+        if(button&&!button.classList.contains('hidden'))button.textContent='🔒 Uložit výsledky (+500 XP)';
         return result;
       };
     }

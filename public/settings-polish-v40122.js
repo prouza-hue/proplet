@@ -37,7 +37,7 @@
       q('#settingsHelperBtn',row).onclick=()=>{try{if(typeof getProfile==='function'&&getProfile()?.token)openSupportModeModal();else openProfileModal('login')}catch{}};
     }
     const signedIn=typeof getProfile==='function'&&!!getProfile()?.token,mode=currentHelperMode();
-    const value=q('#settingsHelperValue',row),copy=signedIn?(mode.label==='Nenabízet'?'Vypnutá':Number.isFinite(mode.seconds)?`${mode.label} · po ${mode.seconds} s bez nového slova`:`${mode.label} · při delším hledání`):'Po přihlášení. Ruční nápověda funguje i bez účtu.';
+    const value=q('#settingsHelperValue',row),copy=signedIn?(mode.label==='Nenabízet'?'Vypnutá':Number.isFinite(mode.seconds)?`${mode.label} (po ${mode.seconds} s bez nového slova)`:`${mode.label} (při delším hledání)`):'Po přihlášení. Ruční nápověda funguje i bez účtu.';
     setText(value,copy);setText(q('#settingsHelperBtn',row),signedIn?'Nastavit':'Přihlásit se');
   }
 

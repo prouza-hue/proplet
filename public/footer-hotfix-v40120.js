@@ -5,7 +5,7 @@
     if(!footer)return;
 
     const line=document.createElement('span');
-    line.textContent='© 2026 Proplet · Česká slovní hra';
+    line.textContent='© 2026 Proplet, česká slovní hra';
 
     const author=document.createElement('span');
     author.className='footer-author';
@@ -18,14 +18,14 @@
 
     const links=document.createElement('small');
     links.className='footer-links';
-    links.innerHTML='<a href="/jak-hrat.html">Jak hrát</a> · <a href="/privacy.html">Soukromí</a> · <a href="/terms.html">Podmínky</a> · <button type="button" class="footer-report-link">Nahlásit chybu</button>';
+    links.innerHTML='<a href="/jak-hrat.html">Jak hrát</a><a href="/privacy.html">Soukromí</a><a href="/terms.html">Podmínky</a><button type="button" class="footer-report-link">Nahlásit chybu</button>';
 
     links.querySelector('.footer-report-link').onclick=()=>openSupportReport();
     footer.replaceChildren(line,author,version,links);
 
     // Footer visibility belongs to the app/game layout. Never override display
     // or visibility here: body.playing must remain able to hide the footer.
-    [line,author,version,links].forEach(node=>node.style.setProperty('display','block','important'));
+    [line,author,version].forEach(node=>node.style.setProperty('display','block','important'));
     author.style.setProperty('font-weight','650','important');
     version.style.setProperty('opacity','.72','important');
     links.style.setProperty('margin-top','2px','important');

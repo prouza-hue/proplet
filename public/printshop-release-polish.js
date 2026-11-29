@@ -82,7 +82,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
 
   function tuneMozkomorCopy(){
     try{
-      if(typeof DIFF!=='undefined'&&DIFF?.mozkomor)DIFF.mozkomor.desc='10×10 · endgame pro hráče, kteří porazili Mozkožrouta.';
+      if(typeof DIFF!=='undefined'&&DIFF?.mozkomor)DIFF.mozkomor.desc='Deska 10×10 pro hráče, kteří porazili Mozkožrouta.';
     }catch{}
   }
 
@@ -225,7 +225,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
     const accountEyebrow=q('#accountNudgeEyebrow');
     if(accountEyebrow?.textContent?.includes('NEPŘIJDI'))accountEyebrow.textContent=accountEyebrow.textContent.replace('NEPŘIJDI','NEPŘIJĎ');
     const winButton=q('#winAccountBtn');
-    if(winButton&&!winButton.classList.contains('hidden')&&winButton.textContent.includes('Uložit výsledky')&&winButton.textContent!=='Uložit výsledky · +500 XP')winButton.textContent='Uložit výsledky · +500 XP';
+    if(winButton&&!winButton.classList.contains('hidden')&&winButton.textContent.includes('Uložit výsledky')&&winButton.textContent!=='Uložit výsledky (+500 XP)')winButton.textContent='Uložit výsledky (+500 XP)';
   }
 
   function resetTajenkaResultMode(){q('#winModal')?.classList.remove('tajenka-result-mode')}
@@ -233,7 +233,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
   function playerResultLine(result){
     const elapsed=Number(result?.elapsedMs)||0,moves=Math.max(0,Number(result?.moves)||0),hints=Math.max(0,Number(result?.hints??result?.hintsUsed)||0);
     const hintText=hints===0?'bez nápovědy':countCzech(hints,'nápověda','nápovědy','nápověd');
-    return `${formatTime(elapsed)} · ${countCzech(moves,'tah','tahy','tahů')} · ${hintText}`;
+    return `${formatTime(elapsed)} - ${countCzech(moves,'tah','tahy','tahů')}, ${hintText}`;
   }
 
   function prepareTajenkaResult(result,puzzleId){
@@ -259,7 +259,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
     const total=Math.max(0,Number(data?.total)||0),rank=Number(data?.myRank)||0,rows=Array.isArray(data?.rows)?data.rows:[];
     const header=`<div class="tajenka-board-head"><strong>Pořadí Tajenky</strong><span>${countCzech(total,'hráč','hráči','hráčů')}</span></div>`;
     const summary=rank?`<div class="tajenka-board-summary"><strong>${rank}.</strong><span>${total===1?'První dokončený výsledek.':`Tvoje místo mezi ${total} hráči.`}</span></div>`:'';
-    const rowHtml=rows.map(row=>`<div class="tajenka-board-row ${row.isMine?'me':''}"><div class="tajenka-board-rank">${Number(row.rank)||'—'}.</div><div class="tajenka-board-name"><strong>${escHtml(row.avatar||'🙂')} ${escHtml(row.name||'Hráč')}${row.isMine?' · Ty':''}</strong><small>${escHtml(rankingQuality(row))} · ${escHtml(countCzech(Number(row.moves)||0,'tah','tahy','tahů'))}</small></div><div class="tajenka-board-score"><strong>${formatTime(row.elapsedMs)}</strong><small>čas</small></div></div>`).join('');
+    const rowHtml=rows.map(row=>`<div class="tajenka-board-row ${row.isMine?'me':''}"><div class="tajenka-board-rank">${Number(row.rank)||'—'}.</div><div class="tajenka-board-name"><strong>${escHtml(row.avatar||'🙂')} ${escHtml(row.name||'Hráč')}${row.isMine?' (Ty)':''}</strong><small>${escHtml(rankingQuality(row))} - ${escHtml(countCzech(Number(row.moves)||0,'tah','tahy','tahů'))}</small></div><div class="tajenka-board-score"><strong>${formatTime(row.elapsedMs)}</strong><small>čas</small></div></div>`).join('');
     const profileToken=(()=>{try{return getProfile?.()?.token||null}catch{return null}})();
     const note=rank?'Do pořadí se počítá první dokončený pokus.':profileToken?'Tvůj synchronizovaný výsledek zatím v pořadí není.':'Přesné vlastní místo se zobrazí po uložení výsledku k účtu.';
     box.innerHTML=`${header}${summary}<div class="tajenka-board-rows">${rowHtml||'<div class="leaderboard-empty"><strong>Zatím tu nikdo není.</strong></div>'}</div><small class="tajenka-board-note">${escHtml(note)}</small>`;

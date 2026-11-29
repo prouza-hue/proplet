@@ -47,7 +47,8 @@ has(runtime,/referrerpolicy="no-referrer"/,'Google avatar referrer policy missin
 has(runtime,/syncQueue\(\{announce:true\}\)/,'manual profile sync action missing');
 has(runtime,/getQueue\(\)\.length&&!confirm\('Některé výsledky ještě čekají na synchronizaci\./,'logout pending-queue guard drifted');
 has(styles,/\.ranking-team-card small\{font-size:14px;/,'team card helper text must match result metadata readability');
-assert(index.includes('/styles.css?v=todaynews2')&&sw.includes('/styles.css?v=todaynews2'),'team card readability CSS cache boundary was not advanced');
+const stylesUrl=index.match(/<link\b[^>]*\bhref="(\/styles\.css\?v=[^"]+)"/)?.[1];
+assert(stylesUrl&&sw.includes("'"+stylesUrl+"'"),'the shell must precache the exact stylesheet used for team-card readability');
 
 if(!account){
   has(app,/function renderProfile\(\{focusRoadmap=false\}=\{\}\)/,'legacy profile renderer missing');
