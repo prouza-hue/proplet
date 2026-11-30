@@ -1,5 +1,5 @@
 import { resultAward, transferAwards } from './spojky-award.js';
-import { getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js';
+import { getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-analytics1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -157,10 +157,14 @@ function resultActions(boardEdition) {
 function syncScreen(name) {
   if (name === 'spojky' && available() && !playing) {
     mountedScope = scope();
+    const boardEdition = edition;
     screen.scrollTop = 0;
-    playing = mountGame(screen, { board: edition.board, week: edition.week, storageScope: mountedScope,
-      resultActions: resultActions(edition), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
-      onBack: () => history.back(), onProgress: updateCard });
+    playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
+      resultActions: resultActions(boardEdition), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
+      onBack: () => history.back(), onProgress: updateCard,
+      onMilestone: phase => {
+        if (!review) window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });
+      } });
   } else if (name !== 'spojky' && playing) {
     playing.destroy();
     playing = null;

@@ -193,6 +193,8 @@ EMBEDDED_EVENT_NAMES = (
     "entry_board_load_failed",
     "first_steps_v1_direct_coach",
     "first_steps_v1_direct_drag",
+    "spojky_started",
+    "spojky_completed",
 )
 
 

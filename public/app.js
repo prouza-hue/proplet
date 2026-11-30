@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.11.6-first-gesture1';
+const APP_PREVIEW_RELEASE='proplet-v4.11.7-spojky-analytics1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1896,7 +1896,8 @@ async function claimTelemetryAfterAuth(anonymousId){
 }
 function analyticsHeaders(eventType,properties){
  const referralEvent=eventType?.startsWith('referral_')===true;
- const g=referralEvent?null:currentGame,puzzleId=referralEvent?null:properties?.puzzleId||g?.puzzle?.id;
+ const spojkyEvent=eventType==='spojky_started'||eventType==='spojky_completed';
+ const g=referralEvent||spojkyEvent?null:currentGame,puzzleId=referralEvent?null:properties?.puzzleId||g?.puzzle?.id;
  const referralHeaders={};
  if(referralEvent&&['daily','tajenka','win','home','profile','announcement','landing'].includes(properties?.entry_source))referralHeaders['X-Proplet-Referral-Source']=properties.entry_source;
  if(referralEvent&&['referral_copy_succeeded','referral_copy_failed'].includes(eventType)&&['copy_button','share_fallback','no_native'].includes(properties?.copy_method))referralHeaders['X-Proplet-Referral-Copy-Method']=properties.copy_method;

@@ -291,7 +291,7 @@ export function reviewSolution(root, options) {
 }
 
 export function mountGame(root, options) {
-  const { board, week, onBack, onProgress, hintImage, storageScope } = options;
+  const { board, week, onBack, onProgress, onMilestone, hintImage, storageScope } = options;
   const frame = el('section', 'sj-game');
   root.replaceChildren(frame);
   let state = loadState(board, storageScope);
@@ -389,6 +389,7 @@ export function mountGame(root, options) {
         if (state.found.every(Boolean)) {
           finishing = true;
           save();
+          onMilestone?.('completed');
           // Chrome dispatches touchend after pointerup. Keep their original target for both.
           requestAnimationFrame(() => {
             if (finishing && frame.isConnected) showResult(frame, options, state.found, false, true);
@@ -549,8 +550,10 @@ export function mountGame(root, options) {
     previousFinds = null;
     dialog?.close();
     frame.replaceChildren();
+    const firstStart = !state.started;
     state.started = true;
     save();
+    if (firstStart) onMilestone?.('started');
     const sheet = el('section', 'sj-sheet sj-playing');
     if (board.chain.some(noun => noun.length > 7)) sheet.classList.add('sj-long-cards');
     const header = heading('Spojky', week);

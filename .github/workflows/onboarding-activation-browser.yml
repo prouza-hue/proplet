@@ -14,6 +14,7 @@ on:
       - 'tools/test_first_game_safety_browser.cjs'
       - 'tools/test_client_diagnostics_browser.cjs'
       - 'tools/test_platform_analytics_browser.cjs'
+      - 'tools/test_spojky_analytics_browser.cjs'
       - 'tools/onboarding_fixture_server.cjs'
       - '.github/workflows/onboarding-activation-browser.yml'
   workflow_dispatch:
@@ -75,6 +76,8 @@ jobs:
         run: node tools/test_client_diagnostics_browser.cjs
       - name: Verify platform collection and route exclusions without external writes
         run: node tools/test_platform_analytics_browser.cjs
+      - name: Verify guest Spojky analytics on phone and Fold
+        run: node tools/test_spojky_analytics_browser.cjs
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@v4
