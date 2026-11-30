@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="cs" class="tiskarna-ui ribbon-ui quality-v334" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; form-action 'none'; object-src 'none'; base-uri 'none'; worker-src 'none'">
+  <title>Náhled pozvánky po Denní výzvě | Proplet</title>
+  <link rel="icon" href="/brand/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/fonts/proplet-fonts.css">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/quality-v334.css">
+  <link rel="stylesheet" href="/organic-ui-v4023.css">
+  <link rel="stylesheet" href="/ribbon-ui.css">
+  <link rel="stylesheet" href="/printshop-ui.css">
+  <link rel="stylesheet" href="/brand-wordmark-fraunces.css">
+  <link rel="stylesheet" href="/app-play.css">
+  <link rel="stylesheet" href="/challenge-cta-v3333.css">
+  <link rel="stylesheet" href="/results.css">
+  <link rel="stylesheet" href="/referrals.css">
+  <link rel="stylesheet" href="/result-refresh.css">
+  <link rel="stylesheet" href="/studio-edition.css">
+  <style>
+    body > .review-bar {
+      position: fixed;
+      inset: max(8px, env(safe-area-inset-top)) 12px auto;
+      z-index: 1200;
+      width: min(calc(100% - 24px), 580px);
+      margin-inline: auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 5px 12px;
+      color: var(--ink);
+      background: var(--surface, var(--paper, #fffaf0));
+      border: 1px solid var(--border, #bbaaa0);
+      border-radius: 10px;
+      font: 500 13px/1.35 Outfit, sans-serif;
+    }
+    html[data-theme="dark"] body > .review-bar { background: #2b2721; }
+    .review-bar label { display: flex; align-items: center; gap: 6px; }
+    .review-bar select, .review-bar button {
+      box-sizing: border-box;
+      min-height: 36px;
+      padding: 4px 8px;
+      color: inherit;
+      background: transparent;
+      border: 1px solid currentColor;
+      border-radius: 7px;
+      font: inherit;
+    }
+    .review-bar select { background: var(--surface, var(--paper, #fffaf0)); }
+    html[data-theme="dark"] .review-bar select { background: #2b2721; }
+    .review-bar p { flex: 0 0 100%; margin: 0; color: var(--muted); }
+    .review-bar .review-message:empty { display: none; }
+    body:has(#referralDialog:not(.hidden)) > .review-bar { visibility: hidden; }
+    html.tiskarna-ui body #winModal.result-compact { padding-top: 85px; }
+    html.tiskarna-ui body #winModal.result-compact .win-card { max-height: calc(100dvh - 105px) !important; }
+  </style>
+</head>
+<body class="studio-edition today-one-screen">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="review-bar" aria-label="Ovládání náhledu">
+    <label>Náhled <select id="reviewState">
+      <option value="fresh">S pozvánkou</option>
+      <option value="cooldown">Po zobrazení v tomto týdnu</option>
+      <option value="replay">Znovu otevřený výsledek</option>
+      <option value="guest">Hráč bez účtu</option>
+    </select></label>
+    <button id="reviewTheme" type="button" aria-pressed="false">Tmavý režim</button>
+    <p>Ukázková hra a ukázkový odkaz.</p>
+    <p id="reviewMessage" class="review-message" role="status"></p>
+  </div>
+
+  <main class="app-shell" inert aria-hidden="true">
+    <header class="app-header">
+      <div class="brand"><span class="brand-mark"><img src="/brand/mark.svg" alt=""></span><span class="brand-copy"><strong>Proplet</strong><small>česká slovní hra</small></span></div>
+    </header>
+  </main>
+
+  <!-- The Daily result uses the same component structure and styles as the game. -->
+  <div id="winModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <div class="modal-card win-card">
+      <div id="confettiLayer" class="confetti-layer" aria-hidden="true"></div>
+      <div id="winBadge" class="win-badge">✦</div>
+      <h2 id="winTitle">Deska je tvoje!</h2>
+      <p id="winPraise" class="win-praise hidden"></p>
+      <div class="win-summary">
+        <p id="winText" class="muted">2:36, 8 tahů, Střední</p>
+        <p id="winTimingNotice" class="muted" hidden>Neověřený čas se do časového žebříčku nepočítá. Postup a XP zůstávají.</p>
+        <div class="win-summary-chips"><div id="winXp" class="win-xp"><strong>+260 XP</strong></div><div id="winClean" class="win-clean">Bez nápovědy</div></div>
+      </div>
+      <button id="winExtraBtn" class="primary-btn big hidden" type="button">Hraj Extra</button>
+      <button id="winPrimaryBtn" class="primary-btn big" type="button">Zpět na Dnes</button>
+      <div id="tajenkaWinPhrase" class="tajenka-win-phrase hidden" aria-live="polite"></div>
+      <div id="levelLeaderboardBox" class="level-leaderboard-box">
+        <div class="mini-leader-row result-player-row me" aria-label="Tvůj výsledek" data-result-elapsed="156000" data-result-moves="8" data-result-hints="0" data-result-clean="true">
+          <b class="result-player-rank">12.</b><span class="result-player-avatar" aria-hidden="true">🦊</span><span class="result-player-copy"><strong>Ty</strong><small>8 tahů, bez nápovědy</small></span><em class="result-player-time">2:36</em>
+        </div>
+      </div>
+      <button id="winAccountBtn" class="win-account-btn hidden" type="button">Uložit postup a zobrazit své místo</button>
+      <div id="newBadgeBox" class="new-badge-box hidden"></div>
+      <button id="winReferralBonusBtn" class="win-utility-btn" type="button" hidden><span>Pozvi kamaráda</span><small>+1 000 XP pro oba</small></button>
+      <div class="win-secondary-actions" aria-label="Další akce">
+        <button id="winShareBtn" class="win-utility-btn" type="button">Sdílet výsledek</button>
+        <button id="winReplayBtn" class="win-utility-btn hidden" type="button">Znovu</button>
+        <button id="winMenuBtn" class="win-utility-btn hidden" type="button">Menu</button>
+      </div>
+      <details id="winDetails" class="win-details">
+        <summary>Detaily výsledku</summary>
+        <div id="winWords" class="win-words"><span class="win-word">JAVOR</span><span class="win-word">ŘEKA</span><span class="win-word">LÁVKA</span></div>
+        <button id="reportWordBtn" class="text-btn win-report hidden" type="button">Divné slovo?</button>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    const previewProfile = {id: 'preview-result-referral', token: 'preview-only', name: 'Ukázkový hráč', stats: {totalCompleted: 12}};
+    const previewRecord = {mode: 'daily', puzzleId: 'referral-preview-daily', elapsedMs: 156000, moves: 8, hintsUsed: 0, cleanSolve: true};
+    const previewCooldownKey = 'proplet:daily-result-referral:v1:' + previewProfile.id;
+    const previewState = document.querySelector('#reviewState');
+    const previewMessage = document.querySelector('#reviewMessage');
+    const previewRanking = document.querySelector('#levelLeaderboardBox');
+    const previewInviteUrl = new URL(location.pathname + '#ukazkova-pozvanka', location.origin).href;
+    let currentGame, previewAttempt = 0;
+    const getProfile = () => previewState.value === 'guest' ? null : previewProfile;
+    const registerGameCompletionHook = () => {};
+    const showToast = message => { previewMessage.textContent = message; };
+    const openProfileModal = () => showToast('Tady by se otevřelo přihlášení.');
+    window.PROPLET_RUNTIME_ENV = 'preview';
+    window.PropletReferrals = {
+      model: {ready: true, incoming: false, paid: false, referrals: [], inviteUrl: previewInviteUrl},
+      profile: getProfile,
+      load: async () => {},
+      ensureInvite: async () => previewInviteUrl,
+    };
+
+    function renderPreview() {
+      const state = previewState.value;
+      try {
+        if (state === 'cooldown') localStorage.setItem(previewCooldownKey, String(Date.now()));
+        else localStorage.removeItem(previewCooldownKey);
+      } catch {}
+      currentGame = {
+        mode: 'daily', finished: true, justCompleted: state !== 'replay', isReplay: state === 'replay',
+        puzzle: {id: previewRecord.puzzleId}, attemptId: state === 'replay' ? null : 'preview-attempt-' + (++previewAttempt), resultRecord: previewRecord,
+      };
+      previewRanking.resultContext = {game: currentGame, profileId: getProfile()?.id, record: previewRecord};
+      previewRanking.classList.toggle('hidden', state === 'guest');
+      previewMessage.textContent = '';
+      document.dispatchEvent(new CustomEvent('proplet:referrals-updated'));
+    }
+
+    previewState.value = 'fresh';
+    renderPreview();
+    previewState.addEventListener('change', renderPreview);
+    document.querySelector('#reviewTheme').addEventListener('click', event => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      event.currentTarget.setAttribute('aria-pressed', String(dark));
+      event.currentTarget.textContent = dark ? 'Světlý režim' : 'Tmavý režim';
+    });
+    Object.defineProperty(navigator, 'share', {configurable: true, value: async () => {}});
+    document.querySelector('#winShareBtn').addEventListener('click', () => showToast('Tady by se otevřelo sdílení výsledku.'));
+    document.querySelector('#winPrimaryBtn').addEventListener('click', () => showToast('Tady by ses vrátil na kartu Dnes.'));
+    document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new CustomEvent('proplet:ready')), {once: true});
+  </script>
+  <script src="/challenge-cta-v3333.js" defer></script>
+  <script src="/referrals.js" defer></script>
+</body>
+</html>
