@@ -186,6 +186,9 @@
    show:permit=>open('announcement',null,'announcement',permit),close
   });
   refresh();reload(true);artworkReady();
+  $('#winReferralBonusBtn')?.addEventListener('click',event=>{
+   if(!event.currentTarget.hidden&&canInvite())open('invite',null,'win');
+  });
   document.addEventListener('click',event=>{const source=event.target.closest?.('#winShareBtn.challenge-share-cta');if(source&&!source.disabled&&!forwardingShare&&canInvite()){event.preventDefault();event.stopImmediatePropagation();open('choice',source)}},true);
   registerGameCompletionHook({id:'referrals',priority:250,after:async({game})=>{
    if(!transport.profile()?.id||!game||['starter','rescue'].includes(game.mode)||game.isReplay)return;
