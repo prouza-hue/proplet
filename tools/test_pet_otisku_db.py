@@ -10,7 +10,7 @@ import psycopg
 
 
 @contextmanager
-def fixture_day(opts, day, *, funding_owner=None):
+def fixture_day(opts, day):
     """Change clocks only on the loopback disposable database used by this suite."""
     assert opts["host"] == "127.0.0.1" and opts["dbname"].startswith("proplet_test_")
     with psycopg.connect(**opts) as db:
@@ -22,19 +22,7 @@ def fixture_day(opts, day, *, funding_owner=None):
             db.execute(sql.SQL("create or replace function proplet_private.gift_local_day() returns date language sql stable as $$select {}::date$$").format(sql.Literal(day)))
             clock = sql.Literal(day + " 12:00 Europe/Prague").as_string(db) + "::timestamptz"
             assert "t:=clock_timestamp()" in actual_meter
-            fixture_meter = actual_meter.replace("t:=clock_timestamp()", "t:=" + clock)
-            if funding_owner is not None:
-                # Earlier patron scenarios post payments in the real current month.
-                # This fixed-date scenario measures only its own synthetic receipts.
-                funding_account = sql.Literal(funding_owner).as_string(db)
-                funding_start = "where coalesce(d.paid_on,(r.confirmed_at"
-                assert fixture_meter.count(funding_start) == 1
-                fixture_meter = fixture_meter.replace(
-                    funding_start,
-                    "where r.intent_id in (select id from proplet_private.patron_intents "
-                    f"where player_id={funding_account}::uuid) and coalesce(d.paid_on,(r.confirmed_at",
-                )
-            db.execute(fixture_meter)
+            db.execute(actual_meter.replace("t:=clock_timestamp()", "t:=" + clock))
             yield db
         finally:
             db.execute(actual_meter)
@@ -136,7 +124,7 @@ def monthly_acceptance(client, headers, unpaid, opts, owner):
         assert not state(unpaid)["askActive"]
     with fixture_day(opts, "2026-12-24"):
         assert not claim(unpaid, "ask")
-    with fixture_day(opts, "2026-12-25", funding_owner=owner) as db:
+    with fixture_day(opts, "2026-12-25") as db:
         # Other account has an unconfirmed manually created QR. Age it out to test
         # the same seven-day policy used by the patron status endpoint.
         assert state(unpaid)["pending"] and not state(unpaid)["askActive"]

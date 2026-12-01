@@ -77,6 +77,9 @@ def main():
    c.execute("insert into public.players(id,name,family_code,token_hash) values(%s,%s,'patron-test',%s)",(pid,'News SQL '+pid[:8],secrets.token_hex(32)))
    seed(pid)
    return pid
+  # The gift HTTP scenario needs an unfunded December before other scenarios post
+  # receipts using the real current month. Each later funding test takes a baseline.
+  http_acceptance(opts,new_player(),new_player(),admin)
   def news(pid,hours=0):
    c.execute("insert into public.release_news_receipts(campaign_id,player_id,claimed_at) values('november-2026-release-v1',%s,now()-(%s||' hours')::interval)",(pid,hours))
   def post_news_board(pid,index,mode='free'):
@@ -348,7 +351,6 @@ def main():
   from tools.test_patron_gifts_db import run_gift_acceptance,run_delivery_acceptance
   run_gift_acceptance(opts)
   run_delivery_acceptance(opts)
-  http_acceptance(opts,new_player(),new_player(),admin)
   from tools.test_patron_manual_badge_db import run_manual_badge_acceptance
   funding_before_manual=rpc('proplet_patron_state_v1',player,False)['monthFunding']
   run_manual_badge_acceptance(opts)
