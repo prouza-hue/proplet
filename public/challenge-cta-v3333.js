@@ -5,6 +5,8 @@
 
   const $=s=>document.querySelector(s);
   const primaryHandlers=new WeakMap();
+  const referralReminderInterval=7*24*60*60*1000;
+  let referralReminderResult=null;
 
   function setText(el,value){
     if(el.textContent!==value)el.textContent=value;
@@ -113,6 +115,32 @@
     return !!model?.ready&&!!referral.profile?.()?.id&&(!model.incoming||model.paid);
   }
 
+  function claimReferralReminder(account,game){
+    if(referralReminderResult?.account===account&&referralReminderResult.game===game)return true;
+    if(document.hidden)return false;
+    const key='proplet:daily-result-referral:v1:'+account;
+    try{
+      const now=Date.now(),previous=Number(localStorage.getItem(key));
+      if(previous&&now-previous<referralReminderInterval)return false;
+      localStorage.setItem(key,String(now));
+    }catch{return false;}
+    referralReminderResult={account,game};
+    return true;
+  }
+
+  function syncReferralReminder(modal,game,canInvite){
+    const button=$('#winReferralBonusBtn');
+    if(!button)return false;
+    const freshDaily=game?.mode==='daily'&&game.finished&&game.justCompleted===true&&!game.isReplay;
+    const openResult=freshDaily&&modal
+      &&!['hidden','starter-win','first-steps-win','tajenka-daily-result'].some(name=>modal.classList.contains(name));
+    if(!openResult)referralReminderResult=null;
+    const visible=!!openResult&&canInvite&&navigator.onLine!==false
+      &&claimReferralReminder(window.PropletReferrals.profile()?.id,game);
+    button.hidden=!visible;
+    return visible;
+  }
+
   function restorePrimaryHandler(primary){
     const previous=primaryHandlers.get(primary);if(!previous)return;
     if(primary.onclick===previous.assigned)primary.onclick=previous.original;
@@ -193,7 +221,10 @@
     if(extra&&extra.parentElement!==actions)actions.prepend(extra);
     if(win.parentElement!==secondary)secondary.prepend(win);
     syncResultAction(primary,extra,secondary,actions,modal);
-    if(actions.nextElementSibling!==secondary)actions.after(secondary);
+    const referral=$('#winReferralBonusBtn');
+    if(referral&&actions.nextElementSibling!==referral)actions.after(referral);
+    const utilityAnchor=referral||actions;
+    if(utilityAnchor.nextElementSibling!==secondary)utilityAnchor.after(secondary);
     if(typeof positionWinBadges==='function')positionWinBadges();
     const awards=$('#newBadgeBox'),ranking=$('#levelLeaderboardBox'),rankingAnchor=awards&&!awards.classList.contains('hidden')&&awards.parentElement===card?awards:secondary;
     if(ranking&&rankingAnchor.nextElementSibling!==ranking)rankingAnchor.after(ranking);
@@ -234,8 +265,12 @@
     const win=$('#winShareBtn');
     const detail=$('#levelDetailShareBtn');
     const daily=$('#shareDailyBtn');
-    let mode=null;
-    try{mode=typeof currentGame!=='undefined'?currentGame?.mode:null}catch{}
+    const modal=$('#winModal');
+    let game=null;
+    try{game=typeof currentGame!=='undefined'?currentGame:null}catch{}
+    const mode=game?.mode;
+    const available=referralChoiceAvailable();
+    const referralReminder=syncReferralReminder(modal,game,available);
     const free=mode==='free';
     const dailyGame=mode==='daily';
     const extraGame=mode==='daily_special';
@@ -243,7 +278,7 @@
 
     if(win){
       if(challengeMode){
-        const invite=referralChoiceAvailable();
+        const invite=available&&!referralReminder;
         setText(win,invite?'Pozvat kamaráda':'Sdílet výsledek');
         setClass(win,'challenge-share-cta',invite);
         delete win.dataset.plainInvite;
@@ -288,7 +323,9 @@
     const ranking=$('#levelLeaderboardBox');
     if(ranking)new MutationObserver(scheduleMetrics).observe(ranking,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden','open','aria-busy']});
     document.addEventListener('proplet:referrals-updated',syncShareCtas);
-    window.addEventListener('online',scheduleMetrics);window.addEventListener('offline',scheduleMetrics);window.addEventListener('resize',scheduleMetrics,{passive:true});
+    const syncConnection=()=>{syncShareCtas();scheduleMetrics();};
+    window.addEventListener('online',syncConnection);window.addEventListener('offline',syncConnection);window.addEventListener('resize',scheduleMetrics,{passive:true});
+    document.addEventListener('visibilitychange',syncShareCtas);
     window.addEventListener('pageshow',syncShareCtas);
     window.matchMedia('(max-width:999px)').addEventListener('change',syncShareCtas);
   }

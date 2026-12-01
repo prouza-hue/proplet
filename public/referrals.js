@@ -107,7 +107,11 @@
  }
  async function open(kind,shareSource=null,entrySource=shareSource?sourceFor(shareSource):'home',permit=null){
   if(kind==='invite'&&!transport.profile()?.id){close();openProfileModal('create');return}
-  if(kind==='invite'){try{await transport.ensureInvite()}catch(e){if(typeof showToast==='function')showToast(e.message);return}}
+  if(kind==='invite'){
+   try{await transport.ensureInvite()}
+   catch(e){if((!permit||permit.isCurrent())&&typeof showToast==='function')showToast(e.message);return}
+   if(permit&&!permit.isCurrent())return;
+  }
   if(kind==='announcement'){
    const account=transport.profile()?.id;if(!permit?.isCurrent()||!await artworkReady())return false;
    if(!permit.isCurrent()||account!==transport.profile()?.id||!canInvite()||preferences.getItem(announcementKey())==='1'||!$('#screen-daily')?.classList.contains('active')||document.querySelector('.modal:not(.hidden)')||document.body.classList.contains('playing'))return;
@@ -186,6 +190,17 @@
    show:permit=>open('announcement',null,'announcement',permit),close
   });
   refresh();reload(true);artworkReady();
+  $('#winReferralBonusBtn')?.addEventListener('click',async event=>{
+   const button=event.currentTarget,game=currentGame,account=transport.profile()?.id;
+   const isCurrent=()=>currentGame===game&&account===transport.profile()?.id&&!button.hidden&&canInvite()
+    &&!!$('#winModal:not(.hidden)')&&!$('.modal:not(#winModal):not(.hidden)');
+   if(button.hasAttribute('aria-busy')||!isCurrent())return;
+   const label=button.querySelector('span'),originalLabel=label.textContent;
+   button.setAttribute('aria-busy','true');
+   label.textContent='Připravuji pozvánku…';
+   try{await open('invite',null,'win',{isCurrent})}
+   finally{label.textContent=originalLabel;button.removeAttribute('aria-busy')}
+  });
   document.addEventListener('click',event=>{const source=event.target.closest?.('#winShareBtn.challenge-share-cta');if(source&&!source.disabled&&!forwardingShare&&canInvite()){event.preventDefault();event.stopImmediatePropagation();open('choice',source)}},true);
   registerGameCompletionHook({id:'referrals',priority:250,after:async({game})=>{
    if(!transport.profile()?.id||!game||['starter','rescue'].includes(game.mode)||game.isReplay)return;

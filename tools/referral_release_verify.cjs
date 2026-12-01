@@ -72,9 +72,48 @@ async function avatars(page,selector){
 async function shot(page,selector,name){
  const b=await page.locator(selector).screenshot({type:'jpeg',quality:70});fs.writeFileSync(out+'/'+name+'.jpg',b);console.log('PREVIEW_IMAGE:'+name+':'+b.toString('base64'));
 }
+async function checkDailyResultInvite(browser){
+ const {ctx,page,errors}=await boot(browser);
+ try{
+  // Seed the result so the timing check is independent of today's puzzle and play time.
+  await page.evaluate(()=>{
+   const puzzle=freeProgress('easy').nextUnsolved;
+   currentGame=dailyResultSnapshot(puzzle,pragueDateISO(),{elapsedMs:30000,moves:8,points:100});
+   Object.assign(currentGame,{isReplay:false,justCompleted:true});
+   document.querySelector('#winModal').classList.remove('hidden');
+  });
+  const invite=page.locator('#winReferralBonusBtn'),dialog=page.locator('#referralDialog:not(.hidden)');
+  await invite.click();
+  await dialog.locator('#refLink').waitFor();
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({state:'hidden'});
+
+  let capture;
+  const pendingRequest=new Promise(resolve=>{capture=resolve});
+  let requests=0;
+  await page.route('**/api/referrals/invite',route=>{requests++;capture(route)});
+  await invite.click();
+  const request=await pendingRequest;
+  assert.equal(await invite.getAttribute('aria-busy'),'true');
+  assert.match(await invite.innerText(),/Připravuji pozvánku/);
+  await invite.click();
+  await page.locator('#winPrimaryBtn').click();
+  await page.locator('#winModal').waitFor({state:'hidden'});
+  const delayedUrl=base+'/?invite=DELAYEDCODE';
+  await request.fulfill({json:{url:delayedUrl,code:'DELAYEDCODE'}});
+  await page.waitForFunction(url=>PropletReferrals.model.inviteUrl===url,delayedUrl);
+  assert.equal(await dialog.count(),0,'a late invite reply must not reopen a dialog after leaving the result');
+  assert.equal(requests,1,'repeated clicks must share one request');
+  assert.equal(await invite.getAttribute('aria-busy'),null);
+  assert.match(await invite.textContent(),/Pozvi kamaráda/);
+  assert.deepEqual(errors,[]);
+  pass('Daily result opens its invitation directly and ignores a late reply after leaving');
+ }finally{await ctx.close()}
+}
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
+  await checkDailyResultInvite(browser);
   let s=await boot(browser,{announcement:true});
   try{await s.page.locator('#referralDialog .ref-announcement').waitFor({state:'visible'})}catch(e){console.log('CTA_STATE '+JSON.stringify(await s.page.evaluate(()=>({model:PropletReferrals.model,modals:[...document.querySelectorAll('.modal:not(.hidden)')].map(x=>({id:x.id,text:x.innerText.slice(0,500)})),screen:currentScreen,onboarding:onboardingMandatory,daily:dailyExtraIntroPending(),quiet:window.PropletFirstSteps?.quiet(),seen:localStorage.getItem('proplet:referral-announcement-seen:v1:'+getProfile()?.id),images:[...document.querySelectorAll('.ref-art img')].map(i=>({src:i.src,ok:i.complete,width:i.naturalWidth})),body:document.body.innerText.slice(0,2000)}))));console.log('JS_ERRORS '+JSON.stringify(s.errors));throw e}
   await avatars(s.page,'#referralDialog');await shot(s.page,'#referralDialog .ref-sheet','cta-real-assets');
