@@ -7,6 +7,13 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field, StrictInt
 
 
+class SpojkyProgress(BaseModel):
+    boardId: str = Field(min_length=1, max_length=80)
+    paths: list[list[StrictInt]] = Field(default_factory=list, max_length=3)
+    hints: list[StrictInt] = Field(default_factory=lambda: [0, 0, 0], min_length=3, max_length=3)
+    started: bool = False
+
+
 class SpojkyResult(BaseModel):
     boardId: str = Field(min_length=1, max_length=80)
     paths: list[list[StrictInt]] = Field(min_length=3, max_length=3)

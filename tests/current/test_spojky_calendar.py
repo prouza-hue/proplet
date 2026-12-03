@@ -99,6 +99,24 @@ with (patch.object(server, "auth_player", return_value={"id": "player-a"}),
         return client.post("/api/spojky/result", json={"boardId": board["id"], "paths": paths})
 
     paths = [a["path"] for a in boards[0]["answers"]]
+    with patch.object(server, "db_rpc") as sync:
+        def progress(**kwargs):
+            return client.post("/api/spojky/progress", json={"boardId": boards[0]["id"], **kwargs})
+
+        assert progress(paths=[paths[0][:-1], [], []]).status_code == 422
+        assert progress(hints=[0, 4, 0]).status_code == 422
+        assert progress(boardId=boards[2]["id"]).status_code == 404
+        sync.assert_not_called()
+        sync.return_value = {"started": False, "paths": [[], [], []], "hints": [0, 0, 0], "rewardSynced": True}
+        restored = progress().json()
+        assert restored["started"] and restored["rewardSynced"] and restored["paths"] == paths
+        assert sync.call_args.args[1]["p_player"] == "player-a"
+        assert sync.call_args.args[1]["p_started"] is False
+        partial = [[], paths[1], []]
+        sync.return_value = {"started": True, "paths": partial, "hints": [1, 0, 0], "rewardSynced": False}
+        assert progress(paths=partial, hints=[1, 0, 0]).json()["paths"] == partial
+        assert sync.call_args.args[1]["p_paths"] == partial
+
     assert finish(boards[0], [paths[0], paths[1], paths[2][:-1]]).status_code == 422
     assert finish(boards[2], [a["path"] for a in boards[2]["answers"]]).status_code == 404
     insert.assert_not_called()

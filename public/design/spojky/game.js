@@ -42,12 +42,14 @@ function readJson(key) {
   try { return JSON.parse(read(key)); } catch { return null; }
 }
 
+const validBoardPath = (board, letters, path) => Array.isArray(path) && path.length <= letters.length && new Set(path).size === path.length && path.every((n, i) =>
+    Number.isInteger(n) && n >= 0 && n < letters.length && (i === 0 || neighbors(n, path[i - 1], board.rows[0].length)));
+
 function loadState(board, scope) {
   const state = blankState(board);
   const key = storageKey(board.id, scope);
   const letters = lettersOf(board);
-  const validPath = path => Array.isArray(path) && path.length <= letters.length && new Set(path).size === path.length && path.every((n, i) =>
-    Number.isInteger(n) && n >= 0 && n < letters.length && (i === 0 || neighbors(n, path[i - 1], board.rows[0].length)));
+  const validPath = path => validBoardPath(board, letters, path);
   // Each find has its own receipt. Two tabs can finish different words without overwriting either path.
   board.answers.forEach((answer, i) => {
     const receipt = readJson(`${key}.answer.${i}`);
@@ -65,6 +67,38 @@ function loadState(board, scope) {
   if (validPath(stored.path)) state.path = stored.path;
   if (Number.isInteger(stored.hintTarget) && state.hints[stored.hintTarget] > 0 && !state.found[stored.hintTarget]) state.hintTarget = stored.hintTarget;
   return state;
+}
+
+export function accountProgress(board, scope) {
+  const { started, hints, found } = loadState(board, scope);
+  return { started, hints, paths: found.map(path => path || []) };
+}
+
+// Merge into the latest local state, never the snapshot sent before the request.
+export function mergeAccountProgress(board, scope, remote) {
+  const { found, ...draft } = loadState(board, scope);
+  const key = storageKey(board.id, scope);
+  const letters = lettersOf(board);
+  let changed = false;
+  let draftChanged = false;
+  board.answers.forEach((answer, i) => {
+    const path = remote.paths?.[i];
+    if (!found[i] && validBoardPath(board, letters, path) && spells(path, letters) === answer.word) {
+      write(`${key}.answer.${i}`, JSON.stringify({ signature: draft.signature, path }));
+      changed = true;
+    }
+    const level = remote.hints?.[i];
+    if (Number.isInteger(level) && level <= 3 && level > draft.hints[i]) {
+      draft.hints[i] = level;
+      draftChanged = true;
+    }
+  });
+  if (!draft.started && remote.started === true) {
+    draft.started = true;
+    draftChanged = true;
+  }
+  if (draftChanged) write(key, JSON.stringify(draft));
+  return changed || draftChanged;
 }
 
 export function getProgress(board, scope) { return progressOf(loadState(board, scope)); }
@@ -296,6 +330,7 @@ export function mountGame(root, options) {
   root.replaceChildren(frame);
   let state = loadState(board, storageScope);
   let lastProgress = progressOf(state);
+  let lastHints = state.hints.join();
   const letters = lettersOf(board);
   const cols = board.rows[0].length;
   const draftKey = storageKey(board.id, storageScope);
@@ -313,7 +348,9 @@ export function mountGame(root, options) {
     const { found, ...draft } = state;
     write(draftKey, JSON.stringify(draft));
     const progress = progressOf(state);
-    if (progress.status !== lastProgress.status || progress.found !== lastProgress.found) {
+    if (progress.status !== lastProgress.status || progress.found !== lastProgress.found || lastHints !== state.hints.join()) {
+      lastHints = state.hints.join();
+      options.onSave?.();
       lastProgress = progress;
       onProgress?.(progress);
     }
@@ -646,6 +683,15 @@ export function mountGame(root, options) {
   function storageChange(event) {
     if (event.key !== null && event.key !== draftKey && !answerKeys.includes(event.key)) return;
     const latest = loadState(board, storageScope);
+    lastHints = latest.hints.join();
+    if (tutorial && event.remote && latest.started) {
+      tutorial.destroy();
+      tutorial = null;
+      state = latest;
+      lastProgress = progressOf(state);
+      display();
+      return;
+    }
     if (tutorial) {
       state = latest;
       lastProgress = progressOf(state);
@@ -655,7 +701,7 @@ export function mountGame(root, options) {
     if (!latest.started && event.newValue === null) { stopPointer(); onBack(); return; }
     if (finishing && latest.found.every(Boolean)) return;
     // Finish the local stroke even when the other tab is busy selecting letters.
-    if (activePointer && !latest.found.every(Boolean)) state.found = latest.found;
+    if (activePointer && !latest.found.every(Boolean)) { state.found = latest.found; state.hints = latest.hints; }
     else { stopPointer(); state = latest; }
     lastProgress = progressOf(state);
     onProgress?.(lastProgress);
@@ -667,7 +713,7 @@ export function mountGame(root, options) {
   display();
   window.addEventListener('storage', storageChange);
   document.addEventListener('click', clickOutside);
-  return { destroy() {
+  return { refreshProgress: () => storageChange({ key: draftKey, remote: true }), destroy() {
     stopPointer();
     tutorial?.destroy();
     dialog?.close();

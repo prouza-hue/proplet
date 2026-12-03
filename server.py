@@ -90,6 +90,7 @@ from backend.contracts import (
     RescueFinish,
     ResultCreate,
     SupportModeSet,
+    SpojkyProgress,
     SpojkyResult,
     SupportReportCreate,
     SupportReportUpdate,
@@ -1531,6 +1532,35 @@ def recent_tajenky(review: bool = False):
                              "difficulty": puzzle["difficulty"]})
     return JSONResponse({"date": today.isoformat(), "dailyFrom": TAJENKA_DAILY_START.isoformat(),
                          "editions": editions}, headers={"Cache-Control": "private, no-store"})
+
+
+@app.post("/api/spojky/progress")
+def sync_spojky(payload: SpojkyProgress, request: Request, authorization: Optional[str] = Header(default=None)):
+    enforce_rate_limit(request, "spojky_progress", limit=240, window_seconds=3600)
+    player = auth_player(authorization)
+    if VERCEL_ENV == "preview" and not LIVE_PLAYER_PREVIEW:
+        raise HTTPException(403, "Tento náhled nesynchronizuje Spojky.")
+    today = current_prague_date()
+    edition = next((e for e in spojky.load_editions()
+                    if e.start <= today and e.board["id"] == payload.boardId), None)
+    if edition is None:
+        raise HTTPException(404, "Tato deska Spojek ještě nevyšla.")
+    authored = [answer["path"] for answer in edition.board["answers"]]
+    paths = payload.paths or [[], [], []]
+    # Fill gaps only for validation. Only found words are sent to storage.
+    if (any(h < 0 or h > 3 for h in payload.hints)
+            or not spojky.completed_paths(edition.board, [p or a for p, a in zip(paths, authored)])):
+        raise HTTPException(422, "Neplatný postup ve Spojkách.")
+    state = db_rpc("proplet_spojky_progress_v1", {
+        "p_player": player["id"], "p_board": payload.boardId,
+        "p_started": payload.started or any(paths) or any(payload.hints),
+        "p_paths": paths, "p_hints": payload.hints,
+    })
+    # Before sync, the validated XP grant was the only durable completion record.
+    if state["rewardSynced"]:
+        state["started"] = True
+        state["paths"] = [p or a for p, a in zip(state["paths"], authored)]
+    return JSONResponse(state, headers={"Cache-Control": "private, no-store"})
 
 
 @app.post("/api/spojky/result")
