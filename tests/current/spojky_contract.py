@@ -16,3 +16,12 @@ def normalize_spojky_calendar(contract):
     assert claim["requestBody"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/SpojkyResult"
     model = contract["components"]["schemas"].pop("SpojkyResult")
     assert set(model["required"]) == {"boardId", "paths"} == set(model["properties"])
+
+    progress = contract["paths"].pop("/api/spojky/progress")
+    assert set(progress) == {"post"}
+    sync = progress["post"]
+    assert sync["parameters"] == claim["parameters"]
+    assert sync["requestBody"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/SpojkyProgress"
+    model = contract["components"]["schemas"].pop("SpojkyProgress")
+    assert set(model["required"]) == {"boardId"}
+    assert set(model["properties"]) == {"boardId", "paths", "hints", "started"}
