@@ -865,6 +865,17 @@
       "replaced_rpc_definitions": ["public.proplet_entry_allocate_v1", "public.proplet_entry_assign_v1"]
     },
     {
+      "id": "spojky-progress-20261203",
+      "order": 704,
+      "version": "2026.12.03",
+      "path": "supabase/migrations/20261203093810_spojky_progress.sql",
+      "type": "migration",
+      "status": "applied",
+      "sha256": "d2dc4b11b23a0ab8052c802c53558fc3d177dfd3b7216bc430eb67889ff8a8a1",
+      "supersedes": [],
+      "replaced_rpc_definitions": []
+    },
+    {
       "id": "verify-v3.23",
       "order": 900,
       "version": "3.23",

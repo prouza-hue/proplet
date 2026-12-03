@@ -1,5 +1,5 @@
 import { resultAward, transferAwards } from './spojky-award.js';
-import { getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-analytics1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-sync1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -20,6 +20,7 @@ let pendingDay = '';
 let settledDay = '';
 let playing;
 let mountedScope;
+let mountedBoard;
 let midnight;
 
 function validEdition(data, day) {
@@ -63,7 +64,56 @@ function readSaved(day) {
     return validEdition(saved, day) ? saved : null;
   } catch { return null; }
 }
+let syncTimer;
+let syncing = false;
+let queued = false;
+let retryMs = 15000;
+let lastSync;
+let syncGeneration = 0;
+
+function scheduleSync(delay = 0) {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncProgress, delay);
+}
+
+async function syncProgress() {
+  const profile = window.getProfile?.();
+  if (review || !available() || !profile?.token || navigator.onLine === false) return;
+  const owner = scopeFor(profile.id);
+  if (scope() !== owner) return;
+  if (syncing) { queued = true; return; }
+  const { board } = edition;
+  const generation = syncGeneration;
+  const snapshot = () => JSON.stringify({ boardId: board.id, ...accountProgress(board, owner) });
+  const body = snapshot();
+  if (lastSync?.owner === owner && lastSync.body === body && Date.now() - lastSync.at < 1500) return;
+  syncing = true;
+  try {
+    const remote = await window.api('/api/spojky/progress', { method: 'POST', authProfile: profile, body });
+    if (generation !== syncGeneration || scope() !== owner || !available() || edition.board.id !== board.id) return;
+    if (!Array.isArray(remote?.paths)) throw new Error('Chybí postup Spojek');
+    const localChanged = snapshot() !== body;
+    if (mergeAccountProgress(board, owner, remote)) {
+      if (mountedScope === owner && mountedBoard === board.id) playing?.refreshProgress();
+      updateCard();
+    }
+    retryMs = 15000;
+    if (localChanged) queued = true;
+    else lastSync = { owner, body: snapshot(), at: Date.now() };
+  } catch {
+    // Local receipts survive offline and are sent again after reconnect or restart.
+    if (!document.hidden && generation === syncGeneration) {
+      scheduleSync(retryMs);
+      retryMs = Math.min(300000, retryMs * 2);
+    }
+  } finally {
+    syncing = false;
+    if (queued) { queued = false; scheduleSync(); }
+  }
+}
+
 function announce() {
+  scheduleSync();
   settledDay = today();
   updateCard();
   document.dispatchEvent(new CustomEvent('proplet:spojky-ready'));
@@ -110,7 +160,7 @@ function scheduleMidnight() {
   if (review) return;
   const utc = Date.parse(today() + 'T00:00:00Z') + 86400000;
   const boundary = utc - Number(pragueHour.format(utc)) * 3600000;
-  midnight = setTimeout(() => { refresh(); scheduleMidnight(); }, Math.max(500, boundary - Date.now() + 100));
+  midnight = setTimeout(() => { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); }, Math.max(500, boundary - Date.now() + 100));
 }
 
 function open(replace = false) {
@@ -157,11 +207,13 @@ function resultActions(boardEdition) {
 function syncScreen(name) {
   if (name === 'spojky' && available() && !playing) {
     mountedScope = scope();
+    mountedBoard = edition.board.id;
+    scheduleSync();
     const boardEdition = edition;
     screen.scrollTop = 0;
     playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
       resultActions: resultActions(boardEdition), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
-      onBack: () => history.back(), onProgress: updateCard,
+      onBack: () => history.back(), onProgress: updateCard, onSave: () => scheduleSync(200),
       onMilestone: phase => {
         if (!review) window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });
       } });
@@ -174,6 +226,9 @@ function syncScreen(name) {
   }
 }
 function accountChanged() {
+  syncGeneration++;
+  lastSync = null;
+  scheduleSync();
   if (playing && mountedScope !== scope()) window.nav('daily', { replace: true });
   updateCard();
 }
@@ -181,10 +236,13 @@ function accountChanged() {
 window.PropletSpojky = {
   available, settled: () => settledDay === today(), open: () => open(), openEntry,
   adoptGuest: id => {
+    scheduleSync();
     if (!review) transferAwards('guest', id);
     return transferProgress(scopeFor('guest'), scopeFor(id));
   },
   removeAccount: id => {
+    syncGeneration++;
+    lastSync = null;
     if (!review) transferAwards(id, null);
     return transferProgress(scopeFor(id), null);
   },
@@ -197,9 +255,9 @@ window.addEventListener('storage', event => {
   if (event.key?.startsWith('proplet.spojky.crossings.v1.')) updateCard();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) { refresh(); scheduleMidnight(); }
+  if (!document.hidden) { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); }
 });
-window.addEventListener('online', () => refresh(true));
-window.addEventListener('pageshow', event => { if (event.persisted) { refresh(); scheduleMidnight(); } });
+window.addEventListener('online', () => { lastSync = null; refresh(true); scheduleSync(); });
+window.addEventListener('pageshow', event => { if (event.persisted) { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); } });
 refresh();
 scheduleMidnight();

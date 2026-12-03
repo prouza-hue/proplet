@@ -47,7 +47,7 @@ const assert = require('node:assert/strict');
   document.dispatchEvent(new Event('visibilitychange'));
   assert.equal(detail.textContent, '', 'the launch message expires offline while the first board is still current');
 
-  const { getProgress } = await import('../../public/design/spojky/game.js');
+  const { getProgress, accountProgress, mergeAccountProgress } = await import('../../public/design/spojky/game.js');
   const board = boards[0];
   // Two real finds on the same board, one before sign-in and one from an existing account.
   const signature = [board.rows.join('/'), ...board.chain, ...board.answers.map(a => a.word)].join('|');
@@ -87,5 +87,38 @@ const assert = require('node:assert/strict');
   assert.equal(card.dataset.state, 'new');
   assert.equal(play.available(), true);
   assert.equal(requests.length, 2);
-  console.log('PASS Spojky preserve account finds and respect the Prague release boundary during offline and online play.');
+
+  // A second device has no receipts. Restore the completed card before opening the game.
+  const current = reply.board;
+  const paths = current.answers.map(a => a.path);
+  const complete = {boardId: current.id, started: true, paths, hints: [0,0,0], rewardSynced: true};
+  const syncs = [];
+  let remote = complete;
+  window.getProfile = () => ({id: owner, token: 'fixture'});
+  window.api = async (url, options) => {
+    syncs.push({url, user: options.authProfile.id, progress: JSON.parse(options.body)});
+    return remote;
+  };
+  const signIn = async id => {
+    owner = id;
+    document.dispatchEvent(new Event('proplet:account-changed'));
+    await new Promise(resolve => nativeTimeout(resolve, 5));
+  };
+  await signIn('pavel');
+  assert.equal(card.dataset.state, 'complete');
+  assert.deepEqual(accountProgress(current, 'live.pavel').paths, paths);
+  assert.equal(syncs[0].url, '/api/spojky/progress');
+  assert.equal(syncs[0].user, 'pavel');
+  assert.equal(syncs[0].progress.boardId, current.id);
+
+  // Keep offline finds and higher hint levels even when the incoming snapshot is older.
+  const local = {boardId: current.id, started: true, paths: [paths[0],[],[]], hints: [0,0,2]};
+  mergeAccountProgress(current, 'live.alena', local);
+  remote = {boardId: current.id, started: true, paths: [[],paths[1],[]], hints: [0,1,1]};
+  await signIn('alena');
+  assert.deepEqual(syncs.find(s => s.user === 'alena').progress.paths, local.paths);
+  assert.match(detail.textContent, /2 ze 3/);
+  assert.deepEqual(accountProgress(current, 'live.alena').hints, [0,1,2]);
+  assert.equal(getProgress(current, 'live.pavel').status, 'complete');
+  console.log('PASS Spojky restore completed cards, merge account finds and respect the Prague release boundary.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

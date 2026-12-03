@@ -88,10 +88,9 @@ def main():
             for fn in ('proplet_monthly_state_v1(uuid,date)', 'proplet_finalize_monthly_competition_v1()', 'proplet_monthly_refresh_day_v1(uuid,date)', 'proplet_reconcile_monthly_competition_v1(date)'):
                 assert not c.execute('select has_function_privilege(%s,%s,%s)', (role, fn, 'execute')).fetchone()[0]
         report['checks'].append('RLS and explicit anon/authenticated table/RPC denial')
-        # Use the real current database month so clock_timestamp() command receipts
-        # are comparable. Only the isolated monthly clock advances to its end.
-        now = c.execute("select now() at time zone 'Europe/Prague'").fetchone()[0]
-        month = now.date().replace(day=1)
+        # The v2 upgrade below expects December 2026 still open. Keep v1
+        # receipts on the preceding month using the isolated QA clock.
+        month = date(2026, 11, 1)
         end = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
         c.execute("update monthly_competition_settings set rules_approved=true,late_sync_policy='review-close',launch_month=%s,isolated=true,preview_now=%s", (month, str(end - timedelta(days=1))+' 23:00:00+01'))
         players = [str(uuid.uuid4()) for _ in range(5)]
@@ -118,13 +117,25 @@ def main():
 
     def submit(cmd, barrier=None):
         with connect() as c:
+            c.execute("select set_config('request.headers',%s,false)",
+                      (json.dumps({'x-proplet-monthly-preview':'codex/monthly-competition-202611'}),))
+            if not cmd.get('timingUnverified'):
+                # All barrier participants submit the same timestamp. Set it
+                # in autocommit before the barrier to keep real RPC concurrency.
+                c.execute('update monthly_competition_settings set preview_now=%s,preview_anchor_at=null',
+                          (cmd['completedAt'],))
             c.execute('set role service_role')
             if barrier:
                 barrier.wait(timeout=20)
             if cmd.get('timingUnverified'):
                 return c.execute('select proplet_submit_offline_result_v1(%s)',(Jsonb(cmd),)).fetchone()[0]
-            return c.execute('select proplet_submit_result_v1(%s,%s,%s,%s,%s)',
+            receipt = c.execute('select proplet_submit_result_v1(%s,%s,%s,%s,%s)',
                 (cmd['playerId'], cmd['idempotencyKey'], cmd['requestDigest'], cmd['commandDigest'], Jsonb(cmd))).fetchone()[0]
+            if not barrier:  # The sequential replay restores the clock after all workers finish.
+                c.execute('reset role')
+                c.execute("update monthly_competition_settings set preview_now=%s",
+                          (str(end-timedelta(days=1))+' 23:00:00+01',))
+            return receipt
 
     first = command(players[0], month)
     with connect() as c:
