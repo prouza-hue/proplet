@@ -248,7 +248,7 @@
 
   const loadExtras=async()=>{
     loadScript('/challenge-cta-v3333.js?v=daily-referral1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=monday-five1','propletRuntimeMeta',{wait:true});
+    await loadScript('/runtime-meta.js?v=weekly-art1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=gameplay-copy1','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
@@ -268,7 +268,7 @@
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
     loadScript('/settings-ia-v40122.js?v=gameplay-copy1','propletSettingsIaV40122');
     loadScript('/settings-polish-v40122.js?v=gameplay-copy1','propletSettingsPolishV40122');
-    await loadScript('/printshop-release-polish.js?v=gameplay-copy1','propletPrintshopReleasePolish',{wait:true});
+    await loadScript('/printshop-release-polish.js?v=weekly-art1','propletPrintshopReleasePolish',{wait:true});
     await loadScript('/tajenka-release-fix.js?v=gameplay-copy1','propletTajenkaReleaseFix',{wait:true});
     loadScript('/tajenka-cadence-copy.js?v=denni-tajenka2','propletTajenkaCadenceCopy');
     loadScript('/tajenka-card-polish.js?v=result-heading2','propletTajenkaCardPolish');
