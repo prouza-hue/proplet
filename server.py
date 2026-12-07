@@ -966,7 +966,17 @@ def tajenka_is_live(day: date) -> bool:
 def load_rolling_content() -> dict:
     if not ROLLING_CONTENT_PATH.exists():
         return {"version": 1, "releaseEnabled": False, "batches": [], "puzzles": {d: [] for d in ROLLING_DIFFICULTIES}}
-    return json.loads(ROLLING_CONTENT_PATH.read_text(encoding="utf-8"))
+    rolling = json.loads(ROLLING_CONTENT_PATH.read_text(encoding="utf-8"))
+    if GEN4_CANDIDATE_PREVIEW or GEN5_CANDIDATE_PREVIEW:
+        return rolling
+    # Keep the original edition byte-stable for historical builds and saved games.
+    extension = json.loads((ROOT / "data/rolling_content_gen6.json").read_text(encoding="utf-8"))
+    rolling["batches"].extend(extension["batches"])
+    for difficulty, puzzles in extension["puzzles"].items():
+        rolling["puzzles"][difficulty].extend(puzzles)
+    rolling["weeksReserved"] = len(rolling["batches"])
+    rolling["reservedThrough"] = rolling["batches"][-1]["availableFrom"]
+    return rolling
 
 
 @lru_cache(maxsize=1)

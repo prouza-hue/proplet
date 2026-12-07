@@ -375,6 +375,10 @@
         "runner": "python"
       },
       {
+        "path": "tools/test_v334_rolling_pause.py",
+        "runner": "python"
+      },
+      {
         "path": "tests/current/test_gen5_production.py",
         "runner": "python"
       },

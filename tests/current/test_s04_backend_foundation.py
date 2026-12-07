@@ -526,6 +526,10 @@ with (
     for fixture in (config_fixture, health_fixture):
         if isinstance(fixture, dict) and "version" in fixture:
             fixture["version"] = "4.01.40"
+    # New weekly editions extend the horizon even when inspecting a historical day.
+    last_drop = server.load_rolling_content()["batches"][-1]["availableFrom"]
+    assert health_fixture["rollingContentReservedThrough"] == last_drop >= "2027-02-22"
+    health_fixture["rollingContentReservedThrough"] = "2026-11-23"
     # The additive Gen6 expansion changes only finite bank totals. Normalize
     # its explicitly verified delta before checking the captured API contract.
     for difficulty, expected in zip(server.FREE_DIFFICULTIES, (500, 500, 500, 400, 250, 200)):
