@@ -111,7 +111,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
       img.loading='lazy';
       img.decoding='async';
       img.width=42;img.height=42;
-      img.src='/weekly-banner-icon-optimized.svg';
+      img.src='/assets/navigation/monday-five-v1.webp';
       img.alt='';
       img.setAttribute('aria-hidden','true');
       img.style.width='42px';
