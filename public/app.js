@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.11.11-weekly-art1';
+const APP_PREVIEW_RELEASE='proplet-v4.11.12-game-feel1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -46,6 +46,7 @@ function acceptRuntimeCapabilities(config){
  acceptMonthlyPreviewClock(config);
  runtimeCapabilitiesChecked=true;
  livePlayerPreviewEnabled=config?.environment==='preview'&&config?.livePlayerPreview===true;
+ globalThis.PROPLET_LOCAL_BOARD_PREVIEW=config?.environment==='preview'&&config?.localBoardPreview===true&&!livePlayerPreviewEnabled;
  tajenkaIsolatedRuntime=['local','preview'].includes(config?.environment)&&config?.livePlayerPreview!==true;
  if(config?.environment==='preview')window.PROPLET_RUNTIME_ENV='preview';
  if(livePlayerPreview()){
@@ -600,7 +601,7 @@ function getAnonymousId(){
  localStorage.setItem(ANON_ID_KEY,id);return id;
 }
 function rotateAnonymousId(){localStorage.removeItem(ANON_ID_KEY);return getAnonymousId()}
-function playerScope(){return getProfile()?.id||'guest'}
+function playerScope(){return getProfile()?.id||(globalThis.PROPLET_LAST_MOVE_SAMPLE?'sample-last-move':'guest')}
 function scopedStorage(){
  if(scopedStorageController)return scopedStorageController;
  const factory=window.PropletScopedStorage;if(!factory?.create)return null;
@@ -714,6 +715,10 @@ const THEME_COLORS={light:'#6c5ce7',dark:'#111019'};
 function normalizeThemeMode(mode){return THEME_MODES.has(mode)?mode:'auto'}
 function getSettings(){try{const s={sound:true,haptics:true,wakeLock:true,magnifier:true,theme:'auto',...JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}')};s.theme=normalizeThemeMode(s.theme);s.magnifier=s.magnifier!==false;return s}catch{return {sound:true,haptics:true,wakeLock:true,magnifier:true,theme:'auto'}}}
 function saveSettings(s){s.theme=normalizeThemeMode(s.theme);s.magnifier=s.magnifier!==false;localStorage.setItem(SETTINGS_KEY,JSON.stringify(s))}
+function gameMotionAllowed(game){
+ const root=document.documentElement;
+ return root.dataset.gameMotion!=='off'&&!root.classList.contains('calm-preference-v334')&&!game?.calmMode;
+}
 function resolvedTheme(mode=getSettings().theme){mode=normalizeThemeMode(mode);if(mode==='dark')return 'dark';if(mode==='light')return 'light';return window.matchMedia?.('(prefers-color-scheme: dark)').matches?'dark':'light'}
 function applyTheme(mode=getSettings().theme,{persist=false}={}){
  mode=normalizeThemeMode(mode);if(persist){const s=getSettings();s.theme=mode;saveSettings(s)}
@@ -1412,16 +1417,25 @@ function startTimer(){
  stopTimer();if(!currentGame||currentGame.finished||currentGame.pausedAt!=null)return;legacyTimerId=setInterval(()=>{if(!currentGame||currentGame.finished||currentGame.pausedAt!=null)return;tick(currentGame,gameElapsed(currentGame))},currentGame?.mode==='rescue'?100:250)
 }
 function renderTajenkaPhrase(g=currentGame){
- if(!g||g.mode!=='tajenka')return;const box=$('#tajenkaPhrase'),slots=$('#tajenkaSlots'),progress=$('#tajenkaProgress');if(!box||!slots||!progress)return;
- const words=tajenkaPhraseWords(g.puzzle),tokens=tajenkaPhraseTokens(g.puzzle),solved=new Set((g.found||[]).map(f=>f.answerIndex)),previous=new Set((g.tajenkaRevealed||[]));
+ if(!g||g.mode!=='tajenka')return;
+ const box=$('#tajenkaPhrase'),slots=$('#tajenkaSlots'),progress=$('#tajenkaProgress');
+ if(!box||!slots||!progress)return;
+ box.classList.remove('hidden');
+ const solved=new Set((g.found||[]).map(f=>f.answerIndex));
+ const key=[...solved].join(','),previous=slots.phraseView;
+ // HUD updates must leave an unfolding word in place. Restored words are already printed.
+ if(previous?.game===g&&previous.key===key&&previous.progress===progress)return;
+ slots.phraseView={game:g,key,progress};
+ const words=tajenkaPhraseWords(g.puzzle),tokens=tajenkaPhraseTokens(g.puzzle);
  slots.innerHTML=tokens.map(token=>{
   if(!token.isWord)return `<span class="tajenka-literal">${esc(token.text)}</span>`;
-  const answerIndex=token.answerIndex,automatic=[...token.text].length<4,revealed=automatic||solved.has(answerIndex),fresh=!automatic&&revealed&&!previous.has(answerIndex);
+  const answerIndex=token.answerIndex,automatic=[...token.text].length<4,revealed=automatic||solved.has(answerIndex);
+  const fresh=!automatic&&solved.has(answerIndex)&&answerIndex===g.lastTajenkaReveal&&globalThis.gameMotionAllowed(g);
   const text=revealed?esc(token.text):'·'.repeat(Math.max(1,[...token.text].length));
   return `<span class="tajenka-slot ${revealed?'revealed':'pending'} ${fresh?'newly-revealed':''}">${text}</span>`;
  }).join('');
+ g.lastTajenkaReveal=null;
  progress.innerHTML=words.map((_,i)=>`<i class="${solved.has(i)?'done':''}"></i>`).join('')+`<strong>${solved.size}/${words.length}</strong>`;
- box.classList.remove('hidden');g.tajenkaRevealed=[...solved];
 }
 function answerIndexForTajenka(puzzle,phraseIndex){return Number(puzzle?.tajenka?.answerOrder?.[phraseIndex]??phraseIndex)}
 function renderGameHUD(){
@@ -1483,7 +1497,7 @@ function submitPath(){
  const wordIndex=g.puzzle.answers.findIndex((a,i)=>!g.found.some(f=>f.answerIndex===i)&&a.word===word),alreadyFound=g.found.some(f=>f.word===word);
  let wrong=false;
  trackStarterInput(ai>=0?'correct':'invalid');
- if(ai>=0){const colorIndex=g.found.length%COLORS.length;g.found.push({answerIndex:ai,word,colorIndex,path});path.forEach(i=>g.used.set(i,colorIndex));g.lastFound=path;g.lastProgressAt=performance.now();if(g.mode==='tajenka'){g.lastTajenkaReveal=ai;trackProductEvent('tajenka_word_found');setTimeout(()=>{if(currentGame===g&&g.lastTajenkaReveal===ai){g.lastTajenkaReveal=null;renderTajenkaPhrase(g)}},1100)}else sendAttemptCheckpoint('correct');message(word==='KIVI'?'✓ KIVI je pták, KIWI ovoce.':`✓ ${word}`,'good');fx('correct')}
+ if(ai>=0){const colorIndex=g.found.length%COLORS.length;g.found.push({answerIndex:ai,word,colorIndex,path});path.forEach(i=>g.used.set(i,colorIndex));g.lastFound=path;g.lastProgressAt=performance.now();if(g.mode==='tajenka'){g.lastTajenkaReveal=ai;trackProductEvent('tajenka_word_found')}else sendAttemptCheckpoint('correct');message(word==='KIVI'?'✓ KIVI je pták, KIWI ovoce.':`✓ ${word}`,'good');fx('correct')}
  else if(wordIndex>=0){g.wrongAttempts=(g.wrongAttempts||0)+1;message(`„${word}“ je správné slovo, ale tahle cesta se do plochy nevejde.`,'bad');wrong=true;fx('wrong')}
  else if(alreadyFound){g.wrongAttempts=(g.wrongAttempts||0)+1;message(`„${word}“ už máš. Hledej dál.`,'bad');wrong=true;fx('wrong')}
  else{g.wrongAttempts=(g.wrongAttempts||0)+1;message(g.mode==='starter'?`„${word}“ do řešení této desky nepatří. Hledáš vybraná slova, která zaplní celou plochu.`:`„${word}“ do tohohle Propletu nezapadá.`,'bad');wrong=true;fx('wrong')}
@@ -1749,6 +1763,7 @@ function dailyResultSnapshot(p,date,rec,mode='daily'){
 }
 async function showSpecialResult(date,rec){return showDailyResult(date,rec,'daily_special')}
 async function showDailyResult(date,rec,mode='daily'){
+ globalThis.PropletResultPrint?.clear();
  let p;try{p=mode==='daily_special'?(await datedSpecial().historical(date,rec.puzzleId)).puzzle:await historicalDailyPuzzle(date,rec.puzzleId)}catch{showToast('Tuto uloženou výzvu se nepodařilo načíst. Zkus to prosím znovu.');return}stopTimer();winDailyGlobalData=null;currentGame=dailyResultSnapshot(p,date,rec,mode);renderTimingStatus({...currentGame,...rec,mode});
  $('#winModal').classList.remove('first-steps-win');$('#firstStepsAccount')?.classList.add('hidden');$('#winPrimaryBtn').classList.remove('hidden');
  const tajenkaWin=$('#tajenkaWinPhrase');if(tajenkaWin){tajenkaWin.classList.add('hidden');tajenkaWin.innerHTML=''}$('#screen-game')?.classList.remove('tajenka-mode','starter-mode','rescue-mode');$('#winModal')?.classList.remove('starter-win');$('#starterHardActions')?.classList.add('hidden');$('#winDetails')?.classList.remove('hidden');$('#winFeedback')?.classList.remove('hidden');
@@ -2235,6 +2250,12 @@ function renderSettings(){
   el.setAttribute('role','switch');el.setAttribute('aria-checked',String(!!on&&available));el.disabled=!available;
   el.title=available?'':'Toto zařízení funkci nepodporuje.';
  };
+ const systemReducesMotion=!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ const animate=s.gameMotion!==false&&!systemReducesMotion;
+ const motionState=animate?'on':'off';
+ if(document.documentElement.dataset.gameMotion!==motionState)document.documentElement.dataset.gameMotion=motionState;
+ toggle('#gameMotionToggle',systemReducesMotion?'Herní animace vypnuté systémem':'Herní animace',animate,!systemReducesMotion);
+ if(systemReducesMotion&&$('#gameMotionToggle'))$('#gameMotionToggle').title='Podle nastavení pohybu v zařízení.';
  toggle('#soundToggle','Zvuk',s.sound);
  toggle('#hapticToggle',supported?'Vibrace':'Vibrace — nepodporovány',s.haptics,supported);
  toggle('#wakeLockToggle',wakeSupported?'Nezhasínat displej při hraní':'Nezhasínat displej — nepodporováno',s.wakeLock,wakeSupported);
@@ -2485,7 +2506,7 @@ function tone(freq,duration=0.06,volume=0.025,delay=0){if(!getSettings().sound)r
 function vibrate(pattern){if(!getSettings().haptics||typeof navigator.vibrate!=='function')return false;try{return navigator.vibrate(pattern)}catch{return false}}
 function fx(type){if(type==='tap'){tone(300,.035,.012);vibrate(24)}else if(type==='step'){tone(360,.028,.009);vibrate(20)}else if(type==='correct'){tone(520,.07,.025);tone(700,.09,.022,.055);vibrate(52)}else if(type==='wrong'){tone(180,.09,.018);vibrate([42,32,42])}else if(type==='hint'){tone(620,.08,.018);vibrate(34)}else if(type==='win'){tone(520,.09,.028);tone(660,.1,.026,.08);tone(820,.15,.025,.16);vibrate([50,35,70,40,95])}}
 function testHaptics(){const s=getSettings();if(!s.haptics){showToast('Nejdřív zapni vibrace.');return}if(typeof navigator.vibrate!=='function'){showToast('Tento prohlížeč vibrace nepodporuje.');return}const ok=vibrate([65,45,105]);showToast(ok===false?'Telefon nebo prohlížeč vibraci odmítl. Zkontroluj systémové vibrace.':'Testovací pulz odeslán 📳 Pokud nic necítíš, zkontroluj systémové vibrace.') }
-function confetti(){const layer=$('#confettiLayer');layer.innerHTML='';const cs=['#6c5ce7','#55cfa7','#ff816f','#ffd66b','#73a7ff','#f391c3'];for(let i=0;i<28;i++){const el=document.createElement('i');el.className='confetti';el.style.setProperty('--x',`${(Math.random()-.5)*260}px`);el.style.setProperty('--drift',`${(Math.random()-.5)*140}px`);el.style.setProperty('--rot',`${Math.random()*180}deg`);el.style.setProperty('--dur',`${1.2+Math.random()*.9}s`);el.style.setProperty('--c',cs[i%cs.length]);el.style.animationDelay=`${Math.random()*.18}s`;layer.appendChild(el)}setTimeout(()=>layer.innerHTML='',2400)}
+function confetti(){globalThis.PropletResultPrint?.show(currentGame,COLORS)}
 function showToast(text){const t=$('#toast');clearTimeout(toastTimer);t.textContent=text;t.classList.remove('hidden');toastTimer=setTimeout(()=>t.classList.add('hidden'),3300)}
 
 
@@ -2660,7 +2681,7 @@ function renderFreeLeaderboardPanel(container,data,myId,initialTab='world'){
 }
 async function loadWinLevelLeaderboard(puzzle,rec){
  const box=$('#levelLeaderboardBox'),game=currentGame,profile=getProfile();
- if(!box||game?.mode!=='free'||isMozkomorQaDifficulty(puzzle?.difficulty)){box?.classList.add('hidden');return}
+ if(!box||game?.mode!=='free'||globalThis.PROPLET_LOCAL_BOARD_PREVIEW||isMozkomorQaDifficulty(puzzle?.difficulty)){box?.classList.add('hidden');return}
  const request={};box.postWinRequest=request;box.postWinData=null;box.resultContext=null;
  const valid=()=>box.postWinRequest===request&&currentGame===game&&getProfile()?.id===profile?.id&&getProfile()?.token===profile?.token;
  renderFreeLeaderboardPanel(box,{worldPending:true,teamPending:true},profile?.id);
@@ -2682,6 +2703,7 @@ function renderDailyGlobalLeaderboardBox(container,data){
 }
 async function loadWinDailyGlobalLeaderboard(date,rec){
  const box=$('#levelLeaderboardBox'),game=currentGame,profile=getProfile();if(!box||game?.mode!=='daily')return;
+ if(globalThis.PROPLET_LOCAL_BOARD_PREVIEW){box.classList.add('hidden');return}
  const request={};box.postWinRequest=request;box.resultContext=null;box.classList.remove('hidden');box.classList.add('daily-global-board');box.innerHTML='<div class="leaderboard-empty">Načítám globální pořadí…</div>';
  const valid=()=>box.postWinRequest===request&&currentGame===game&&getProfile()?.id===profile?.id&&getProfile()?.token===profile?.token;
  try{const data=transformRankingPayload(await api(`/api/daily-global-leaderboard?daily_date=${encodeURIComponent(date)}`));if(!valid())return;winDailyGlobalData=data;box.resultContext={game,record:rec,profileId:profile?.id};renderDailyGlobalLeaderboardBox(box,data)}
@@ -2691,7 +2713,7 @@ async function loadWinSpecialLeaderboard(date,rec){
  const box=$('#levelLeaderboardBox'),game=currentGame,profile=getProfile(),key=rec?.challengeKey;
  if(!box||game?.mode!=='daily_special'||!/^daily-special:\d{4}-\d{2}-\d{2}:(hardcore|mozkomor|mozkokalypsa)$/.test(key||''))return;
  box.resultContext=null;
- if(rec?.calmMode===true||game.calmMode===true){box.classList.add('hidden');return}
+ if(globalThis.PROPLET_LOCAL_BOARD_PREVIEW||rec?.calmMode===true||game.calmMode===true){box.classList.add('hidden');return}
  const request={};box.postWinRequest=request;box.classList.remove('hidden','free-level-board');box.classList.add('daily-global-board');box.innerHTML='<div class="leaderboard-empty">Načítám pořadí speciálu…</div>';
  const current=()=>currentGame===game&&box.postWinRequest===request&&getProfile()?.id===profile?.id&&getProfile()?.token===profile?.token;
  try{const data={...transformRankingPayload(await api(`/api/rankings/daily-special?challenge_key=${encodeURIComponent(key)}`)),challengeKind:'special',challengeKey:key,date};if(!current())return;winDailyGlobalData=data;box.resultContext={game,record:rec,profileId:profile?.id};renderDailyGlobalLeaderboardBox(box,data)}
@@ -2917,6 +2939,13 @@ function bind(){
  $('#reportIssueBtn').onclick=openSupportReport;$('#closeSupportReportModal').onclick=()=>$('#supportReportModal').classList.add('hidden');$('#saveSupportReportBtn').onclick=saveSupportReport;$('#supportReportModal').onclick=e=>{if(e.target===$('#supportReportModal'))$('#supportReportModal').classList.add('hidden')};$('#exportDataBtn').onclick=exportAccountData;$('#deleteAccountBtn').onclick=openDeleteAccount;$('#closeDeleteAccountModal').onclick=()=>$('#deleteAccountModal').classList.add('hidden');$('#cancelDeleteAccountBtn').onclick=()=>$('#deleteAccountModal').classList.add('hidden');$('#confirmDeleteAccountBtn').onclick=deleteAccount;$('#deleteAccountModal').onclick=e=>{if(e.target===$('#deleteAccountModal'))$('#deleteAccountModal').classList.add('hidden')};
  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('#tajenkaRulesModal').classList.contains('hidden')){closeTajenkaRules();return}const guard=$('#progressGuardModal'),support=$('#supportReportModal'),deletion=$('#deleteAccountModal');if(guard&&!guard.classList.contains('hidden')){dismissProgressGuard();return}if(support&&!support.classList.contains('hidden')){support.classList.add('hidden');return}if(deletion&&!deletion.classList.contains('hidden'))deletion.classList.add('hidden')});
  $$('[data-theme-mode]').forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeMode,{persist:true}));
+ $('#gameMotionToggle').onclick=()=>{
+  const settings=getSettings();
+  settings.gameMotion=settings.gameMotion===false;
+  saveSettings(settings);
+  renderSettings();
+ };
+ window.matchMedia?.('(prefers-reduced-motion: reduce)')?.addEventListener?.('change',renderSettings);
  $('#soundToggle').onclick=()=>{const s=getSettings();s.sound=!s.sound;saveSettings(s);renderSettings();if(s.sound){ensureAudio();tone(620,.08,.02)}};$('#hapticToggle').onclick=()=>{const s=getSettings();s.haptics=!s.haptics;saveSettings(s);renderSettings();if(s.haptics)vibrate(45)};$('#magnifierQuickBtn').onclick=toggleMagnifierPreference;$('#tajenkaRulesBtn').onclick=openTajenkaRules;$('#tajenkaRulesDone').onclick=closeTajenkaRules;$('#tajenkaRulesModal').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();$('#tajenkaRulesDone').focus()}});$('#wakeLockToggle').onclick=()=>{const s=getSettings();s.wakeLock=!s.wakeLock;saveSettings(s);syncGameWakeLock();renderSettings()};$('#hapticTestBtn').onclick=testHaptics;$('#replayIntroBtn').onclick=()=>openOnboarding(true);
  $('#board').addEventListener('pointermove',pointerMove);window.addEventListener('pointerup',pointerUp);window.addEventListener('pointercancel',pointerCancel);
  const handleViewportChange=()=>{fitGameBoard();drawPaths();if(currentScreen==='profile')focusProfileRoadmap()};
@@ -3106,6 +3135,7 @@ function refreshTajenkaPlayer(){
 }
 function showTajenkaRecap(completion=tajenkaCompletion(),puzzle=tajenkaPuzzle,fromEditions=false){
  if(!puzzle||!completion||completion.puzzleId!==puzzle.id)return;
+ globalThis.PropletResultPrint?.clear();
  tajenkaRecapOpen=true;tajenkaRecapPuzzle=puzzle;tajenkaRecapFromEditions=fromEditions;tajenkaRecapScope=playerScope();trackProductEvent('tajenka_recap_opened');
  $('#winModal').classList.remove('starter-win','hidden');$('#starterHardActions')?.classList.add('hidden');$('#levelLeaderboardBox')?.classList.add('hidden');$('#winAccountBtn')?.classList.add('hidden');renderWinBadges();$('#winFeedback')?.classList.add('hidden');$('#winDetails')?.classList.add('hidden');
  $('#winBadge').textContent='✦';$('#winTitle').textContent='Tajenka odhalena';$('#winPraise').classList.add('hidden');$('#winText').textContent=`${fmtTime(Number(completion.elapsedMs)||0)} - ${countCz(Number(completion.moves)||0,'tah','tahy','tahů')}`;setWinXpDisplay('Vyřešeno');$('#winClean').classList.add('hidden');
@@ -3273,6 +3303,27 @@ function openGuideGame(mode){
  else startTajenka();
 }
 
+async function openLastMoveSample(){
+ try{
+  await window.__PROPLET_ENSURE_FULL_PUZZLE_DB?.();
+  if(currentScreen!=='daily'||getProfile()?.id)return;
+  const state=getState();
+  const board=sortedFreeBank('easy').find(p=>{
+   const key=challengeKey('free',p,null);
+   return p.answers?.length>1&&!state.completed?.[key]&&!state.inProgress?.[key];
+  });
+  if(!board){nav('free');return}
+  if(!await startGame(board,'free',null))return;
+  const g=currentGame;
+  if(g?.puzzle.id!==board.id||g.finished||g.isReplay||g.found.length)return;
+  g.found=board.answers.slice(0,-1).map(({word,path},answerIndex)=>({word,path:[...path],answerIndex,colorIndex:answerIndex%COLORS.length}));
+  for(const word of g.found)for(const cell of word.path)g.used.set(cell,word.colorIndex);
+  g.moves=g.found.length;
+  renderGameBoard();renderGameHUD();saveGameProgress();
+  message(`Zbývá doplést slovo ${board.answers.at(-1).word}.`);
+ }catch{showToast('Ukázku se nepodařilo načíst. Zkus ji otevřít znovu.')}
+}
+
 async function boot(){
  // Install reporting before boot awaits; errors in startup must retain their producer.
  bindClientErrorReporting();
@@ -3283,12 +3334,14 @@ async function boot(){
  if(!dailyTajenkaUI?.isReview()){migrateScopedStorage();migrateTajenkaStorage()}
  globalThis.PropletArchiveExperience?.configure();
  const entryParams=new URLSearchParams(location.search),forcedTutorial=entryParams.get('tutorial')==='1';
+ const lastMoveSample=globalThis.PROPLET_LOCAL_BOARD_PREVIEW===true&&entryParams.size===1&&entryParams.get('ukazka')==='posledni-tah'&&!getProfile()?.id;
+ if(lastMoveSample)globalThis.PROPLET_LAST_MOVE_SAMPLE=true;
  const guideMode=requestedGuideMode(entryParams),tajenkaReview=dailyTajenkaUI?.isReview();
  const stampPreview=previewRuntime()&&['dar','prosba'].includes(entryParams.get('pet_otisku'));
  const restoreSpojky=history.state?.proplet===true&&history.state.screen==='spojky';
  const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky);
  const spojkyReview=window.PROPLET_RUNTIME_META?.environment==='preview'&&/^\d{4}-\d{2}-\d{2}$/.test(entryParams.get('spojkyReview')||'');
- const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview;
+ const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();
  try{
   if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled,entryExperimentTest);
@@ -3328,7 +3381,8 @@ async function boot(){
  setTimeout(()=>{
   const installPreview=openInstallPreview();
   const directEntry=!standaloneEntry&&!installPreview&&!forcedTutorial&&window.PropletFirstSteps?.openDirectEntry();
-  if(guideMode)openGuideGame(guideMode);
+  if(lastMoveSample)openLastMoveSample();
+  else if(guideMode)openGuideGame(guideMode);
   else if(spojkyEntry){
    const open=()=>window.PropletSpojky?.openEntry(restoreSpojky);
    if(window.PropletSpojky)open();else document.addEventListener('proplet:spojky-ready',open,{once:true});

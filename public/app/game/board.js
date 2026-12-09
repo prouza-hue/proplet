@@ -14,6 +14,8 @@ function create(deps={}){
   const onPointerDown=deps.onPointerDown||(()=>{});
   const onPointerEnter=deps.onPointerEnter||(()=>{});
 
+  let renderedGame=null,celebratedGame=null,timedPath=null;
+
   function neighbours(index){
     const game=getGame(),p=game?.puzzle;if(!p)return[];
     const row=Math.floor(index/p.cols),col=index%p.cols,mask=new Set(p.mask),out=[];
@@ -64,7 +66,19 @@ function create(deps={}){
 
   function render(){
     const game=getGame(),p=game?.puzzle,board=query('#board');if(!game||!p||!board)return false;
-    const mask=new Set(p.mask);
+    const mask=new Set(p.mask),freshGame=renderedGame!==game;
+    const motion=global.gameMotionAllowed?.(game)??(!game.calmMode&&!global.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    const lastCell=game.found.at(-1)?.path?.at(-1);
+    const finishWave=motion&&game.finished&&game.justCompleted&&game!==celebratedGame&&lastCell!=null;
+    const lastFound=game.lastFound;
+    if(freshGame){
+      renderedGame=game;
+      const opening=!!(motion&&!game.moves&&!game.found.length&&!game.finished&&game.mode!=='starter'&&game.mode!=='rescue');
+      board.classList.toggle('print-opening',opening);
+      if(opening)setTimeoutFn(()=>{if(renderedGame===game)board.classList.toggle('print-opening',false)},400);
+    }
+    if(finishWave)celebratedGame=game;
+    board.classList.toggle('board-with-motion',motion);
     board.classList.toggle('starter-first-word',game.mode==='starter'&&!game.found.some(f=>f.answerIndex===0));
     board.style.gridTemplateColumns=`repeat(${p.cols},minmax(0,1fr))`;
     board.style.gridTemplateRows=`repeat(${p.rows},minmax(0,1fr))`;
@@ -74,7 +88,16 @@ function create(deps={}){
       const cell=documentObj.createElement('div');cell.className='cell';cell.dataset.index=i;cell.textContent=p.letters[i];
       const color=game.used.get(i);if(color!=null){cell.classList.add('used');cell.style.setProperty('--word-color',colors[color%colors.length])}
       if(game.mode==='tajenka'&&game.finished&&!game.used.has(i))cell.classList.add('tajenka-unused');
-      if(game.lastFound?.includes(i)){cell.classList.add('just-found');cell.style.setProperty('--found-delay',`${Math.min(game.lastFound.indexOf(i)*24,72)}ms`)}
+      const step=lastFound?.indexOf(i)??-1;
+      if(step>=0){
+        cell.classList.add('just-found');
+        cell.style.setProperty('--found-delay',`${Math.round(step*Math.min(42,180/Math.max(1,lastFound.length-1)))}ms`);
+      }
+      if(finishWave&&color!=null){
+        const distance=Math.abs(i%p.cols-lastCell%p.cols)+Math.abs(Math.floor(i/p.cols)-Math.floor(lastCell/p.cols));
+        cell.classList.add('print-finish');
+        cell.style.setProperty('--finish-delay',`${Math.round(distance*Math.min(36,335/Math.max(1,p.rows+p.cols-2)))}ms`);
+      }
       if(game.wrongPath?.includes(i))cell.classList.add('wrong-flash');
       if(game.mode==='starter'&&game.starterGuidePath?.includes(i)&&!game.used.has(i)){
         cell.classList.add('starter-guide');cell.dataset.guideStep=String(game.starterGuidePath.indexOf(i)+1);cell.style.setProperty('--guide-order',String(game.starterGuidePath.indexOf(i)));
@@ -82,7 +105,14 @@ function create(deps={}){
       cell.addEventListener('pointerdown',onPointerDown);cell.addEventListener('pointerenter',onPointerEnter);board.appendChild(cell);
     }
     requestAnimationFrameFn(()=>{fit();drawPaths()});
-    if(game.lastFound?.length)setTimeoutFn(()=>{game.lastFound=[];queryAll('.just-found').forEach(cell=>cell.classList.remove('just-found'))},520);
+    if(lastFound?.length&&timedPath!==lastFound){
+      timedPath=lastFound;
+      setTimeoutFn(()=>{
+        if(getGame()!==game||game.lastFound!==lastFound)return;
+        game.lastFound=[];
+        queryAll('.just-found').forEach(cell=>cell.classList.remove('just-found'));
+      },520);
+    }
     return true;
   }
 

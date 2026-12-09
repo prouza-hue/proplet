@@ -1,0 +1,82 @@
+/* One impression per gesture. The playing surface keeps its pointer geometry. */
+html.ribbon-ui #screen-game #boardStage.board-complete,
+html.ribbon-ui #board .cell.just-found {
+  animation: none !important;
+}
+
+html.ribbon-ui #board .cell.wrong-flash.discovery-trace {
+  background: #294d70 !important;
+  border-color: #80aace !important;
+  box-shadow: inset 0 0 0 1px #80aace !important;
+  animation: none !important;
+}
+html.ribbon-ui #boardWrap:has(.discovery-trace) #pathLayer .path-wrong {
+  stroke: #7298b7 !important;
+}
+
+#gameMessage .discovery-stamp {
+  display: inline-block;
+  white-space: nowrap;
+  margin-inline-start: .2em;
+  padding: .06em .38em;
+  border: 1.5px solid currentColor;
+  border-radius: .26em;
+  color: var(--td-blue);
+  background: var(--td-tint);
+  font-weight: 750;
+  line-height: 1.15;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-game-motion="off"]):not(.calm-preference-v334) body:not(.calm-run-v334) #boardWrap:has(> #board.print-opening) {
+    animation: board-print-arrival 320ms ease-out;
+  }
+
+  html:not([data-game-motion="off"]) #board.board-with-motion .cell:is(.just-found, .print-finish)::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    border-radius: inherit;
+    border: 2px solid var(--r-board-letter, #fff7e4);
+    opacity: 0;
+    animation: board-word-impression 320ms var(--found-delay, 0ms) ease-out;
+  }
+
+  html:not([data-game-motion="off"]) #board.board-with-motion .cell.print-finish {
+    animation: board-letterpress-lift 370ms var(--finish-delay) ease-out !important;
+  }
+
+  html:not([data-game-motion="off"]) #board.board-with-motion .cell.print-finish::before {
+    animation: board-final-impression 370ms var(--finish-delay) ease-out;
+  }
+
+  html:not([data-game-motion="off"]) #gameMessage .discovery-stamp.imprint {
+    animation: discovery-press 270ms cubic-bezier(.16,.76,.32,1);
+  }
+}
+
+@keyframes board-print-arrival {
+  from { opacity: .86; translate: 0 3px; }
+  to { opacity: 1; translate: 0; }
+}
+@keyframes board-word-impression {
+  0% { opacity: 0; transform: scale(.79); }
+  26% { opacity: .85; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes board-letterpress-lift {
+  0%, 100% { translate: 0; }
+  34% { translate: 0 -3px; }
+  72% { translate: 0 1px; }
+}
+@keyframes board-final-impression {
+  0% { opacity: 0; transform: scale(.9); }
+  35% { opacity: .95; }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes discovery-press {
+  from { transform: rotate(-6deg) scale(1.13); }
+  70% { transform: rotate(1deg) scale(.97); }
+  to { transform: none; }
+}

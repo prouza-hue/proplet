@@ -255,7 +255,7 @@
       }).join('');
     }
     details?.classList.toggle('hidden',items.length===0);
-    if(review){board.classList.add('hidden');return}
+    if(review||globalThis.PROPLET_LOCAL_BOARD_PREVIEW){board.classList.add('hidden');return}
     board.classList.remove('hidden','free-level-board');
     board.classList.add('daily-global-board');
     board.innerHTML='<div class="leaderboard-empty"><strong>Načítám pořadí…</strong></div>';

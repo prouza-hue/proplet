@@ -223,3 +223,34 @@ html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-g
     text-overflow:clip!important;
   }
 }
+
+/* A fresh piece of the sentence picks up wet ink, then settles into the paper. */
+@media (prefers-reduced-motion: no-preference) {
+  #tajenkaPhrase .tajenka-slot.newly-revealed {
+    position: relative;
+    animation: tajenka-word-print 480ms cubic-bezier(.21,.76,.26,1);
+  }
+  #tajenkaPhrase .newly-revealed::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    left: 8%;
+    right: 7%;
+    bottom: 1px;
+    height: 2px;
+    background: currentColor;
+    border-radius: 50%;
+    transform-origin: left center;
+    animation: tajenka-word-underline 660ms ease-out both;
+  }
+}
+@keyframes tajenka-word-print {
+  0% { transform: translateY(-2px) rotate(-3deg) scale(1.09); }
+  37% { transform: translateY(1px) scale(.97); }
+  100% { transform: none; }
+}
+@keyframes tajenka-word-underline {
+  0% { transform: scaleX(0); opacity: .8; }
+  58% { transform: scaleX(1); opacity: .75; }
+  100% { transform: scaleX(1); opacity: 0; }
+}

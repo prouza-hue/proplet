@@ -1,0 +1,89 @@
+/* A one-off press proof made from the paths the player actually drew. */
+#winModal .win-card > #confettiLayer.has-result-print {
+  position: relative;
+  inset: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  height: 75px;
+  margin: 0 0 12px;
+  overflow: visible;
+  pointer-events: none;
+  --proof-rail: color-mix(in srgb, var(--td-ink, #33475b) 30%, transparent);
+}
+#confettiLayer.has-result-print::before,
+#confettiLayer.has-result-print::after {
+  content: "";
+  width: clamp(24px, 8vw, 55px);
+  height: 7px;
+  background:
+    linear-gradient(var(--proof-rail),var(--proof-rail)) right center / 1px 7px no-repeat,
+    linear-gradient(var(--proof-rail),var(--proof-rail)) center / 100% 1px no-repeat;
+}
+#confettiLayer.has-result-print::after { transform: scaleX(-1); }
+
+.result-print-paper {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 66px;
+  box-sizing: border-box;
+  background: #faefd4;
+  border: 1px solid #bcae91;
+  border-radius: 2px 3px 2px 1px;
+  box-shadow: 1px 2px 0 #af9c76, 2px 4px 5px #271e181c;
+  transform: rotate(-5deg);
+  transform-origin: 50% 70%;
+}
+.result-print-paper::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed #bbac88;
+  border-radius: 1px;
+}
+.result-print-paper svg {
+  display: block;
+  width: 75%;
+  height: 74%;
+  overflow: visible;
+  fill: none;
+  stroke-width: .54;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .print-in-motion .result-print-paper {
+    animation: result-print-press 520ms cubic-bezier(.16,.76,.26,1) both;
+  }
+  .print-in-motion .result-print-paper polyline {
+    stroke-dasharray: 1;
+    animation: result-print-ink 380ms ease-out var(--ink-delay) both;
+  }
+  .print-in-motion.has-result-print::before,
+  .print-in-motion.has-result-print::after {
+    animation: result-print-rails 450ms ease-out 160ms both;
+  }
+}
+@keyframes result-print-press {
+  0% { opacity: 0; transform: translateY(-11px) rotate(4deg) scale(1.34); }
+  31% { opacity: 1; transform: translateY(2px) rotate(-6deg) scale(.96); }
+  55% { transform: translateY(-1px) rotate(-4deg) scale(1.02); }
+  100% { transform: rotate(-5deg); }
+}
+@keyframes result-print-ink {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes result-print-rails {
+  from { opacity: 0; clip-path: inset(0 42%); }
+  to { opacity: 1; clip-path: inset(0); }
+}
+
+@media (max-height: 480px) {
+  #winModal .win-card > #confettiLayer.has-result-print { height: 48px; margin-bottom: 6px; }
+  .result-print-paper { width: 52px; height: 44px; }
+}

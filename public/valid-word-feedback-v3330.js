@@ -88,7 +88,6 @@
     const style=document.createElement('style');
     style.id='wordDiscoveryXpStyle';
     style.textContent=`
-      .word-discovery-xp-pop{position:fixed;left:50%;top:50%;z-index:1600;pointer-events:none;font-weight:900;font-size:19px;line-height:1;padding:9px 12px;border-radius:999px;background:rgba(75,181,113,.98);color:#fff;box-shadow:0 8px 24px rgba(20,80,45,.24);transform:translate(-50%,-50%) scale(.94);opacity:0;animation:wordDiscoveryXpPop 1s cubic-bezier(.2,.8,.2,1) forwards}
       .word-discovery-help{display:block;margin:4px 0 0;padding:4px 0;min-height:36px;font:500 13px/1.4 Outfit,sans-serif;color:var(--td-blue,#315da8);text-align:left;text-decoration:underline;text-underline-offset:3px;background:none;border:0}
       html.tiskarna-ui #validWordFailsafeModal .bonus-words-card{position:relative;width:min(420px,calc(100vw - 28px));padding:24px;box-sizing:border-box;text-align:left;background:var(--td-paper,#fffcf5);color:var(--td-ink,#293747);border:1px solid var(--td-line,#d9d5c7);border-radius:20px;max-height:calc(100dvh - 28px);overflow:auto}
       #validWordFailsafeModal .bonus-words-card>img{display:block;object-fit:contain;margin:0 auto 12px}
@@ -96,21 +95,20 @@
       #validWordFailsafeModal .bonus-words-card p{font:400 15px/1.55 Outfit,sans-serif!important;margin:16px 0;color:inherit}
       #validWordFailsafeModal .bonus-words-close{position:absolute;right:12px;top:12px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:28px}
       #validWordFailsafeModal .bonus-words-back{width:100%;margin-top:6px;min-height:48px}
-      @keyframes wordDiscoveryXpPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.92)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-54%) scale(.98)}}
-      @media (prefers-reduced-motion:reduce){.word-discovery-xp-pop{animation:wordDiscoveryXpFade 1s linear forwards}@keyframes wordDiscoveryXpFade{0%,100%{opacity:0}12%,82%{opacity:1}}}
     `;
     document.head.appendChild(style);
   };
 
-  const showXpPop=()=>{
-    if(rewardDisabled())return;
-    ensureXpStyle();
-    const pop=document.createElement('div');
-    pop.className='word-discovery-xp-pop';
-    pop.textContent='+1 XP';
-    pop.setAttribute('aria-hidden','true');
-    document.body.appendChild(pop);
-    setTimeout(()=>pop.remove(),1100);
+  const stampDiscovery=(game)=>{
+    const label=document.querySelector('#gameMessage');
+    const text=label?.lastChild;
+    const points='+1 XP';
+    if(text?.nodeType!==3||!text.data.endsWith(points))return;
+    const stamp=document.createElement('span');
+    const motion=window.gameMotionAllowed?.(game)??(!game.calmMode&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    stamp.className=motion?'discovery-stamp imprint':'discovery-stamp';
+    stamp.appendChild(text.splitText(text.length-points.length));
+    label.appendChild(stamp);
   };
 
   const failsafeShown=()=>{
@@ -321,7 +319,6 @@
       store.entries[key]=row;
       writeDiscoveryStore(store,s);
       creditRunXp(candidate,1);
-      showXpPop();
       refreshVisibleUi();
       return 'awarded';
     }
@@ -348,7 +345,6 @@
       markServerState(data,s);
       if(data?.newlyGranted===true){
         creditRunXp(candidate,Math.max(1,Number(data?.awardedPoints)||1));
-        showXpPop();
         refreshVisibleUi();
         return 'awarded';
       }
@@ -458,6 +454,7 @@
       }catch{}
 
       if(candidate){
+        const moveAtSubmit=g.moves;
         recognizeWord(candidate.word).then(async hit=>{
           if(!hit?.recognized)return;
           if(currentGame!==candidate.game||candidate.game.finished)return;
@@ -466,18 +463,23 @@
           if(explainedWords.has(key))return;
           explainedWords.add(key);
           validNonSolutionStreak++;
+          // The trace still counts as a non-solution. A dictionary match gets its own ink.
+          if(candidate.game.moves===moveAtSubmit&&candidate.game.wrongPath?.length&&samePath(candidate.game.wrongPath,candidate.path)){
+            document.querySelectorAll('#board .wrong-flash').forEach(cell=>cell.classList.add('discovery-trace'));
+          }
           track('valid_nonsolution_detected');
           // It remains a wrong attempt for this board. Clean is unchanged because Clean is
           // defined by hints, not by exploratory traces. Award first so the acknowledgement can
           // state unambiguously whether this particular discovery actually earned XP.
           const awardState=await awardDiscovery(candidate);
-          if(currentGame!==candidate.game||candidate.game.finished)return;
-          const suffix=awardState==='awarded'?' (+1 XP)'
+          if(currentGame!==candidate.game||candidate.game.finished||candidate.game.moves!==moveAtSubmit)return;
+          const suffix=awardState==='awarded'?' +1 XP'
             :awardState==='daily_limit'?'. Odměna čeká na aktualizaci serveru.'
             :awardState==='pending'?'. XP ověříme po připojení.'
             :awardState==='rejected'?'. Bonus XP se tentokrát nepřipsal.'
             :'';
           message(`„${candidate.word}“ je platné, mimo řešení${suffix}`);
+          if(awardState==='awarded')stampDiscovery(candidate.game);
           if(awardState!=='disabled'&&validNonSolutionStreak>=TRIGGER_STREAK&&!failsafeShown())showFailsafe();
         }).catch(()=>{});
       }

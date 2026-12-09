@@ -111,8 +111,8 @@ class DailySpecials:
             return None
         return deepcopy(self._puzzles[puzzle_id])
 
-    def descriptor(self, binding: SpecialBinding, *, today: date):
-        official = iso_date(binding.daily_date) == today
+    def descriptor(self, binding: SpecialBinding, *, today: date, practice_only: bool = False):
+        official = not practice_only and iso_date(binding.daily_date) == today
         return {"schemaVersion": 1, "mode": "daily_special", "challengeKind": "special",
                 "dailyDate": binding.daily_date, "difficulty": binding.difficulty,
                 "puzzleId": binding.puzzle_id, "bankVersion": binding.bank_version,

@@ -125,7 +125,9 @@ def install(namespace):
     def daily_special(request: Request, daily_date: Optional[str] = Query(default=None), puzzle_id: Optional[str] = Query(default=None)):
         if set(request.query_params) - {"daily_date", "puzzle_id"}:
             raise HTTPException(404, "Tento speciál není dostupný")
-        namespace["enforce_rate_limit"](request, "daily_special_read", limit=300, window_seconds=3600)
+        local_preview = namespace.get("local_board_preview", lambda: False)()
+        if not local_preview:
+            namespace["enforce_rate_limit"](request, "daily_special_read", limit=300, window_seconds=3600)
         response = {"schemaVersion": 1, "serverToday": today().isoformat(),
                     "validUntil": next_midnight(runtime_now()).isoformat(), "special": None, "schedule": []}
         if enabled:
@@ -135,7 +137,7 @@ def install(namespace):
                 if puzzle_id and (binding is None or binding.puzzle_id != puzzle_id):
                     raise DailyUnavailable("Neplatná identita speciálu")
                 if binding:
-                    response["special"] = bank.descriptor(binding, today=today())
+                    response["special"] = bank.descriptor(binding, today=today(), practice_only=local_preview)
                 response["schedule"] = bank.week_metadata(today())
             except (ValueError, DailyUnavailable) as exc:
                 raise HTTPException(404, "Tento speciál není dostupný") from exc

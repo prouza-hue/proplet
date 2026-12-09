@@ -140,11 +140,11 @@
     document.body.append(dialog);
     return dialog;
   }
-  function imprint({completed, boardStamps, edition = november}) {
+  function imprint({completed, boardStamps, edition = november}, freshBoard) {
     if (edition !== november) {
       const progress = element('div', '', 'otisky-progress');
       for (let i = 0; i < completed.length; i++) {
-        const mark = element('i', '', 'otisky-impression');
+        const mark = element('i', '', completed[i] === freshBoard ? 'otisky-impression fresh-print' : 'otisky-impression');
         mark.setAttribute('aria-hidden', 'true');
         progress.append(mark);
       }
@@ -158,7 +158,9 @@
     strip.setAttribute('aria-label',completed.length === 5 ? title + '. ' + stamps : 'Získané otisky: ' + completed.length + ' z pěti');
     Array.from(stamps).forEach(letter => {
       const earned = earnedStamps.has(letter);
-      strip.append(element('span', earned ? letter : '', earned ? 'otisky-stamp earned' : 'otisky-stamp'));
+      const stamp = element('span', earned ? letter : '', earned ? 'otisky-stamp earned' : 'otisky-stamp');
+      if (freshBoard && boardStamps[freshBoard - 1] === letter) stamp.classList.add('fresh-print');
+      strip.append(stamp);
     });
     return strip;
   }
@@ -243,7 +245,8 @@
     releaseGameWakeLock();
     const complete = context.completed.length === chapterCount;
     const view = sheet(complete ? config.finale : game.puzzle.title);
-    view.append(imprint(context));
+    const freshBoard = receipt.awardedXp > 0 && global.gameMotionAllowed?.(game) ? context.board : null;
+    view.append(imprint(context, freshBoard));
     view.append(element('p',receipt.awardedXp > 0 ? '+300 XP do osobní hodnosti' : 'Dohráno znovu bez dalších XP','otisky-award'));
     if (complete) appendThanks(view, context.edition);
     const actions = actionBar();

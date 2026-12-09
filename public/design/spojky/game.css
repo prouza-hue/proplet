@@ -278,3 +278,65 @@ html[data-theme=dark] .sj-game {
   .sj-progress-slot[data-gap] { background: Canvas; border-color: CanvasText; }
   .sj-game .sj-trace-choice[aria-pressed=true] { outline: 2px solid Highlight; }
 }
+
+/* Follow only the newly printed link, including the two cards it joined. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.calm-preference-v334) .sj-print-path::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 2px var(--sj-color);
+    opacity: 0;
+    animation: sj-ink-edge 380ms ease-out var(--sj-print-delay);
+  }
+  .sj-impressions { border-radius: inherit; }
+  html:not(.calm-preference-v334) .sj-noun:has(.sj-print-link) {
+    animation: sj-card-press 420ms ease-out;
+  }
+  html:not(.calm-preference-v334) .sj-fragment-link.sj-print-link {
+    animation: sj-card-press 420ms ease-out;
+  }
+  html:not(.calm-preference-v334) .sj-new-finish .sj-result-mark {
+    animation: sj-emblem-press 460ms cubic-bezier(.2,.8,.25,1);
+  }
+  .sj-new-finish .sj-station:nth-child(2) { --sj-chain-delay: 105ms; }
+  .sj-new-finish .sj-station:nth-child(3) { --sj-chain-delay: 210ms; }
+  .sj-new-finish .sj-station:nth-child(4) { --sj-chain-delay: 315ms; }
+  html:not(.calm-preference-v334) .sj-new-finish .sj-station-card {
+    animation: sj-card-press 340ms ease-out var(--sj-chain-delay, 0ms) backwards;
+  }
+  html:not(.calm-preference-v334) .sj-new-finish .sj-link {
+    border-left-color: transparent;
+  }
+  html:not(.calm-preference-v334) .sj-new-finish .sj-link::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 0 auto 0 -2px;
+    width: 2px;
+    background: var(--sj-color);
+    transform-origin: center top;
+    animation: sj-join-chain 310ms ease-out var(--sj-chain-delay, 0ms) backwards;
+  }
+  .sj-new-finish .sj-link::before { z-index: 1; }
+}
+@keyframes sj-ink-edge {
+  0% { opacity: 0; }
+  24% { opacity: .95; }
+  100% { opacity: 0; }
+}
+@keyframes sj-card-press {
+  0% { transform: translateY(-3px) rotate(-2deg); }
+  42% { transform: translateY(1px) scale(.97); }
+  100% { transform: none; }
+}
+@keyframes sj-emblem-press {
+  0% { transform: translateY(-6px) rotate(-10deg) scale(1.14); opacity: .4; }
+  43% { transform: translateY(1px) rotate(2deg) scale(.94); opacity: 1; }
+  100% { transform: none; }
+}
+@keyframes sj-join-chain {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}

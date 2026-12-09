@@ -50,3 +50,12 @@ html[data-theme="dark"] .otisky-result { --stamp-ink: #f49e80; }
   #screen-game.otisky-mode #boardStage:has(.ultra-board) { padding-inline: 0; }
   #screen-game.otisky-mode #board.ultra-board { gap: 1px; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .otisky-result .fresh-print { animation: gift-print-press 420ms ease-out both; }
+}
+@keyframes gift-print-press {
+  0% { opacity: 0; scale: 1.65; translate: 0 -7px; }
+  45% { opacity: 1; scale: .93; translate: 0 1px; }
+  100% { scale: 1; translate: 0; }
+}
