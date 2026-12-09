@@ -181,7 +181,9 @@
     controller.start();
     if (global.currentGame && !global.currentGame.finished) controller.event('GameStarted', global.currentGame);
   }
-  else if (['/', '/index.html'].includes(global.location.pathname)) {
+  else if (['/', '/index.html'].includes(global.location.pathname) &&
+           !(global.PROPLET_RUNTIME_META?.environment === 'preview' &&
+             new URLSearchParams(global.location.search).get('ukazka') === 'posledni-tah')) {
     // Let the player see the real UI first. The banner never locks play or moves focus.
     let noticeScheduled = false;
     const schedule = () => {if (noticeScheduled) return; noticeScheduled = true; showTimer = global.setTimeout(show, 800);};

@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.11.12-game-feel1';
+const APP_PREVIEW_RELEASE='proplet-v4.11.12-game-feel2';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -47,6 +47,7 @@ function acceptRuntimeCapabilities(config){
  runtimeCapabilitiesChecked=true;
  livePlayerPreviewEnabled=config?.environment==='preview'&&config?.livePlayerPreview===true;
  globalThis.PROPLET_LOCAL_BOARD_PREVIEW=config?.environment==='preview'&&config?.localBoardPreview===true&&!livePlayerPreviewEnabled;
+ globalThis.PROPLET_LAST_MOVE_BOARD=globalThis.PROPLET_LOCAL_BOARD_PREVIEW?config.lastMoveSample:null;
  tajenkaIsolatedRuntime=['local','preview'].includes(config?.environment)&&config?.livePlayerPreview!==true;
  if(config?.environment==='preview')window.PROPLET_RUNTIME_ENV='preview';
  if(livePlayerPreview()){
@@ -60,7 +61,8 @@ async function loadRuntimeCapabilities(){
  if(runtimeCapabilitiesChecked)return livePlayerPreview();
  if(runtimeCapabilitiesFlight)return runtimeCapabilitiesFlight;
  runtimeCapabilitiesFlight=(async()=>{
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000);
+  const sampleRequested=new URLSearchParams(location.search).get('ukazka')==='posledni-tah';
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),sampleRequested?20000:3000);
   try{
    const response=await fetch('/api/config',{cache:'no-store',signal:controller.signal});
    if(!response.ok||(response.url&&new URL(response.url,location.origin).origin!==location.origin))throw new Error('runtime-config-unavailable');
@@ -1333,7 +1335,10 @@ async function startGame(puzzle,mode,dailyDate,options={}){
     finally{clearTimeout(timer)}
    }else await claim;
   }
-  if(review)prepared={fairPlay:false,restored:savedTajenkaProgress(puzzle)};
+  if(options.lastMoveSample&&globalThis.PROPLET_LAST_MOVE_SAMPLE&&mode==='free'&&puzzle===globalThis.PROPLET_LAST_MOVE_BOARD){
+   const found=puzzle.answers.slice(0,-1).map(({word,path},answerIndex)=>({word,path:[...path],answerIndex,colorIndex:answerIndex%COLORS.length}));
+   prepared={fairPlay:false,restored:{found,moves:found.length}};
+  }else if(review)prepared={fairPlay:false,restored:savedTajenkaProgress(puzzle)};
   else if(puzzle?.meta?.archiveExperience)prepared={fairPlay:false,restored:savedProgressFor(puzzle,mode,dailyDate)};
   else if(mode==='otisky')prepared={fairPlay:false,restored:window.PropletPetOtiskuGame.restore(puzzle,options.otisky)};
   else if(mode==='playtest')prepared=await window.PropletPlaytest.prepare(puzzle);
@@ -3305,22 +3310,11 @@ function openGuideGame(mode){
 
 async function openLastMoveSample(){
  try{
-  await window.__PROPLET_ENSURE_FULL_PUZZLE_DB?.();
-  if(currentScreen!=='daily'||getProfile()?.id)return;
-  const state=getState();
-  const board=sortedFreeBank('easy').find(p=>{
-   const key=challengeKey('free',p,null);
-   return p.answers?.length>1&&!state.completed?.[key]&&!state.inProgress?.[key];
-  });
-  if(!board){nav('free');return}
-  if(!await startGame(board,'free',null))return;
-  const g=currentGame;
-  if(g?.puzzle.id!==board.id||g.finished||g.isReplay||g.found.length)return;
-  g.found=board.answers.slice(0,-1).map(({word,path},answerIndex)=>({word,path:[...path],answerIndex,colorIndex:answerIndex%COLORS.length}));
-  for(const word of g.found)for(const cell of word.path)g.used.set(cell,word.colorIndex);
-  g.moves=g.found.length;
-  renderGameBoard();renderGameHUD();saveGameProgress();
-  message(`Zbývá doplést slovo ${board.answers.at(-1).word}.`);
+  if(getProfile()?.id)return;
+  const board=globalThis.PROPLET_LAST_MOVE_BOARD;
+  if(!board?.answers?.length)throw new Error('sample-unavailable');
+  if(await startGame(board,'free',null,{lastMoveSample:true})&&currentGame?.puzzle===board)
+   message(`Zbývá doplést slovo ${board.answers.at(-1).word}.`);
  }catch{showToast('Ukázku se nepodařilo načíst. Zkus ji otevřít znovu.')}
 }
 
@@ -3334,7 +3328,7 @@ async function boot(){
  if(!dailyTajenkaUI?.isReview()){migrateScopedStorage();migrateTajenkaStorage()}
  globalThis.PropletArchiveExperience?.configure();
  const entryParams=new URLSearchParams(location.search),forcedTutorial=entryParams.get('tutorial')==='1';
- const lastMoveSample=globalThis.PROPLET_LOCAL_BOARD_PREVIEW===true&&entryParams.size===1&&entryParams.get('ukazka')==='posledni-tah'&&!getProfile()?.id;
+ const lastMoveSample=globalThis.PROPLET_LOCAL_BOARD_PREVIEW===true&&entryParams.get('ukazka')==='posledni-tah'&&!getProfile()?.id;
  if(lastMoveSample)globalThis.PROPLET_LAST_MOVE_SAMPLE=true;
  const guideMode=requestedGuideMode(entryParams),tajenkaReview=dailyTajenkaUI?.isReview();
  const stampPreview=previewRuntime()&&['dar','prosba'].includes(entryParams.get('pet_otisku'));

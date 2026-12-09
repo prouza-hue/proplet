@@ -2034,7 +2034,7 @@ def config():
     p = load_puzzles()
     return {
         **monthly_preview_capabilities(),
-        **({"localBoardPreview": True} if local_board_preview() else {}),
+        **({"localBoardPreview": True, "lastMoveSample": p["free"]["easy"][0]} if local_board_preview() else {}),
         "entryExperimentEnabled": entry_experiment.enabled(VERCEL_ENV or "local"),
         "badges": BADGES,
         "points": {**POINTS, "starter": STARTER_XP},
