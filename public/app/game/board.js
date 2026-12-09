@@ -111,7 +111,7 @@ function create(deps={}){
         if(getGame()!==game||game.lastFound!==lastFound)return;
         game.lastFound=[];
         queryAll('.just-found').forEach(cell=>cell.classList.remove('just-found'));
-      },520);
+      },570);
     }
     return true;
   }

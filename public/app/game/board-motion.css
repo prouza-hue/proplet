@@ -29,7 +29,7 @@ html.ribbon-ui #boardWrap:has(.discovery-trace) #pathLayer .path-wrong {
 
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-game-motion="off"]):not(.calm-preference-v334) body:not(.calm-run-v334) #boardWrap:has(> #board.print-opening) {
-    animation: board-print-arrival 320ms ease-out;
+    animation: board-print-arrival 380ms ease-out;
   }
 
   html:not([data-game-motion="off"]) #board.board-with-motion .cell:is(.just-found, .print-finish)::before {
@@ -40,43 +40,41 @@ html.ribbon-ui #boardWrap:has(.discovery-trace) #pathLayer .path-wrong {
     border-radius: inherit;
     border: 2px solid var(--r-board-letter, #fff7e4);
     opacity: 0;
-    animation: board-word-impression 320ms var(--found-delay, 0ms) ease-out;
+    animation: board-word-impression 370ms var(--found-delay, 0ms) ease-out;
   }
 
   html:not([data-game-motion="off"]) #board.board-with-motion .cell.print-finish {
-    animation: board-letterpress-lift 370ms var(--finish-delay) ease-out !important;
+    animation: board-letterpress-lift 420ms var(--finish-delay) ease-out !important;
   }
 
   html:not([data-game-motion="off"]) #board.board-with-motion .cell.print-finish::before {
-    animation: board-final-impression 370ms var(--finish-delay) ease-out;
+    animation: board-final-impression 420ms var(--finish-delay) ease-out;
   }
 
   html:not([data-game-motion="off"]) #gameMessage .discovery-stamp.imprint {
-    animation: discovery-press 270ms cubic-bezier(.16,.76,.32,1);
+    animation: discovery-press 320ms ease-out;
   }
 }
 
 @keyframes board-print-arrival {
-  from { opacity: .86; translate: 0 3px; }
+  from { opacity: .89; translate: 0 2px; }
   to { opacity: 1; translate: 0; }
 }
 @keyframes board-word-impression {
-  0% { opacity: 0; transform: scale(.79); }
-  26% { opacity: .85; }
+  0% { opacity: 0; transform: scale(.83); }
+  32% { opacity: .76; }
   100% { opacity: 0; transform: scale(1); }
 }
 @keyframes board-letterpress-lift {
   0%, 100% { translate: 0; }
-  34% { translate: 0 -3px; }
-  72% { translate: 0 1px; }
+  40% { translate: 0 -2px; }
 }
 @keyframes board-final-impression {
   0% { opacity: 0; transform: scale(.9); }
-  35% { opacity: .95; }
+  40% { opacity: .82; }
   100% { opacity: 0; transform: scale(1); }
 }
 @keyframes discovery-press {
-  from { transform: rotate(-6deg) scale(1.13); }
-  70% { transform: rotate(1deg) scale(.97); }
+  from { transform: rotate(-4deg) scale(1.08); }
   to { transform: none; }
 }

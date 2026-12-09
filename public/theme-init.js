@@ -205,7 +205,7 @@
     ['/tajenka-release-fix.css?v=uipolish1','propletTajenkaReleaseFixCss'],
     ['/tajenka-card-polish.css?v=2','propletTajenkaCardPolishCss'],
     ['/game-release-polish.css?v=game-hints1','propletGameReleasePolishCss'],
-    ['/tajenka-runtime-polish.css?v=game-feel1','propletTajenkaRuntimePolishCss'],
+    ['/tajenka-runtime-polish.css?v=game-feel3','propletTajenkaRuntimePolishCss'],
     ['/training-layout.css?v=2','propletTrainingLayoutCss'],
   ];
 

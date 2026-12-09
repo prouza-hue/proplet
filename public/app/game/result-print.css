@@ -57,21 +57,20 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .print-in-motion .result-print-paper {
-    animation: result-print-press 520ms cubic-bezier(.16,.76,.26,1) both;
+    animation: result-print-press 610ms ease-out both;
   }
   .print-in-motion .result-print-paper polyline {
     stroke-dasharray: 1;
-    animation: result-print-ink 380ms ease-out var(--ink-delay) both;
+    animation: result-print-ink 450ms ease-out var(--ink-delay) both;
   }
   .print-in-motion.has-result-print::before,
   .print-in-motion.has-result-print::after {
-    animation: result-print-rails 450ms ease-out 160ms both;
+    animation: result-print-rails 520ms ease-out 160ms both;
   }
 }
 @keyframes result-print-press {
-  0% { opacity: 0; transform: translateY(-11px) rotate(4deg) scale(1.34); }
-  31% { opacity: 1; transform: translateY(2px) rotate(-6deg) scale(.96); }
-  55% { transform: translateY(-1px) rotate(-4deg) scale(1.02); }
+  0% { opacity: 0; transform: translateY(-7px) rotate(1deg) scale(1.18); }
+  40% { opacity: 1; transform: translateY(1px) rotate(-6deg) scale(.98); }
   100% { transform: rotate(-5deg); }
 }
 @keyframes result-print-ink {
@@ -81,6 +80,44 @@
 @keyframes result-print-rails {
   from { opacity: 0; clip-path: inset(0 42%); }
   to { opacity: 1; clip-path: inset(0); }
+}
+
+@media (max-width: 580px) {
+  #winModal .win-card > #confettiLayer.has-result-print {
+    height: 56px;
+    margin-bottom: 8px;
+    gap: 10px;
+  }
+  .result-print-paper { width: 58px; height: 50px; }
+
+  /* Keep the whole line for Czech praise. A reward can arrive after the card opens. */
+  #winModal.result-compact:has(#confettiLayer.has-result-print) .win-result-heading {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 9px;
+    margin-bottom: 0;
+  }
+  #winModal.result-compact:has(#confettiLayer.has-result-print) #winTitle {
+    width: 100%;
+    text-align: center !important;
+    text-wrap: balance;
+  }
+  #winModal.result-compact:has(#confettiLayer.has-result-print) #winRewardValue {
+    justify-self: center;
+  }
+  #winModal.result-compact:has(#confettiLayer.has-result-print) :is(#winRewardStatus, #winTimingNotice):not([hidden]) {
+    text-align: center !important;
+    text-wrap: balance;
+  }
+  #winModal.result-compact:has(#confettiLayer.has-result-print) .tajenka-result-source {
+    justify-content: center;
+    text-align: center;
+    margin: 8px 0 0;
+  }
+  /* Regular result metrics have moved to Details; their empty chips still have padding. */
+  #winModal.result-compact:has(#confettiLayer.has-result-print) .win-summary-chips:not(:has(#winClean:not(.hidden))) {
+    display: none !important;
+  }
 }
 
 @media (max-height: 480px) {
