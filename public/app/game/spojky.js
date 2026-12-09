@@ -1,5 +1,5 @@
 import { resultAward, transferAwards } from './spojky-award.js';
-import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-sync1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=game-feel1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -213,6 +213,9 @@ function syncScreen(name) {
     screen.scrollTop = 0;
     playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
       resultActions: resultActions(boardEdition), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
+      onFind: complete => {
+        if (!document.documentElement.classList.contains('calm-preference-v334')) window.fx?.(complete ? 'win' : 'correct');
+      },
       onBack: () => history.back(), onProgress: updateCard, onSave: () => scheduleSync(200),
       onMilestone: phase => {
         if (!review) window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });

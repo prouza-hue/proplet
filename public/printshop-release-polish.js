@@ -244,6 +244,7 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
     phrase.replaceChildren();
     const strong=document.createElement('strong');strong.textContent=phraseText;phrase.appendChild(strong);phrase.classList.remove('hidden');
     q('#winText',modal).textContent=playerResultLine(result);
+    if(globalThis.PROPLET_LOCAL_BOARD_PREVIEW){board.classList.add('hidden');return}
     board.classList.remove('hidden','daily-global-board','free-level-board');
     board.innerHTML='<div class="leaderboard-empty"><strong>Načítám pořadí Tajenky…</strong></div>';
     if(puzzleId)loadTajenkaLeaderboard(puzzleId,board);

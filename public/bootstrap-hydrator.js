@@ -100,7 +100,8 @@
         const request=++pendingStart;
         const requestedProfile=typeof getProfile==='function'?getProfile():null;
         const requestedScreen=typeof currentScreen==='undefined'?null:currentScreen;
-        const needsFull=!puzzle?.meta?.archiveExperience&&(mode==='free'||mode==='rescue')&&typeof puzzleDB!=='undefined'&&puzzleDB?.bootstrapSchema===1;
+        const packagedSample=options.lastMoveSample&&window.PROPLET_LAST_MOVE_SAMPLE&&puzzle===window.PROPLET_LAST_MOVE_BOARD&&playablePuzzle(puzzle);
+        const needsFull=!packagedSample&&!puzzle?.meta?.archiveExperience&&(mode==='free'||mode==='rescue')&&typeof puzzleDB!=='undefined'&&puzzleDB?.bootstrapSchema===1;
         if(!needsFull)return canonicalStartGame(puzzle,mode,dailyDate,options);
         return ensureFullDatabase().then(full=>{
           if(request!==pendingStart)return;

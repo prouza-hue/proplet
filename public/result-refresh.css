@@ -92,10 +92,10 @@ html:root.tiskarna-ui body :is(#shareDailyBtn.daily-challenge-cta,#levelDetailSh
 html:root.tiskarna-ui body :is(#referralHome,#referralInviteHome) [data-ref-open]>span[aria-hidden="true"]{display:none!important}
 
 /* Result headers stay stable; personal records remain in the native details disclosure. */
-html.tiskarna-ui body #winModal.result-compact .win-card{display:flex!important;flex-direction:column!important;gap:0!important;width:min(100%,680px)!important;max-height:calc(100dvh - 32px)!important;padding:24px!important;overflow-y:auto!important;scroll-padding-block:16px}
+html.tiskarna-ui body #winModal.result-compact .win-card{--result-award-size:72px;display:flex!important;flex-direction:column!important;gap:0!important;width:min(100%,680px)!important;max-height:calc(100dvh - 32px)!important;padding:24px!important;overflow-y:auto!important;scroll-padding-block:16px}
 html.tiskarna-ui body #winModal.result-compact .win-card>*{order:initial!important;flex-shrink:0}
 html.tiskarna-ui body #winModal.result-compact [hidden]{display:none!important}
-html.tiskarna-ui body #winModal.result-compact .win-result-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:0 0 14px}
+html.tiskarna-ui body #winModal.result-compact .win-result-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;margin:0 0 8px}
 html.tiskarna-ui body #winModal.result-compact #winTitle{min-width:0;text-align:left!important;margin:0!important;font:650 clamp(24px,3.2vw,32px)/1.15 Fraunces,Georgia,serif!important;letter-spacing:-.025em!important;overflow-wrap:anywhere}
 html.tiskarna-ui body #winModal.result-compact #winRewardValue{max-width:150px;justify-self:end}
 html.tiskarna-ui body #winModal.result-compact #winRewardValue strong{font:inherit}
@@ -115,7 +115,7 @@ html.tiskarna-ui body #winModal.result-compact.tajenka-daily-result .tajenka-res
 html.tiskarna-ui body #winModal.result-compact.tajenka-daily-result.result-metrics-in-ranking .win-result-heading{margin-bottom:8px}
 html.tiskarna-ui body #winModal.result-compact :is(#winTimingNotice,#winRewardStatus):not([hidden]){display:block!important;margin:8px 0 0!important;font:400 15px/1.45 Outfit,sans-serif!important;color:var(--muted)!important;overflow-wrap:anywhere;text-align:left!important}
 html.tiskarna-ui body #winModal.result-compact .win-praise:empty{display:none!important}
-html.tiskarna-ui body #winModal.result-compact #winResultActions{display:flex!important;flex-direction:column!important;gap:10px;width:100%!important;max-width:none!important;margin:18px 0 0!important}
+html.tiskarna-ui body #winModal.result-compact #winResultActions{display:flex!important;flex-direction:column!important;gap:8px;width:100%!important;max-width:none!important;margin:16px 0 0!important}
 html.tiskarna-ui body #winModal.result-compact #winResultActions>:is(#winExtraBtn,#winPrimaryBtn){display:flex;align-items:center;justify-content:center;width:100%!important;min-height:50px!important;margin:0!important;padding:12px 16px!important;border-radius:12px!important;font:650 16px/1.3 Outfit,sans-serif!important}
 #winModal #winReferralBonusBtn[hidden]{display:none!important}
 #winModal.result-compact #winReferralBonusBtn:not([hidden]){
@@ -143,7 +143,7 @@ html.tiskarna-ui body #winModal.result-compact #winResultActions>:is(#winExtraBt
 html[data-theme=dark] #winModal.result-compact #winReferralBonusBtn:not([hidden]){
  --invite-paper:#382a30;--invite-line:#805768;--invite-title:#f8e6e9;--invite-text:#e1b5c3;
 }
-html:root.tiskarna-ui body #winModal.result-compact .win-secondary-actions{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;align-items:stretch;gap:8px;margin:8px 0 0!important;width:100%}
+html:root.tiskarna-ui body #winModal.result-compact .win-secondary-actions{display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;align-items:stretch;gap:8px;margin:4px 0 0!important;width:100%}
 html:root.tiskarna-ui body #winModal.result-compact .win-secondary-actions>:is(#winPrimaryBtn,#winShareBtn,#winReplayBtn,#winMenuBtn){width:100%!important;min-width:0!important;max-width:none!important;min-height:44px!important;grid-column:auto!important;grid-row:auto!important;margin:0!important;padding:8px 3px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--blue,var(--ink))!important;font:550 15px/1.4 Outfit,sans-serif!important;text-align:center!important;justify-content:center;align-items:center;white-space:normal;overflow-wrap:anywhere}
 html:root.tiskarna-ui body #winModal.result-compact .win-secondary-actions>#winPrimaryBtn.result-secondary-action::after{content:none!important;display:none!important}
 html:root.tiskarna-ui body #winModal.result-compact .win-secondary-actions>#winShareBtn.challenge-share-cta{color:#9b365e!important}
@@ -156,36 +156,51 @@ html.tiskarna-ui body #winModal.result-compact .free-board-tabs{display:none!imp
 html.tiskarna-ui body #winModal.result-compact .level-board-head{margin-bottom:8px!important}
 html.tiskarna-ui body #winModal.result-compact .daily-world-neighbours{gap:5px!important}
 html.tiskarna-ui body #winModal.result-compact .mini-leader-row{min-height:44px!important;padding:7px 9px!important}
-html.tiskarna-ui body #winModal.result-compact .win-details{margin-top:12px!important}
-html.tiskarna-ui body #winModal.result-compact .win-details>summary{min-height:44px;padding:10px 0;font-size:15px}
+html.tiskarna-ui body #winModal.result-compact .win-details{margin:12px 0 0!important;padding:0!important}
+html.tiskarna-ui body #winModal.result-compact .win-details>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:8px 12px;list-style:none;text-align:start;font:600 15px/1.4 Outfit,sans-serif;color:var(--td-muted)}
+html.tiskarna-ui body #winModal.result-compact #winAccountBtn{min-height:44px;margin:4px 0 0}
+#winModal.result-compact:has(:is(#newBadgeBox,#levelLeaderboardBox):not(.hidden)) #winAccountBtn{margin-top:12px}
+#winModal.result-compact #winDifficultyFeedback{
+ margin:4px auto 0;padding:0;border:0;background:transparent;
+}
+#winModal.result-compact #winDifficultyFeedback>small{
+ margin:0 0 8px;font:550 13px/1.35 Outfit,sans-serif;color:var(--td-muted);
+}
+#winModal.result-compact #winDifficultyFeedback .feedback-chips{gap:4px}
+#winModal.result-compact #winDifficultyFeedback [data-difficulty-rating]{
+ min-height:44px;padding:4px;border:1px solid var(--td-line);border-radius:10px;
+ background:var(--td-paper);color:var(--td-ink);font:500 13px/1.3 Outfit,sans-serif;
+}
+#winModal.result-compact #winDifficultyFeedback [data-difficulty-rating].selected{
+ border-color:var(--td-blue);background:var(--td-tint);color:var(--td-blue);box-shadow:inset 0 0 0 1px var(--td-blue);
+}
 /* Simultaneous earned rewards: one native artifact, the rest in a disclosure.
    Detail targets and printshop decoration stay on the original unlock rows. */
-html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped{display:block;margin:18px 0 0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
-html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured{grid-template-columns:84px minmax(0,1fr)!important;gap:14px!important;padding:14px!important;border:1px solid var(--td-line)!important;border-radius:14px!important;background:var(--td-paper)!important;min-height:112px;cursor:pointer}
+html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped{display:block;margin:4px 0 0!important;padding:0!important;border:1px solid var(--td-line)!important;border-radius:14px!important;background:var(--td-paper)!important;box-shadow:none!important}
+html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured{grid-template-columns:var(--result-award-size) minmax(0,1fr)!important;gap:12px!important;padding:12px!important;border:0!important;border-radius:inherit!important;background:transparent!important;cursor:pointer}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured>.emoji,
-html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured>.emoji :is(.ribbon-art,img){display:grid!important;place-items:center;width:84px!important;height:84px!important;margin:0!important;object-fit:contain}
+html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured>.emoji :is(.ribbon-art,img){display:grid!important;place-items:center;width:var(--result-award-size)!important;height:var(--result-award-size)!important;margin:0!important;object-fit:contain}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured strong{font:700 20px/1.2 Outfit,sans-serif!important;color:var(--td-ink);overflow-wrap:anywhere}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured small{font:400 14px/1.4 Outfit,sans-serif!important;color:var(--td-muted);margin-top:5px!important}
-#winModal #newBadgeBox .win-awards-more{margin-top:8px}
-#winModal #newBadgeBox .win-awards-more>summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 2px;list-style:none;cursor:pointer;font:600 15px/1.4 Outfit,sans-serif;color:var(--td-blue)}
+#winModal #newBadgeBox .win-awards-more{margin:0;border-top:1px solid var(--td-line)}
+#winModal #newBadgeBox .win-awards-more>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 12px;list-style:none;cursor:pointer;font:600 15px/1.4 Outfit,sans-serif;color:var(--td-blue)}
 #winModal #newBadgeBox .win-awards-more>summary::-webkit-details-marker{display:none}
-#winModal #newBadgeBox .win-awards-more>summary::after{content:'⌄';margin-left:auto}
-#winModal #newBadgeBox .win-awards-more[open]>summary::after{content:'⌃'}
-#winModal #newBadgeBox .win-awards-list{display:grid;gap:0;border-top:1px solid var(--td-line)}
+#winModal.result-compact :is(.win-details,.win-awards-more)>summary::after{
+ content:'';width:8px;height:8px;flex-shrink:0;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+ transform:translateY(-2px) rotate(45deg);color:inherit;
+}
+#winModal.result-compact :is(.win-details,.win-awards-more)[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+#winModal #newBadgeBox .win-awards-list{display:grid;gap:0;margin-inline:12px;border-top:1px solid var(--td-line)}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact{grid-template-columns:42px minmax(0,1fr)!important;gap:12px!important;min-height:64px;padding:10px 2px!important;border:0!important;border-bottom:1px solid var(--td-line)!important;border-radius:0!important;background:none!important;cursor:pointer}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact>.emoji,
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact>.emoji :is(.ribbon-art,img){display:grid!important;place-items:center;width:42px!important;height:42px!important;margin:0!important;object-fit:contain}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact strong{font:650 15px/1.3 Outfit,sans-serif!important;color:var(--td-ink)}
 html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact small{font:400 13px/1.4 Outfit,sans-serif!important;color:var(--td-muted);margin-top:3px!important}
+html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-compact:last-child{border-bottom:0!important}
 #winModal #newBadgeBox :is([data-achievement-detail],[data-streak-detail],summary):focus-visible{outline:3px solid var(--td-blue);outline-offset:3px}
-@media(max-width:359px){
- html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured{grid-template-columns:64px minmax(0,1fr)!important;padding:12px!important;gap:10px!important}
- html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured>.emoji,
- html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured>.emoji :is(.ribbon-art,img){width:64px!important;height:64px!important}
- html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured strong{font-size:18px!important}
-}
 @media(max-width:580px){
- html.tiskarna-ui body #winModal.result-compact .win-card{padding:20px 16px!important}
+ html.tiskarna-ui body #winModal.result-compact .win-card{--result-award-size:52px;padding:16px!important}
+ html.tiskarna-ui body #winModal.result-compact #newBadgeBox.win-awards-grouped .win-award-featured strong{font-size:18px!important}
  html.tiskarna-ui body #winModal.result-compact .win-result-heading{gap:12px}
  html.tiskarna-ui body #winModal.result-compact #winRewardValue{font-size:16px!important;padding:8px 10px!important}
 }

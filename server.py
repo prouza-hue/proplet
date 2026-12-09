@@ -176,6 +176,11 @@ def isolated_fair_play_preview():
             and SUPABASE_URL.rstrip("/") == "https://eanzztstmwlamwfdskbf.supabase.co")
 
 
+def local_board_preview() -> bool:
+    return (VERCEL_ENV == "preview" and VERCEL_GIT_COMMIT_REF == backend_config.LOCAL_BOARD_PREVIEW_BRANCH
+            and not SUPABASE_URL and not SUPABASE_SECRET_KEY)
+
+
 @app.middleware("http")
 async def launch_safety_middleware(request: Request, call_next):
     # Use the ASGI routing path, independent of the untrusted Host header.
@@ -2029,6 +2034,7 @@ def config():
     p = load_puzzles()
     return {
         **monthly_preview_capabilities(),
+        **({"localBoardPreview": True, "lastMoveSample": p["free"]["easy"][0]} if local_board_preview() else {}),
         "entryExperimentEnabled": entry_experiment.enabled(VERCEL_ENV or "local"),
         "badges": BADGES,
         "points": {**POINTS, "starter": STARTER_XP},

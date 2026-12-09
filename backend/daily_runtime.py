@@ -97,7 +97,8 @@ def install(namespace: dict) -> None:
         # No list, preview-as-of or client clock switches on this endpoint.
         if set(request.query_params) - {"daily_date", "puzzle_id"}:
             raise HTTPException(404, "Tato Denní výzva není dostupná")
-        namespace["enforce_rate_limit"](request, "dated_daily_read", limit=300, window_seconds=3600)
+        if not namespace.get("local_board_preview", lambda: False)():
+            namespace["enforce_rate_limit"](request, "dated_daily_read", limit=300, window_seconds=3600)
         selected = daily_date or today().isoformat()
         try:
             if iso_date(selected) > today():

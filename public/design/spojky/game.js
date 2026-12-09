@@ -241,8 +241,12 @@ export function mountGameTutorial(root, options) {
   return { destroy() { tutorial.destroy(); frame.remove(); } };
 }
 
+// The same standalone board also runs in the editorial playtest.
+const spojkyMotionAllowed = () => window.gameMotionAllowed?.(null) ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 function showResult(frame, { board, week, onBack, nextLabel, backLabel, resultActions }, found, review, firstFinish = false) {
   const sheet = el('section', 'sj-sheet sj-result');
+  if (firstFinish && spojkyMotionAllowed()) sheet.classList.add('sj-new-finish');
   const actionsConfig = review ? null : resultActions;
   const header = heading(review ? 'Řešení Spojek' : 'Řetěz je celý!', actionsConfig ? null : week);
   const { tray, cells, inks } = gridFor(board, false);
@@ -411,11 +415,25 @@ export function mountGame(root, options) {
     if (pointerId != null && grid?.hasPointerCapture(pointerId)) grid.releasePointerCapture(pointerId);
   }
 
+  function printNewLink(link) {
+    const ink = String(chainProgress.inks[link]);
+    state.found[link].forEach((index, step) => {
+      const layer = cells[index].querySelector('.sj-impressions');
+      layer.classList.add('sj-print-path');
+      layer.dataset.ink = ink;
+      layer.style.setProperty('--sj-print-delay', Math.min(7, step) * 32 + 'ms');
+    });
+    frame.querySelectorAll(`.sj-noun-marks [data-ink="${ink}"], .sj-fragment-link[data-ink="${ink}"]`)
+      .forEach(mark => mark.classList.add('sj-print-link'));
+  }
+
   function update() {
     const target = targetWord();
+    let newLink = -1;
     // Keep the touched grid mounted until release, even when this stroke completes the board.
     if (target >= 0 && state.pair.length === 2 && !activePointer?.moved) {
       if (target === targetPair()) {
+        newLink = target;
         state.found[target] = [...state.path];
         write(answerKeys[target], JSON.stringify({ signature: state.signature, path: state.found[target] }));
         state.path = [];
@@ -427,6 +445,7 @@ export function mountGame(root, options) {
           finishing = true;
           save();
           onMilestone?.('completed');
+          options.onFind?.(true);
           // Chrome dispatches touchend after pointerup. Keep their original target for both.
           requestAnimationFrame(() => {
             if (finishing && frame.isConnected) showResult(frame, options, state.found, false, true);
@@ -441,6 +460,10 @@ export function mountGame(root, options) {
     }
     save();
     paint();
+    if (newLink >= 0) {
+      if (spojkyMotionAllowed()) printNewLink(newLink);
+      options.onFind?.(false);
+    }
   }
 
   function chooseCard(n) {
