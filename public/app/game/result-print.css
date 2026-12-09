@@ -94,7 +94,7 @@
   #winModal.result-compact:has(#confettiLayer.has-result-print) .win-result-heading {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    gap: 9px;
+    gap: 8px;
     margin-bottom: 0;
   }
   #winModal.result-compact:has(#confettiLayer.has-result-print) #winTitle {
