@@ -53,6 +53,7 @@ async function until(read, expected) {
       await until(() => seen, 1);
       await open();
       await page.locator('.sj-playing').waitFor();
+      await page.locator('#spojkyWeeklyBtn + .os-grid').waitFor({state:'attached'});
       for (const [index, answer] of board.answers.entries()) {
         await page.locator(`.sj-playing [data-card="${index}"]`).press('Enter');
         await page.locator(`.sj-playing [data-card="${index + 1}"]`).press('Enter');
@@ -60,7 +61,14 @@ async function until(read, expected) {
       }
       await page.locator('.sj-result').waitFor();
       await until(() => seen, 2);
-      await open();
+      await page.locator('#screen-spojky .sj-back').click();
+      const completedEntry = page.locator('.os-grid + #spojkyWeeklyBtn[data-state=complete]');
+      await completedEntry.waitFor();
+      const lastTile = page.locator('.os-grid button:enabled:visible').last();
+      await lastTile.focus();
+      await page.keyboard.press('Tab');
+      assert(await completedEntry.evaluate(button => button === document.activeElement));
+      await page.keyboard.press('Enter');
       await page.locator('.sj-result').waitFor();
       await page.evaluate(() => productAnalytics().flush());
       assert.deepEqual(seen.map(([event]) => event), ['spojky_started', 'spojky_completed']);

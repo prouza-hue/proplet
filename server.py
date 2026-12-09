@@ -1600,7 +1600,7 @@ def complete_spojky(payload: SpojkyResult, request: Request, authorization: Opti
 
 @app.get("/api/spojky")
 def current_spojky(review: Optional[str] = None):
-    """Serve the current weekly board; only editorial preview can change its date."""
+    """Serve the current Spojky edition; only editorial preview can change its date."""
     headers = {"Cache-Control": "private, no-store"}
     if review is not None:
         isolated = (VERCEL_ENV == "preview" and backend_config.spojky_review_branch(VERCEL_GIT_COMMIT_REF)

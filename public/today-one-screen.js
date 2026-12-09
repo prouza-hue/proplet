@@ -19,9 +19,16 @@
   const main=make('div','os-main');featureSlot=make('div','os-feature-slot');weekSlot=make('div','os-week-slot');
   main.append(featureSlot,weekSlot);grid=make('div','os-grid');grid.setAttribute('aria-label','Další hry');notices=make('div','os-notices');
   const recovery=q('#tajenkaRecoveryNotice');if(recovery)root.append(recovery);
-  root.append(main);
-  const spojky=q('#spojkyWeeklyBtn');if(spojky)root.append(spojky);
-  root.append(grid,notices);screen.append(root);return true;
+  root.append(main,grid,notices);screen.append(root);return true;
+ }
+ // Move the existing button so visual, keyboard and screen-reader order agree.
+ function placeSpojky(){
+  const entry=q('#spojkyWeeklyBtn');if(!entry)return;
+  const anchor=entry.dataset.state==='complete'?notices:grid;
+  if(entry.nextElementSibling===anchor)return;
+  const focused=document.activeElement===entry;
+  root.insertBefore(entry,anchor);
+  if(focused)entry.focus({preventScroll:true});
  }
  function reward(e){return text(e?.querySelector('.studio-xp,.tajenka-entry-reward'));}
  function read(){
@@ -129,6 +136,7 @@
  function update(){
   raf=0;if(!ready)return;
   const model=read();if(!model||!mount())return;
+  placeSpojky();
   reconcile(featureSlot,[button(model.feature,'os-feature')]);
   reconcile(grid,model.tiles.map(tile));
   const ws=JSON.stringify(model.week);
@@ -149,7 +157,7 @@
  }
  function schedule(){if(!raf)raf=requestAnimationFrame(update);}
  function start(){ready=true;schedule();}
- const observed=new MutationObserver(records=>{if(records.some(r=>{const e=r.target.nodeType===3?r.target.parentElement:r.target;return !e.closest?.('#oneScreenToday')||!!e.closest?.('.account-progress-status');}))schedule();});
+ const observed=new MutationObserver(records=>{if(records.some(r=>{const e=r.target.nodeType===3?r.target.parentElement:r.target;return (e.id==='spojkyWeeklyBtn'&&r.attributeName==='data-state')||!e.closest?.('#oneScreenToday')||!!e.closest?.('.account-progress-status');}))schedule();});
  const screen=q('#screen-daily');if(screen)observed.observe(screen,{subtree:true,childList:true,attributes:true,characterData:true});
  new MutationObserver(()=>{if(document.documentElement.dataset.archiveReady==='1')ready=true;schedule();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','data-archive-ready']});
  const stateObserver=new MutationObserver(schedule);

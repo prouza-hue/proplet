@@ -1,4 +1,4 @@
-"""Exercise the real weekly route, Prague midnight, launch weekend and finite content bank."""
+"""Exercise the dated edition route, Prague midnight, launch weekend and finite content bank."""
 
 import json
 import os
@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 
 import server
 from backend import spojky
+from backend.daily_specials import DailySpecials
 from tools.build_vercel import SPOJKY_REVIEW_FILES, prepare_spojky_output
 
 
@@ -20,8 +21,15 @@ boards = bank["boards"]
 launch = date(2026, 11, 27)
 first_monday = date(2026, 11, 30)
 assert bank["launchDate"] == launch.isoformat()
-assert [b["start"] for b in boards[:8]] == [(first_monday + timedelta(weeks=i)).isoformat() for i in range(8)]
-assert [b["id"] for b in boards[:4]] == [f"spojky-cross-{i:02d}-v1" for i in range(1, 5)]
+by_date = {date.fromisoformat(board["start"]): board for board in boards}
+assert list(by_date) == sorted(by_date) and len(by_date) == len(boards)
+# Preserve all originally announced Mondays, including published IDs used for saved progress and XP.
+for i in range(8):
+    assert by_date[first_monday + timedelta(weeks=i)]["id"] == f"spojky-cross-{i + 1:02d}-v1"
+
+cutover = date(2026, 12, 14)
+extra = DailySpecials.load(spojky.BANK.with_name("daily_specials_private.json"))
+
 client = TestClient(server.app)
 
 
@@ -41,21 +49,39 @@ with patch.object(server, "VERCEL_ENV", "production"):
     # Real UTC instants on each side of Prague midnight. Monday inside the launch window keeps the same ID.
     for instant, week in (("2026-11-26T22:59:59+00:00", None), ("2026-11-26T23:00:00+00:00", 1),
                           ("2026-11-29T23:00:00+00:00", 1), ("2026-12-06T22:59:59+00:00", 1),
-                          ("2026-12-06T23:00:00+00:00", 2)):
+                          ("2026-12-06T23:00:00+00:00", 2), ("2026-12-14T22:59:59+00:00", 3),
+                          ("2026-12-14T23:00:00+00:00", 4)):
         with patch.object(server, "datetime", wraps=datetime) as clock:
             clock.now.side_effect = lambda tz: datetime.fromisoformat(instant).astimezone(tz)
             assert client.get("/api/spojky").json()["week"] == week
 
+    # Released windows stay continuous in Prague, independent of DST or successive non-Extra days.
+    # Weekday assertions are independent of the production calendar helper.
+    starts = list(by_date)
+    last = starts[-1]
+    after_bank = last + timedelta(days=1)
+    while after_bank.isoweekday() in (3, 5, 7):
+        after_bank += timedelta(days=1)
+    expected = [first_monday, first_monday + timedelta(weeks=1)] + [
+        day for offset in range((last - cutover).days + 1)
+        if (day := cutover + timedelta(days=offset)).isoweekday() in (1, 2, 4, 6)
+    ]
+    assert starts == expected
+    assert all(extra.binding(start.isoformat(), today=start) is None for start in starts if cutover <= start <= extra.active_until)
     for i, board in enumerate(boards):
-        monday = date.fromisoformat(board["start"])
-        start = monday if i else launch
-        end = monday + timedelta(days=6)
-        following = boards[i + 1]["start"] if i + 1 < len(boards) else None
-        for day in (start, end):
-            assert get(day.isoformat()) == {"available": True, "date": day.isoformat(), "week": i + 1,
-                                           "start": start.isoformat(), "end": end.isoformat(),
-                                           "nextStart": following, "board": board}
-    exhausted = get((date.fromisoformat(boards[-1]["start"]) + timedelta(days=7)).isoformat())
+        start = starts[i] if i else launch
+        next_slot = starts[i + 1] if i + 1 < len(boards) else after_bank
+        end = next_slot - timedelta(days=1)
+        following = next_slot.isoformat() if i + 1 < len(boards) else None
+        for day in {start, end}:
+            assert spojky.edition_for(day) == {"available": True, "date": day.isoformat(), "week": i + 1,
+                                               "start": start.isoformat(), "end": end.isoformat(),
+                                               "nextStart": following, "board": board}
+    for iso, expected_start in (("2026-12-13", "2026-12-07"), ("2026-12-14", "2026-12-14"),
+                                ("2026-12-16", "2026-12-15"), ("2026-12-18", "2026-12-17"),
+                                ("2026-12-20", "2026-12-19")):
+        assert get(iso)["start"] == expected_start
+    exhausted = get(after_bank.isoformat())
     assert not exhausted["available"] and exhausted["board"] is None and exhausted["nextStart"] is None
 
     for selector in ("2027-01-18", "editions", ""):
@@ -68,7 +94,7 @@ with patch.object(server, "VERCEL_ENV", "production"):
 
 with (patch.object(server, "VERCEL_ENV", "preview"), patch.object(server, "LIVE_PLAYER_PREVIEW", False),
       patch.object(server, "VERCEL_GIT_COMMIT_REF", server.backend_config.SPOJKY_REVIEW_BRANCH)):
-    assert get("2026-11-26", "?review=2027-01-18")["board"] == boards[7]
+    assert get("2026-11-26", "?review=2027-01-18")["board"]["id"] == "spojky-cross-08-v1"
     dates = get("2026-11-26", "?review=editions")["editions"]
     assert dates[0] == {"week": 1, "start": "2026-11-27", "end": "2026-12-06"}
     assert len(dates) == len(boards) and all(set(entry) == {"week", "start", "end"} for entry in dates)
@@ -146,4 +172,4 @@ with TemporaryDirectory() as tmp:
         else:
             assert packaged == b"", name
 
-print("PASS: Spojky Prague launch, weekly boundaries, finite bank, isolated editorial review and production privacy")
+print("PASS: Spojky Prague launch, four weekly release days, finite bank, isolated editorial review and production privacy")

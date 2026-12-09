@@ -2,6 +2,8 @@ import { reviewSolution } from './game.js';
 
 const list = document.getElementById('ed-list');
 const weeks = document.getElementById('ed-weeks');
+const month = document.getElementById('ed-month');
+const period = document.getElementById('ed-period');
 const status = document.getElementById('ed-status');
 const retry = document.getElementById('ed-retry');
 const solution = document.getElementById('ed-solution');
@@ -22,14 +24,26 @@ async function request(review, signal) {
   return response.json();
 }
 
+function populateMonths(referenceDate) {
+  const months = [...new Set(editions.map(item => item.start.slice(0, 7)))];
+  const format = new Intl.DateTimeFormat('cs-CZ', { month: 'long', year: 'numeric', timeZone: 'Europe/Prague' });
+  for (const date of months) {
+    month.add(new Option(format.format(new Date(date + '-01T12:00:00Z')), date));
+  }
+  const reference = referenceDate.slice(0, 7);
+  month.value = months.find(date => date >= reference) ?? months.at(-1) ?? '';
+  period.hidden = months.length <= 1;
+}
+
 function drawList() {
   const fragment = document.createDocumentFragment();
   for (const { week, start, end } of editions) {
+    if (!start.startsWith(month.value)) continue;
     const row = document.createElement('li');
     row.className = 'ed-week';
     const copy = document.createElement('div');
     const title = document.createElement('h2');
-    title.textContent = week + '. týden';
+    title.textContent = week + '. vydání';
     const dates = document.createElement('p');
     dates.className = 'ed-dates';
     dates.textContent = dateFormat.formatRange(new Date(start + 'T12:00:00Z'), new Date(end + 'T12:00:00Z'));
@@ -40,12 +54,12 @@ function drawList() {
     play.className = 'ed-play';
     play.textContent = 'Hrát';
     play.href = '/?' + new URLSearchParams({ open: 'spojky', spojkyReview: start });
-    play.setAttribute('aria-label', 'Hrát Spojky pro ' + week + '. týden');
+    play.setAttribute('aria-label', 'Hrát Spojky, ' + week + '. vydání');
     const answer = document.createElement('a');
     answer.className = 'ed-solution-link';
     answer.textContent = 'Řešení';
     answer.href = '#reseni=' + start;
-    answer.setAttribute('aria-label', 'Ukázat řešení pro ' + week + '. týden');
+    answer.setAttribute('aria-label', 'Ukázat řešení pro ' + week + '. vydání');
     answer.addEventListener('click', event => {
       if (event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
       event.preventDefault();
@@ -85,6 +99,8 @@ async function render() {
       const data = await request('editions', controller.signal);
       if (controller.signal.aborted) return;
       editions = data.editions;
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(new Date());
+      populateMonths(requested || today);
       drawList();
     }
     const selected = editions.find(item => item.start === requested);
@@ -95,7 +111,7 @@ async function render() {
       return;
     }
     status.hidden = false;
-    status.textContent = 'Načítám řešení pro ' + selected.week + '. týden…';
+    status.textContent = 'Načítám řešení pro ' + selected.week + '. vydání…';
     const data = await request(selected.start, controller.signal);
     if (controller.signal.aborted) return;
     if (!data.available || data.week !== selected.week || !data.board) throw new Error('Chybí vydání.');
@@ -111,6 +127,7 @@ async function render() {
   }
 }
 
+month.addEventListener('change', drawList);
 retry.addEventListener('click', render);
 window.addEventListener('popstate', render);
 render();

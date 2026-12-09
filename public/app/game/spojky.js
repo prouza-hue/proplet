@@ -1,5 +1,5 @@
 import { resultAward, transferAwards } from './spojky-award.js';
-import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=game-feel1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-cadence1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -34,7 +34,7 @@ function validEdition(data, day) {
 }
 function available() { return validEdition(edition, today()); }
 function nextLabel() {
-  return isoDate(edition?.nextStart) ? 'Další deska v pondělí ' + prettyDate.format(new Date(edition.nextStart + 'T12:00:00Z')) : '';
+  return isoDate(edition?.nextStart) ? 'Další deska vyjde ' + prettyDate.format(new Date(edition.nextStart + 'T12:00:00Z')) : '';
 }
 function nextCardLabel(nextStart, day) {
   if (!isoDate(nextStart)) return '';
@@ -55,7 +55,7 @@ function updateCard() {
   detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno: ${found} ze 3` : newBoardDetail;
   entry.querySelector('.os-spojky-done').hidden = status !== 'complete';
   action.textContent = status === 'complete' ? 'Řetěz' : status === 'started' ? 'Pokračovat' : 'Hrát';
-  entry.setAttribute('aria-label', status === 'complete' ? 'Prohlédnout dokončený řetěz Spojek' : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');
+  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout řetěz.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');
 }
 
 function readSaved(day) {
@@ -201,7 +201,7 @@ function resultActions(boardEdition) {
       window.nav('daily', { replace: true });
       if (!done) window.startDaily();
     },
-    onShare: () => window.shareProplet('Týdenní Spojky mám! Podaří se Ti propojit všechny čtyři kartičky?\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky'),
+    onShare: () => window.shareProplet('Spojky mám! Podaří se Ti propojit všechny čtyři kartičky?\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky'),
   };
 }
 function syncScreen(name) {

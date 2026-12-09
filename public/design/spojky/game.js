@@ -150,7 +150,7 @@ function heading(text, week) {
   const title = el('h1', 'sj-title', text);
   title.tabIndex = -1;
   header.append(title);
-  if (week) header.append(el('span', 'sj-week', `${week}. týden`));
+  if (week) header.append(el('span', 'sj-week', `${week}. vydání`));
   return header;
 }
 
