@@ -863,14 +863,14 @@
     "seed": 53040,
     "minShared": 2,
     "falseStartLength": 4,
-    "chain": ["Vláda", "Šachy", "Lukostřelba", "Mechanické hodinky"],
+    "chain": ["Vláda", "Šachy", "Lukostřelba", "Kružnice"],
     "shuffle": [0, 2, 3, 1],
     "answers": [
       {"word": "ROŠÁDA", "clue": "Ve zprávách při ní ministři vystřídají křesla. U šachovnice je pohyb přesně předepsaný.", "explanation": "Personální rošáda je výměna lidí ve funkcích. Šachová rošáda přemístí v jediném tahu krále a věž."},
       {"word": "STŘELEC", "clue": "Na šachovnici se pohybuje jen po jedné barvě. Na závodech má před sebou terč.", "explanation": "Šachový střelec táhne po diagonálách. Střelec s lukem se snaží trefit střed terče."},
-      {"word": "NÁTAH", "clue": "Na střelnici se změří od rukojeti luku až k napnuté tětivě. U hodinek může být ruční nebo automatický.", "explanation": "Nátah luku je vzdálenost, o kterou střelec natáhne tětivu. Nátah mechanických hodinek dodá energii peru."}
+      {"word": "TĚTIVA", "clue": "Na luku ji pustíš při výstřelu. V geometrii tak pojmenuješ úsečku mezi dvěma body na obvodu.", "explanation": "Tětiva napíná ramena luku. Tětiva kružnice spojuje dva její body."}
     ],
-    "avoid": ["VÝMĚNA", "PŘESUN", "KRÁL", "DÁMA", "MOC", "ŠÍP", "ŠÍPY", "TERČ", "ČAS", "HRA", "POHYB", "PŘEVOD", "ŘÁD", "ROŠÁDY", "STŘELCI", "NÁTAHY"]
+    "avoid": ["VÝMĚNA", "PŘESUN", "KRÁL", "DÁMA", "MOC", "ŠÍP", "ŠÍPY", "TERČ", "ČAS", "HRA", "POHYB", "ŘÁD", "ROŠÁDY", "STŘELCI", "TAH", "TĚTIVY", "KRUH", "PRŮMĚR", "STŘED", "OBLOUK"]
   },
   {
     "id": "spojky-cross-38-v1",

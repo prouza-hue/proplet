@@ -2692,7 +2692,7 @@
         "Vláda",
         "Šachy",
         "Lukostřelba",
-        "Mechanické hodinky"
+        "Kružnice"
       ],
       "shuffle": [
         0,
@@ -2701,12 +2701,12 @@
         1
       ],
       "rows": [
-        "HŘELE",
-        "ATÁNC",
-        "DSÁTA",
-        "ÁIŠÁN",
-        "ŠRORE",
-        "ORSTŘ"
+        "ĚÁŠTĚ",
+        "CDORT",
+        "EAVII",
+        "LEŘTĚ",
+        "ORSST",
+        "ŠÁTŘE"
       ],
       "answers": [
         {
@@ -2714,12 +2714,12 @@
           "clue": "Ve zprávách při ní ministři vystřídají křesla. U šachovnice je pohyb přesně předepsaný.",
           "explanation": "Personální rošáda je výměna lidí ve funkcích. Šachová rošáda přemístí v jediném tahu krále a věž.",
           "path": [
-            26,
-            25,
-            20,
-            15,
-            10,
-            5
+            8,
+            7,
+            2,
+            1,
+            6,
+            11
           ]
         },
         {
@@ -2727,25 +2727,26 @@
           "clue": "Na šachovnici se pohybuje jen po jedné barvě. Na závodech má před sebou terč.",
           "explanation": "Šachový střelec táhne po diagonálách. Střelec s lukem se snaží trefit střed terče.",
           "path": [
-            11,
-            6,
-            1,
-            2,
-            3,
-            4,
-            9
+            23,
+            18,
+            17,
+            16,
+            15,
+            10,
+            5
           ]
         },
         {
-          "word": "NÁTAH",
-          "clue": "Na střelnici se změří od rukojeti luku až k napnuté tětivě. U hodinek může být ruční nebo automatický.",
-          "explanation": "Nátah luku je vzdálenost, o kterou střelec natáhne tětivu. Nátah mechanických hodinek dodá energii peru.",
+          "word": "TĚTIVA",
+          "clue": "Na luku ji pustíš při výstřelu. V geometrii tak pojmenuješ úsečku mezi dvěma body na obvodu.",
+          "explanation": "Tětiva napíná ramena luku. Tětiva kružnice spojuje dva její body.",
           "path": [
-            8,
-            7,
-            6,
-            5,
-            0
+            24,
+            19,
+            18,
+            13,
+            12,
+            11
           ]
         }
       ]
