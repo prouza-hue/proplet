@@ -63,7 +63,8 @@ def state(
         if pid not in display_cache:
             display_cache[pid] = identity(profile, player_id, "monthly:" + value["month"], used_names)
         display = display_cache[pid]
-        public = {key:val for key,val in row.items() if key!='playerId'}
+        # Official snapshots retain personal round history for the owner's archive.
+        public = {key: val for key, val in row.items() if key not in {'playerId', 'decemberRounds'}}
         return {**public, **display, "isMine": pid == player_id,
                 "sharedRank": counts[row.get("rank")] > 1}
 

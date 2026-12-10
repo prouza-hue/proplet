@@ -421,6 +421,9 @@ def main():
     with connect() as c:
         c.execute((ROOT / 'supabase/tests/spojky_score.sql').read_text())
     report['checks'].append('Spojky: server clock, ownership, pause, final result and board ranks')
+    with connect() as c:
+        c.execute((ROOT / 'supabase/tests/monthly_december_editions.sql').read_text())
+    report['checks'].append('December competition: additive editions, stamps, verified podiums, Prague cutoffs and frozen rewards')
     report['limitations'] = ['Local schema reconstructed from repository, not a production dump.',
         'Exercises real PostgreSQL/RPC and Python command adapter; does not emulate GoTrue or PostgREST.',
         'Player isolation tested through HTTP/custom token auth with a local SQL transport adapter.',

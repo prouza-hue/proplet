@@ -44,6 +44,26 @@ class MonthlyAdapterTests(unittest.TestCase):
         self.assertEqual(result['me']['days'],mine['days'])
         self.assertEqual(calls[0],('0','101','monthly:2026-11-01'))
 
+    def test_december_round_history_is_private_across_pagination_and_archive(self):
+        rows = [dict(playerId=str(n), rank=n, points=200-n, editionPoints=20,
+                     decemberRounds=[{'round': 1, 'featurePuzzleId': f'board-{n}'}])
+                for n in range(1, 102)]
+        def read(month, viewer, standings, previous):
+            value = {'enabled': True, 'month': month, 'standings': standings,
+                     'previousPodium': previous, 'me': rows[-1] if viewer else None}
+            return monthly.state(rpc=lambda *args: value, player_id=viewer, month=month,
+                                 players=lambda ids: [], identity=lambda *args: {})
+
+        december = read('2026-12-01', '101', rows, [])
+        self.assertEqual(december['me']['decemberRounds'], rows[-1]['decemberRounds'])
+        self.assertEqual(december['standings'][-1]['rank'], 101)
+        self.assertTrue(all('decemberRounds' not in row for row in december['standings']))
+        self.assertEqual(december['standings'][0]['editionPoints'], 20)
+
+        january = read('2027-01-01', None, [], rows[:3])
+        self.assertTrue(all('decemberRounds' not in row for row in january['previousPodium']))
+        self.assertEqual(len(january['previousPodium']), 3)
+
     def test_missing_receipt_shape_is_unavailable(self):
         for value in (None, [], {}, {'enabled':True,'standings':None,'previousPodium':[]}):
             with self.assertRaises(HTTPException) as caught:

@@ -12,6 +12,9 @@ Before changing shared code or merging, check the current main/head and preserve
 concurrent work. Keep PWA asset revisions and release markers consistent. Validate
 UI on mobile and Fold-sized viewports, and distinguish preview from production.
 
+Use flat surfaces for new and refreshed game UI. Omit decorative shadows and colored
+offset edges below cards. Preserve visible keyboard focus.
+
 ## Resource budget
 
 - Reuse existing decisions and evidence. Read targeted files/ranges; report compact
