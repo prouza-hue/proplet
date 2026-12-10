@@ -42,7 +42,7 @@ const productionClock=coldClock();productionClock.acceptMonthlyPreviewClock({env
 function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
   const documentEvents=new Map(),windowEvents=new Map(),rootEvents=new Map(),pending=[],calls=[],nodes=new Map();
   const element=()=>({innerHTML:'',textContent:'',disabled:false,open:false,isConnected:true,attrs:{},listeners:new Map(),addEventListener(n,f){this.listeners.set(n,f);},setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;},showModal(){this.open=true;},close(){this.open=false;this.listeners.get('close')?.();}});
-  for(const key of ['.month-nav','#monthLabel','#status','#content','#previousMonth','#nextMonth','#navigation','#scenarioNotice','#content [data-expand]','#awardDetail','#awardDetailBody','#awardDetailClose','#awardDetailOwnership'])nodes.set(key,element());
+  for(const key of ['.month-nav','#monthLabel','#editionStats','#status','#content','#previousMonth','#nextMonth','#navigation','#scenarioNotice','#content [data-expand]','#awardDetail','#awardDetailBody','#awardDetailClose','#awardDetailOwnership'])nodes.set(key,element());
   let detailWrites=0,detailHtml='';
   Object.defineProperty(nodes.get('#awardDetailBody'),'innerHTML',{get:()=>detailHtml,set:html=>{detailWrites++;detailHtml=html;nodes.get('#awardDetailOwnership').textContent=html.match(/id="awardDetailOwnership"[^>]*>([^<]*)/)?.[1]||'';}});
   const panelButtons=['standings','awards'].map(value=>({...element(),dataset:{monthlyPanel:value}}));
@@ -134,6 +134,24 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
     history.clickData({monthlyPanel:'awards'});await tick();assert(history.content().includes('Při shodě získá stejný odznak každý'));assert(!history.content().includes('tři různí hráči'));
     history.clickData({monthlyPanel:'standings'});history.click('data-retry');history.pending.at(-1).resolve(monthlyV2.response());await tick();assert(history.content().includes('/ 2 500 bodů'));assert(!history.content().includes('Rychlost ani XP nerozhodují'),'a subsequent v2 response clears the legacy policy');
   }
+  // The competition page can be re-opened from Today while November's gallery is selected.
+  const editions=fixture('',true,'2026-12-18T12:00:00Z');
+  editions.setProfile({id:'mine',token:'local-fixture'});
+  editions.open();
+  const receipt={month:'2026-12',enabled:true,scoringVersion:4,status:'open',competitionDate:'2026-12-18',standings:[],badges:[],
+    me:{rank:8,points:1589,editionPoints:90,stampPoints:20,featurePoints:0,decemberRounds:[{round:1,stampedModes:['tajenka','spojky'],pendingFeaturePoints:6,bestRank:2,fieldSize:7}]}};
+  editions.pending[0].resolve(receipt);await tick();
+  assert.match(editions.nodes.get('#editionStats').innerHTML,/1.589/);
+  assert.match(editions.content(),/Předběžně · \+6 bodů/);
+  assert.equal((editions.content().match(/edition-stamp stamped/g)||[]).length,2);
+  assert.match(editions.content(),/Pečeti a Hra týdne<\/dt><dd>20 /,'personal pending placement does not inflate credited points');
+  editions.clickData({monthlyPanel:'awards'});await tick();
+  assert.match(editions.content(),/Král prosince/);
+  editions.nodes.get('#previousMonth').onclick();assert.match(editions.content(),/Král listopadu/);
+  editions.context.window.PropletMonthlyCompetition.open('2026-12','standings');await tick();
+  assert.match(editions.content(),/Dvě ze tří/);
+  editions.click('data-retry');editions.pending.at(-1).resolve({...receipt,competitionDate:'2026-12-10',me:null});await tick();
+  assert.match(editions.content(),/Od 14. prosince/);assert.doesNotMatch(editions.content(),/data-open-today|Předběžně ·/);
   const unknownTime=fixture();unknownTime.setProfile({id:'studio-review',token:'fixture-only'});unknownTime.open();const unknown=monthlyV2.response();unknown.me.days[0].verifiedTimeMs=null;unknown.me.days[0].speedPoints=0;unknownTime.pending[0].resolve(unknown);await tick();assert(unknownTime.content().includes('čas neověřen'),'missing verified timing is explicitly visible');
   const unavailable=fixture('',false);unavailable.setProfile({id:'mine',token:'session'});unavailable.open();unavailable.pending[0].resolve(state);await tick();assert(unavailable.content().includes('personal-score'),'catalog failure leaves scores functional');unavailable.clickData({monthlyPanel:'awards'});assert(unavailable.content().includes('Odznaky se nepodařilo načíst'));
   console.log('PASS monthly UI: server-only data, first season, own distant rank, best20 details, escaping, account races, offline and disabled backend');

@@ -30,6 +30,46 @@
   root.insertBefore(entry,anchor);
   if(focused)entry.focus({preventScroll:true});
  }
+ // Announce the December scoring change once per player on this device.
+ const announcementKey='proplet.monthly.december-editions.announcement.v1';
+ const dismissedAnnouncements=new Set();
+ let monthlyNotice=null;
+ function updateMonthlyNotice(){
+  const today=typeof pragueDateISO==='function'?pragueDateISO():'';
+  const inWindow=today>='2026-12-11'&&today<='2026-12-20';
+  if(!inWindow||typeof window.PropletMonthlyCompetition?.open!=='function'){
+   monthlyNotice?.remove();monthlyNotice=null;return;
+  }
+  const key=scopedStorageKey(announcementKey);
+  let dismissed=dismissedAnnouncements.has(key);
+  if(!dismissed){
+   try{dismissed=localStorage.getItem(key)==='1';}catch{/* Storage is optional. */}
+  }
+  if(dismissed){monthlyNotice?.remove();monthlyNotice=null;return;}
+  const phase=today<'2026-12-14'?'upcoming':'active';
+  if(monthlyNotice?.parentElement===root&&monthlyNotice.dataset.scope===key&&monthlyNotice.dataset.phase===phase)return;
+  monthlyNotice?.remove();
+  const card=make('aside','monthly-announcement');
+  card.id='monthlyDecemberNotice';card.dataset.scope=key;card.dataset.phase=phase;
+  card.setAttribute('aria-labelledby','monthlyDecemberNoticeTitle');
+  const art=image('/rewards/monthly/2026-12/king-v1.webp','mc-art');
+  const title=make('h2','mc-title','Prosincová soutěž');title.id='monthlyDecemberNoticeTitle';
+  const close=make('button','mc-dismiss');
+  close.type='button';close.setAttribute('aria-label','Zavřít oznámení o měsíční soutěži');
+  close.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
+  const copy=make('p','mc-copy');
+  const lead=phase==='upcoming'?'Od pondělí 14. prosince ti každá nová Tajenka přidá':'Každá nová Tajenka ti přidá';
+  copy.innerHTML=lead+' <b>20 bodů</b>, <span>Spojky&nbsp;<b>35</b></span> a <span>Extra&nbsp;<b>45</b></span>. Dosavadní body ti zůstávají.';
+  const action=make('button','mc-action','Prohlédnout soutěž');action.type='button';
+  function dismiss(){
+   dismissedAnnouncements.add(key);
+   try{localStorage.setItem(key,'1');}catch{/* Keep the dismissal for this visit. */}
+   card.remove();monthlyNotice=null;
+  }
+  close.onclick=()=>{dismiss();buttons.get('team')?.focus({preventScroll:true});};
+  action.onclick=()=>{window.PropletMonthlyCompetition.open('2026-12','standings');dismiss();};
+  card.append(art,title,close,copy,action);root.append(card);monthlyNotice=card;
+ }
  function reward(e){return text(e?.querySelector('.studio-xp,.tajenka-entry-reward'));}
  function read(){
   const hero=q('#screen-daily .daily-hero'),play=q('#playDailyBtn');if(!hero||!play)return null;
@@ -139,6 +179,7 @@
   placeSpojky();
   reconcile(featureSlot,[button(model.feature,'os-feature')]);
   reconcile(grid,model.tiles.map(tile));
+  updateMonthlyNotice();
   const ws=JSON.stringify(model.week);
   if(ws!==weekSignature){
    weekSignature=ws;weekSlot.replaceChildren();
@@ -166,6 +207,9 @@
  document.addEventListener('proplet:ready',start,{once:true});
  window.addEventListener('proplet-ui-ready',start,{once:true});
  document.addEventListener('proplet:screen-changed',schedule);
+ document.addEventListener('proplet:account-changed',schedule);
+ window.addEventListener('pageshow',schedule);
+ window.addEventListener('storage',event=>{if(event.key?.startsWith(announcementKey+':'))schedule();});
  window.addEventListener('resize',schedule,{passive:true});
  window.addEventListener('load',()=>{if(!ready&&typeof q('#playDailyBtn')?.onclick==='function')start();},{once:true});
  if(window.__PROPLET_CURRENT_UI_READY||document.documentElement.dataset.archiveReady==='1'||(document.readyState==='complete'&&typeof q('#playDailyBtn')?.onclick==='function'))start();
