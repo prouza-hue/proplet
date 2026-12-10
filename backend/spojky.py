@@ -6,39 +6,57 @@ from datetime import date, timedelta
 from functools import lru_cache
 from pathlib import Path
 
+from backend.daily_specials import DIFFICULTIES as EXTRA_WEEKDAYS
+
 
 BANK = Path(__file__).resolve().parents[1] / "data" / "spojky_weeks.json"
+FOUR_EDITIONS_FROM = date(2026, 12, 14)
 
 
 @dataclass(frozen=True)
 class Edition:
-    week: int
+    week: int  # Serial edition number retained under the original client/API field name.
     start: date
     end: date
     board: dict
 
 
-@lru_cache(maxsize=1)
-def load_editions(path: Path = BANK) -> tuple[Edition, ...]:
-    source = json.loads(path.read_text(encoding="utf-8"))
+def next_release_date(start: date) -> date:
+    # Published Monday editions kept their full window before the switch.
+    if start < FOUR_EDITIONS_FROM:
+        return start + timedelta(days=7)
+    day = start + timedelta(days=1)
+    while day.isoweekday() in EXTRA_WEEKDAYS:
+        day += timedelta(days=1)
+    return day
+
+
+def editions_from_bank(source: dict) -> tuple[Edition, ...]:
     launch = date.fromisoformat(source["launchDate"])
     editions = []
     ids = set()
     for number, board in enumerate(source["boards"], start=1):
-        monday = date.fromisoformat(board["start"])
-        if monday.weekday() != 0 or (editions and monday <= editions[-1].end):
-            raise ValueError("Týdny Spojek musejí začínat v různá pondělí v časovém pořadí.")
+        scheduled = date.fromisoformat(board["start"])
+        if editions:
+            if scheduled != editions[-1].end + timedelta(days=1):
+                raise ValueError(f"Vydání {board['id']} nenavazuje na rozvrh Spojek.")
+        elif scheduled.weekday() != 0 or not 0 <= (scheduled - launch).days < 7:
+            raise ValueError("První vydání Spojek musí patřit pondělí po víkendovém spuštění.")
         if not board["id"] or board["id"] in ids:
             raise ValueError("Každé vydání Spojek potřebuje jedinečné ID.")
-        if number == 1 and not 0 <= (monday - launch).days < 7:
-            raise ValueError("Datum spuštění musí připadnout na první pondělí nebo na šest dní před ním.")
-        # The launch weekend belongs to the first full week. Keep the board's original ID and Monday.
-        start = launch if number == 1 else monday
-        editions.append(Edition(number, start, monday + timedelta(days=6), board))
+        # The opening weekend uses the first Monday's board and its permanent ID.
+        start = launch if number == 1 else scheduled
+        end = next_release_date(scheduled) - timedelta(days=1)
+        editions.append(Edition(number, start, end, board))
         ids.add(board["id"])
     if not editions:
-        raise ValueError("V bance Spojek chybí první týden.")
+        raise ValueError("V bance Spojek chybí první vydání.")
     return tuple(editions)
+
+
+@lru_cache(maxsize=1)
+def load_editions(path: Path = BANK) -> tuple[Edition, ...]:
+    return editions_from_bank(json.loads(path.read_text(encoding="utf-8")))
 
 
 def edition_for(day: date) -> dict:

@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Build the weekly Spojky bank and the four previously published pilot boards."""
+"""Build the dated Spojky bank and the four previously published pilot boards."""
 from __future__ import annotations
 
 import argparse
 from collections import Counter
-from datetime import date, timedelta
 import json
 from pathlib import Path
 import random
 
 from generate_puzzles import BAD_SUBSTRINGS, enumerate_candidates, neighbours, path_turn_metrics
+from backend.spojky import editions_from_bank
 from proplet_content.io import atomic_write_text
 
 
@@ -167,14 +167,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=SOURCE)
     parser.add_argument("--output", type=Path, help="write a standalone JS export; only the pilot may be public")
-    parser.add_argument("--bank-output", type=Path, help="write the server-side weekly bank")
+    parser.add_argument("--bank-output", type=Path, help="write the server-side edition bank")
     parser.add_argument("--check", action="store_true", help="verify that the checked-in grids can be reproduced")
     args = parser.parse_args()
     if args.output is None and args.bank_output is None:
         args.output, args.bank_output = OUTPUT, BANK
     specs = json.loads(args.input.read_text(encoding="utf-8"))
     if not specs:
-        parser.error("The editorial source must contain at least one week.")
+        parser.error("The editorial source must contain at least one edition.")
     boards = [layout(spec) for spec in specs]
     outputs = {}
     if args.output is not None:
@@ -185,14 +185,12 @@ def main():
             outputs[args.output] = render(boards)
     if args.bank_output is not None:
         if args.bank_output.resolve().is_relative_to(ROOT / "public"):
-            parser.error("The weekly bank belongs outside public/.")
-        starts = [date.fromisoformat(board["start"]) for board in boards]
-        launch = date.fromisoformat(specs[0]["launchDate"])
-        if (starts[0].weekday() != 0 or not 0 <= (starts[0] - launch).days <= 6
-                or any(b - a != timedelta(days=7) for a, b in zip(starts, starts[1:]))
-                or len({board["id"] for board in boards}) != len(boards)):
-            parser.error("Each board needs a stable unique ID and a consecutive Monday; check the opening week.")
-        bank = {"launchDate": launch.isoformat(), "boards": boards}
+            parser.error("The edition bank belongs outside public/.")
+        bank = {"launchDate": specs[0]["launchDate"], "boards": boards}
+        try:
+            editions_from_bank(bank)
+        except ValueError as exc:
+            parser.error(str(exc))
         outputs[args.bank_output] = json.dumps(bank, ensure_ascii=False, indent=2) + "\n"
     for path, result in outputs.items():
         if args.check:

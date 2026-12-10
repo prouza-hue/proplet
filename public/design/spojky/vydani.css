@@ -5,6 +5,8 @@
 .ed-news, .ed-actions a { display: inline-flex; align-items: center; min-height: 44px; }
 .ed-news { font-size: .94rem; }
 #ed-title { margin: 1.6rem 0 .95rem; font: 650 clamp(1.9rem, 6vw, 2.55rem)/1.12 Fraunces, Georgia, serif; letter-spacing: -.04em; }
+#ed-period:not([hidden]) { display:flex; align-items:center; gap:.75rem; margin:.75rem 0 1.25rem; color:var(--pilot-quiet); }
+#ed-month { min-height:44px; padding:.45rem .7rem; font:inherit; border:1px solid var(--pilot-line); border-radius:.5rem; color:var(--pilot-ink); background:var(--pilot-paper); }
 #ed-weeks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--pilot-line); }
 .ed-week { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .62rem 0; border-bottom: 1px solid var(--pilot-line); }
 .ed-week h2 { margin: 0; font: 660 1.17rem/1.2 Fraunces, Georgia, serif; }

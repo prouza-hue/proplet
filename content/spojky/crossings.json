@@ -103,6 +103,57 @@
     ]
   },
   {
+    "id": "spojky-cross-09-v1",
+    "start": "2026-12-15",
+    "height": 6,
+    "width": 5,
+    "seed": 17809,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Šicí stroj", "Klavír", "Ucho", "Jezdecké sedlo"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "PEDÁL", "clue": "Ruce mají plno práce s látkou nebo klávesami. Tenhle úkol proto připadne noze.", "explanation": "Pedálem švadlena ovládá běh stroje. Klavírista sešlápnutím pravého pedálu nechá tóny doznít."},
+      {"word": "KLADÍVKO", "clue": "V nástroji udeří do struny. Jeho maličký jmenovec v těle přebírá chvění bubínku.", "explanation": "Klavírní kladívko rozezní strunu. Ve středním uchu přenáší kladívko chvění na kovadlinku."},
+      {"word": "TŘMÍNEK", "clue": "Jezdec do něj strčí špičku boty. Jeho maličký jmenovec se schovává v hlavě.", "explanation": "Třmínek na sedle podpírá jezdcovu nohu. Ušní třmínek přenáší chvění do vnitřního ucha."}
+    ],
+    "avoid": ["PEDÁLY", "ŠŇŮRA", "ŠROUB", "NIT", "STRUNA", "ZVUK", "SLUCH", "HUDBA", "KOSTIČKA", "TŘMEN", "TŘMENY", "ŘEMEN", "KŮŽE", "JEHLA", "STOLIČKA"]
+  },
+  {
+    "id": "spojky-cross-100-v1",
+    "start": "2026-12-17",
+    "height": 6,
+    "width": 5,
+    "seed": 17100,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Věštba", "Fotbal", "Zahrada", "Klempíř"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "KARTA", "clue": "Jedna vytažená z balíčku prý napoví budoucnost. Po té červené od rozhodčího jde hráč rovnou do šatny.", "explanation": "Kartářka vykládá karty. Fotbalový rozhodčí ukazuje za provinění žlutou nebo červenou kartu."},
+      {"word": "BRANKA", "clue": "Na hřišti za ní bývá síť. Na kraji zahrady jí procházíš s kolečkem.", "explanation": "Do fotbalové branky se dávají góly. Zahradní branka je vchod v plotě."},
+      {"word": "KONEV", "clue": "Na záhoně u ní oceníš kropítko. Zručný řemeslník ji umí spájet z pozinkovaného plechu.", "explanation": "Na zahradě se používá zalévací konev. Plechové konve patří k tradičním výrobkům klempířů."}
+    ],
+    "avoid": ["KARTY", "VÝKLAD", "BALÍČEK", "TREST", "FAUL", "BRÁNA", "GÓL", "SÍŤ", "PLOT", "KONVIČKA", "KROPÁČ", "PLECH", "OKAP", "ROURA"]
+  },
+  {
+    "id": "spojky-cross-10-v1",
+    "start": "2026-12-19",
+    "height": 6,
+    "width": 5,
+    "seed": 17810,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sako", "Řeka", "Prase", "Kartáč"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "RAMENO", "clue": "Přes tohle místo musí sako dobře sedět. Na mapě tak dostane jméno voda, která odbočila stranou.", "explanation": "Sako má dobře sedět přes ramena. Říční rameno se od hlavního toku odděluje."},
+      {"word": "KORYTO", "clue": "Jedním proudí voda. U druhého postává hladové sele.", "explanation": "Řeka protéká svým korytem. Do prasečího koryta se sype krmení."},
+      {"word": "ŠTĚTINA", "clue": "Ohnout jde. Když ji pustíš, píchne tě do prstu.", "explanation": "Štětina je tuhý prasečí chlup. Právě z prasečích štětin se vyrábějí některé kartáče."}
+    ],
+    "avoid": ["RUKÁV", "RUKÁVY", "RUKA", "TOK", "PROUD", "ŽLAB", "VODA", "BAHNO", "ŠTĚTINY", "CHLUP", "SRST", "ŽÍNĚ", "KŮŽE"]
+  },
+  {
     "id": "spojky-cross-04-v1",
     "start": "2026-12-21",
     "height": 6,
@@ -135,6 +186,57 @@
       "VÝPLETY", "TRYSKY", "DÝZA", "VÁLCE", "ŘEMEN", "ŘETĚZ", "PAPÍR", "ZUB", "ZUBY", "BRZDA",
       "KOLO", "VRCHOL", "PLÁŠŤ", "POHON", "KOŠÍK"
     ]
+  },
+  {
+    "id": "spojky-cross-101-v1",
+    "start": "2026-12-22",
+    "height": 6,
+    "width": 5,
+    "seed": 17101,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Pračka", "Orchestr", "Kuchař", "Zedník"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "BUBEN", "clue": "V jednom se převaluje prádlo. Na druhý dopadne rána při slavnostním pochodu.", "explanation": "Pračka má otáčivý buben. V orchestru patří buben k bicím nástrojům."},
+      {"word": "PALIČKA", "clue": "Na tympánu po ní nezůstane důlek. Na řízku je důlek po důlku přesně to, oč jde.", "explanation": "Hráč na tympány používá paličky. Kuchař paličkou naklepává maso."},
+      {"word": "LŽÍCE", "clue": "Kuchař s ní zkusí vývar. Na tu zedníkovu se místo polévky nabírá malta.", "explanation": "Kuchař ochutnává jídlo lžící. Zednická lžíce slouží k nanášení a nabírání malty."}
+    ],
+    "avoid": ["VÁLEC", "KOTEL", "HUDBA", "BUBÍNEK", "KLADÍVKO", "TLOUČEK", "PALIČKY", "VAŘEČKA", "LOPATKA", "NABĚRAČKA", "NÁDOBA"]
+  },
+  {
+    "id": "spojky-cross-14-v1",
+    "start": "2026-12-24",
+    "height": 6,
+    "width": 5,
+    "seed": 17814,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sud", "Gymnastka", "Dárek", "Origami"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "OBRUČ", "clue": "Jeden kus drží pohromadě vypouklé dřevěné břicho. Druhý letí v sestavě vysoko do vzduchu.", "explanation": "Kovová obruč stahuje dužiny sudu. V moderní gymnastice závodnice cvičí s obručí."},
+      {"word": "STUHA", "clue": "Za tyčkou kreslí osmičky. Na narozeninovém balíčku se zaváže do mašle.", "explanation": "Gymnastka vede stuhu pohybem zápěstí. Dárek se stuhou převazuje."},
+      {"word": "PAPÍR", "clue": "Na Štědrý večer ho lidé roztrhají. Při skládání jeřába by to byla škoda.", "explanation": "Dárek se balí do papíru. Origami vzniká překládáním papíru."}
+    ],
+    "avoid": ["OBRUČE", "KRUH", "KRUHY", "KOV", "PÁS", "PÁSKA", "STUHY", "MAŠLE", "ŠŇŮRA", "PROVÁZEK", "BALÍK", "BALENÍ", "SÁČEK", "LIST", "SKLAD"]
+  },
+  {
+    "id": "spojky-cross-103-v1",
+    "start": "2026-12-26",
+    "height": 6,
+    "width": 5,
+    "seed": 17103,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Foukací harmonika", "Váhy", "Kočka", "Kožešník"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "JAZÝČEK", "clue": "Když se v harmonice rozkmitá, vznikne tón. U rovnoramenných vah v rovnováze míří doprostřed.", "explanation": "Foukací harmoniku rozeznívají kovové jazýčky. Jazýček na vahách ukazuje výchylku."},
+      {"word": "MISKA", "clue": "Na jednu se kladlo závaží. K jiné kočka přiběhne, jen co uslyší šustit pytlík s granulemi.", "explanation": "Rovnoramenné váhy mají dvě misky. Kočka má svou misku na krmení."},
+      {"word": "SRST", "clue": "Kočka ji udržuje jazykem. Kožešník si u ní všímá délky, hustoty i lesku.", "explanation": "Kočku pokrývá srst. U kožešin se podle vlastností srsti posuzuje i vybírá materiál."}
+    ],
+    "avoid": ["PLÁTEK", "LADIČKA", "RUČIČKA", "UKAZATEL", "JAZYK", "TÓN", "MÍSA", "TALÍŘ", "NÁDOBA", "KRMÍTKO", "KŮŽE", "KOŽICH", "KOŽEŠINA", "CHLUPY"]
   },
   {
     "id": "spojky-cross-05-v1",
@@ -170,6 +272,57 @@
       "HŘEBEN", "HŘEBENY", "HŘEBÍNKY", "ČESÁNÍ", "VLASY", "ÚČES", "KARTÁČ", "PĚŠINKA",
       "PERO", "PEŘÍ", "OZDOBA", "ČESAT", "KOKRHÁNÍ", "PUNK"
     ]
+  },
+  {
+    "id": "spojky-cross-15-v1",
+    "start": "2026-12-29",
+    "height": 6,
+    "width": 5,
+    "seed": 17815,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Obuvník", "Kůň", "Magnet", "Kompas"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "KOPYTO", "clue": "V dílně se přes něj napíná svršek. Ve stáji na ně občas přijde řada s pilníkem.", "explanation": "Obuvnické kopyto dává botě tvar. Koňské kopyto chrání konec končetiny."},
+      {"word": "PODKOVA", "clue": "Na cestě může zacinkat o kámen. V učebně fyziky má stejný tvar červený zahnutý předmět.", "explanation": "Podkova chrání kopyto. Podkovovitý magnet se jí podobá tvarem."},
+      {"word": "STŘELKA", "clue": "V kompasu je sama malým magnetem. Volně se otáčí a jeden její konec míří k severu.", "explanation": "Střelka kompasu je zmagnetovaný ukazatel, který se natáčí podle magnetického pole Země."}
+    ],
+    "avoid": ["KOPYTA", "BOTA", "OBUV", "HŘEBÍK", "ŽELEZO", "PODKOVY", "TVAR", "SEVER", "JIH", "MAGNETISMUS", "POLE", "KOULE", "PÓL", "PÓLY", "JEHLA", "RUČIČKA", "SMĚR", "OBLOUK"]
+  },
+  {
+    "id": "spojky-cross-34-v1",
+    "start": "2026-12-31",
+    "height": 6,
+    "width": 5,
+    "seed": 72364,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Knedlík", "Lokomotiva", "Univerzita", "Farnost"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "PÁRA", "clue": "Nad hrncem ho udrží kyprý. Ve válci kdysi rozhýbala píst.", "explanation": "Knedlíky se dají vařit v páře. Parní lokomotivu pohání rozpínající se pára."},
+      {"word": "KOLEJ", "clue": "Na jedné jsou pražce. Na druhé se v září shánějí volné postele.", "explanation": "Lokomotiva jede po koleji. Vysokoškolská kolej slouží studentům k bydlení."},
+      {"word": "DĚKAN", "clue": "Na fakultě sedí v pracovně. V kostele může stát za oltářem.", "explanation": "Děkan vede fakultu. Stejný titul může mít kněz pověřený vedením děkanátu."}
+    ],
+    "avoid": ["PARNÍ", "PARNÍK", "KOTEL", "VODA", "KOLEJE", "DRÁHA", "REKTOR", "FARÁŘ", "KNĚZ", "PROFESOR", "KOLO"]
+  },
+  {
+    "id": "spojky-cross-16-v1",
+    "start": "2027-01-02",
+    "height": 6,
+    "width": 5,
+    "seed": 17816,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Rozhodčí", "Varhany", "Kovář", "Zubař"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "PÍŠŤALA", "clue": "Na hřišti jediná zastaví dvaadvacet lidí. Na kůru jich bývá v řadách celé množství.", "explanation": "Rozhodčí píská na píšťalu. Varhany mají pro jednotlivé tóny píšťaly různé délky."},
+      {"word": "MĚCH", "clue": "Stačí stlačit a vzduch jde tam, kde je potřeba. Jednou k píšťalám, podruhé k výhni.", "explanation": "Varhanní měch zásobuje nástroj vzduchem. Kovářský měch rozdmýchává výheň."},
+      {"word": "KLEŠTĚ", "clue": "Jedny čelisti sevřou žhavé železo. U těch druhých člověk raději zavře oči.", "explanation": "Kovář drží kleštěmi rozpálený kus kovu. Zubař má zvláštní kleště k vytažení zubu."}
+    ],
+    "avoid": ["PÍŠŤALKA", "PÍSKOT", "PÍŠŤALKY", "HVIZD", "VZDUCH", "DECH", "MĚCHY", "DMYCHADLO", "VÝHEŇ", "ŽELEZO", "NÁSTROJ", "KLEŠTIČKY", "KOV"]
   },
   {
     "id": "spojky-cross-06-v1",
@@ -208,6 +361,57 @@
     ]
   },
   {
+    "id": "spojky-cross-18-v1",
+    "start": "2027-01-05",
+    "height": 6,
+    "width": 5,
+    "seed": 17818,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Petrolejka", "Svíčka", "Včela", "Šroub"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "KNOT", "clue": "Když se plamen příliš rozhoří, u lampy ho stáhneš a u svíčky přistřihneš.", "explanation": "Knot nasává v lampě petrolej. U svíčky do něj vzlíná roztavený vosk."},
+      {"word": "VOSK", "clue": "V úlu slouží jako stavební materiál. U sváteční večeře občas ukápne na ubrus.", "explanation": "Včely stavějí z vosku plásty. Z vosku se vyrábějí svíčky."},
+      {"word": "MATKA", "clue": "Ve včelstvu bývá jediná. Když vypadne z krabičky s nářadím, zakutálí se pod ponk.", "explanation": "Včelí matka klade vajíčka. Na šroub se našroubuje matka neboli matice."}
+    ],
+    "avoid": ["PLAMEN", "OHEŇ", "SVĚTLO", "ZÁŘ", "OLEJ", "KNOTY", "MED", "PLÁST", "PLÁSTEV", "ŽLUTÁ", "PYL", "MATICE", "KRÁLOVNA", "ŠESTIHRAN", "SVIT", "ZÁBLESK", "SVÍCENÍ"]
+  },
+  {
+    "id": "spojky-cross-35-v1",
+    "start": "2027-01-07",
+    "height": 6,
+    "width": 5,
+    "seed": 72365,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Oknař", "Přesýpací hodiny", "Dálkař", "Klokan"],
+    "shuffle": [3, 1, 2, 0],
+    "answers": [
+      {"word": "SKLO", "clue": "V rámu je ploché, okolo pramínku zrnek vyfouknuté do dvou baněk.", "explanation": "Oknař zasadí sklo do rámu. Přes sklo přesýpacích hodin je vidět, kolik ještě zbývá."},
+      {"word": "PÍSEK", "clue": "Jednou propadává úzkým hrdlem, podruhé v něm po výkonu zůstanou dvě paty.", "explanation": "V přesýpacích hodinách se sype písek. Dálkař skáče do pískového doskočiště."},
+      {"word": "ODRAZ", "clue": "Stačí jediný prudký tlak nohou a zem zůstane dole.", "explanation": "Dálkař se odráží od prkna. Klokan získává odraz silnýma zadníma nohama."}
+    ],
+    "avoid": ["TABULE", "STŘEPY", "ZRNO", "ZRNKO", "PÍSKY", "SKOK", "SKOKY", "DOSKOK", "NOHY", "NOHA", "CHODIDLO", "PRKNO"]
+  },
+  {
+    "id": "spojky-cross-19-v1",
+    "start": "2027-01-09",
+    "height": 6,
+    "width": 5,
+    "seed": 17819,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Mrkev", "Sýr", "Myší past", "Fotoaparát"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "STRUHADLO", "clue": "Na jedné straně oranžové nudličky do salátu, na druhé žluté hoblinky na těstoviny.", "explanation": "Na struhadle nastrouháš mrkev i tvrdý sýr."},
+      {"word": "NÁVNADA", "clue": "V pohádce postačí kousek ementálu. Hlodavec za ním ale musí na dost nebezpečné místo.", "explanation": "Kousek sýra může posloužit jako návnada do pasti na myši."},
+      {"word": "SPOUŠŤ", "clue": "Fotograf ji stiskne schválně. Myš na ni šlápne k vlastní smůle.", "explanation": "Spoušť fotoaparátu zahájí pořízení snímku. Spoušť pasti uvolní její mechanismus."}
+    ],
+    "avoid": ["STRUHÁTKA", "NŮŽ", "KRÁJEČ", "KOSTKA", "KOUSKY", "JÍDLO", "ŽRÁDLO", "LÁKADLO", "PÁČKA", "PÁKA", "PRUŽINA", "CVAK", "CVAKNUTÍ"]
+  },
+  {
     "id": "spojky-cross-07-v1",
     "start": "2027-01-11",
     "height": 6,
@@ -243,6 +447,57 @@
     ]
   },
   {
+    "id": "spojky-cross-21-v1",
+    "start": "2027-01-12",
+    "height": 6,
+    "width": 5,
+    "seed": 17821,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Písař", "Husa", "Polštář", "Zub"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "BRKO", "clue": "Na dvoře trčí z křídla. V pracovně je seříznuté a černé od inkoustu.", "explanation": "Písaři používali k psaní seříznuté husí brko."},
+      {"word": "PEŘÍ", "clue": "Husu hřeje a nic s ním dělat nemusí. Polštář s takovou náplní má naopak rád pořádně natřást.", "explanation": "Husí peří je tradiční výplní polštářů."},
+      {"word": "POVLAK", "clue": "Z jednoho ho můžeš svléknout. Z druhého ho odstraníš kartáčkem.", "explanation": "Polštář má snímatelný povlak. Na zubech se tvoří zubní povlak."}
+    ],
+    "avoid": ["PERO", "PERA", "PÍRKO", "PÍRKA", "INKOUST", "PRACH", "PRACHOVÉ", "NÁPLŇ", "POKRÝVKA", "OBAL", "VRSTVA", "PLAK", "POTAH", "BRKA"]
+  },
+  {
+    "id": "spojky-cross-39-v1",
+    "start": "2027-01-14",
+    "height": 6,
+    "width": 5,
+    "seed": 72369,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Hokej", "Tenis", "Housle", "Borovice"],
+    "shuffle": [3, 1, 2, 0],
+    "answers": [
+      {"word": "BEKHEND", "clue": "Tenisový míček i puk můžeš takhle poslat soupeři opačnou stranou než forhendem.", "explanation": "V tenise se bekhend hraje hřbetem ruky napřed. V hokeji se při něm používá zadní strana čepele."},
+      {"word": "STRUNA", "clue": "Na kurtu jich je v raketě celá síť. V orchestru některé rozeznívá žíněný smyčec.", "explanation": "Míček se odráží od strun ve výpletu rakety. Housle mají čtyři struny naladěné na různé tóny."},
+      {"word": "KALAFUNA", "clue": "Žíně po ní lépe zabírají. Vzniká z lepkavé suroviny, která voní lesem.", "explanation": "Houslista potírá smyčec kalafunou. Kalafuna se vyrábí z pryskyřice jehličnanů včetně borovic."}
+    ],
+    "avoid": ["FORHEND", "PODÁNÍ", "SERVIS", "RAKETA", "ÚDER", "ZÁPAS", "SÍŤKA", "SÍŤ", "DŘEVO", "PRYSKYŘICE", "SMŮLA", "STRUNY"]
+  },
+  {
+    "id": "spojky-cross-22-v1",
+    "start": "2027-01-16",
+    "height": 6,
+    "width": 5,
+    "seed": 17822,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Maják", "Morseovka", "Věta", "Herec"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "SIGNÁL", "clue": "Maják ho vysílá v pravidelném rytmu. V telegrafní abecedě může být krátký nebo dlouhý.", "explanation": "Světelný signál majáku pomáhá lodím při navigaci. Morseovka skládá písmena z krátkých a dlouhých signálů."},
+      {"word": "TEČKA", "clue": "V jednom zápisu má nejkratší dobu. V druhém oznamuje, že už můžeš přestat číst nahlas.", "explanation": "Tečka představuje krátký signál Morseovy abecedy. Věta oznamovací tečkou zpravidla končí."},
+      {"word": "REPLIKA", "clue": "Ve scénáři má nad sebou jméno. Při zkoušce někdy potřebuje nápovědu od první slabiky.", "explanation": "Replika je promluva postavy. Herec takovou větu pronese ve správné chvíli dialogu."}
+    ],
+    "avoid": ["SVĚTLO", "PAPRSKY", "ZÁBLESK", "BLIKÁNÍ", "KÓD", "ZPRÁVA", "ZNAK", "ČÁRKA", "PÍSMENO", "PAUZA", "SLOVO", "TEXT", "PROMLUVA", "CITÁT", "ŘEČ"]
+  },
+  {
     "id": "spojky-cross-08-v1",
     "start": "2027-01-18",
     "height": 6,
@@ -276,5 +531,1382 @@
       "TRUBICE", "TRUBKA", "BAŇKA", "RTUTÍ", "KOV", "PÁRA", "PLYN", "TEPLO", "SVĚTLO",
       "STÍN", "DÉLKA", "ŘADA", "SLOUPEC"
     ]
+  },
+  {
+    "id": "spojky-cross-23-v1",
+    "start": "2027-01-19",
+    "height": 6,
+    "width": 5,
+    "seed": 17823,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Brusle", "Nůž", "Číšník", "Banka"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "OSTŘÍ", "clue": "Na jedněch se brousí před sezónou. Na druhém stačí pár tahů po brousku před vařením.", "explanation": "Nůž řeže ostřím. Ostří brusle se zařezává do ledu."},
+      {"word": "PŘÍBOR", "clue": "Jídelní nůž je jeden jeho kus. Před každým chodem ho může obsluha vyměnit.", "explanation": "Číšník prostírá příbor. Vedle vidličky a lžíce do něj patří i jídelní nůž."},
+      {"word": "ÚČET", "clue": "Na jeden přichází výplata. O druhý požádáš po posledním soustu.", "explanation": "V bance máš účet pro své peníze. Číšník přinese účet za jídlo."}
+    ],
+    "avoid": ["ČEPEL", "ČEPELE", "ŽELEZO", "OCEL", "KOV", "HRANA", "HRANY", "ČÁST", "SADA", "NÁDOBÍ", "STŮL", "ZOUBKY", "HROT", "HROTY", "BODEC", "KOST", "PENÍZE", "KARTA", "ÚČTENKA", "CENA", "PLATBA"]
+  },
+  {
+    "id": "spojky-cross-40-v1",
+    "start": "2027-01-21",
+    "height": 6,
+    "width": 5,
+    "seed": 72370,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Rána", "Krejčí", "Divadlo", "Luční květina"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "STEH", "clue": "Jedním spravíš roztržený rukáv. Jiný lékař po pár dnech vytáhne.", "explanation": "Chirurgický steh drží okraje rány u sebe. Krejčovský steh spojuje kousky látky."},
+      {"word": "KOSTÝM", "clue": "Ve zkušebně se v něm herec promění v císaře. Předtím na něm někdo pár večerů pracoval s jehlou.", "explanation": "Krejčí ušije kostým podle návrhu. V divadle pomůže herci vstoupit do role."},
+      {"word": "ZVONEK", "clue": "V předsálí ohlašuje konec přestávky. Na mezi mlčí, i když má k tomu správný tvar.", "explanation": "Divadelní zvonek svolává diváky zpět do sálu. Zvonek na louce poznáš podle zvonkovitých květů."}
+    ],
+    "avoid": ["NIT", "JEHLA", "ŠITÍ", "STEHY", "ŠEV", "ODĚV", "ŠATY", "KULISA", "OPONA", "ROLNIČKA", "ZVONĚNÍ", "BYLINA", "KVĚT"]
+  },
+  {
+    "id": "spojky-cross-24-v1",
+    "start": "2027-01-23",
+    "height": 6,
+    "width": 5,
+    "seed": 17824,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Výtah", "Důl", "Vánoce", "Ryba"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "ŠACHTA", "clue": "V domě v ní jezdí kabina. Horník jí může sjet hluboko pod povrch.", "explanation": "Výtah se pohybuje výtahovou šachtou. Důlní šachta vede z povrchu k podzemním pracovištím."},
+      {"word": "ŠTOLA", "clue": "Z jedné vyjede vozík. Z druhé vypadne leda rozinka.", "explanation": "Důlní štola je vodorovná nebo mírně stoupající podzemní chodba. Vánoční štola je sladké pečivo."},
+      {"word": "KAPR", "clue": "V rybníce se mu daří celý rok. V prosinci se dostane i do jídelníčku lidí, kteří jinak ryby skoro nejedí.", "explanation": "Kapr je sladkovodní ryba a v Česku tradiční součást štědrovečerní večeře."}
+    ],
+    "avoid": ["KLEC", "KABINA", "KLECE", "LANO", "LANOVKA", "JÁMA", "CHODBA", "TUNEL", "DÍRA", "KOLÁČ", "CHLÉB", "LOSOS", "ŘÍZEK", "ŠUPINA", "ŠUPINY"]
+  },
+  {
+    "id": "spojky-cross-102-v1",
+    "start": "2027-01-25",
+    "height": 6,
+    "width": 5,
+    "seed": 17102,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Souhvězdí", "Film", "Noviny", "Brambory"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "HVĚZDA", "clue": "V Labuti můžeš zahlédnout přímo Deneb. Na premiéře ji spíš poznáš podle fronty na podpis.", "explanation": "Souhvězdí poznáváme podle rozložení jeho hvězd. Filmová hvězda je slavná herečka nebo herec."},
+      {"word": "TITULEK", "clue": "Na plátně občas zachrání větu ve švédštině. V novinách tě má přimět přečíst si celý článek.", "explanation": "Filmový titulek může překládat dialog. Novinový titulek nadepisuje článek."},
+      {"word": "PŘÍLOHA", "clue": "V sobotu mívá vlastní obálku. U řízku na talíři si vystačí s trochou petrželky.", "explanation": "Noviny mohou obsahovat samostatnou přílohu. Brambory se podávají jako příloha k hlavnímu jídlu."}
+    ],
+    "avoid": ["SLÁVA", "HEREC", "DIVA", "HVĚZDY", "OBRAZ", "MÉDIA", "TITULKY", "ČLÁNEK", "RECENZE", "NADPIS", "MAGAZÍN", "RECEPT", "HRANOLKY"]
+  },
+  {
+    "id": "spojky-cross-27-v1",
+    "start": "2027-01-26",
+    "height": 6,
+    "width": 5,
+    "seed": 17827,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Měsíc", "Sopka", "Komín", "Ježibaba"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "KRÁTER", "clue": "Na obloze jsou jich pouhým dalekohledem vidět desítky. Na dně toho sopečného bývá pěkně horko.", "explanation": "Na Měsíci vznikly krátery především dopady těles. Sopečný kráter leží u vyústění sopouchu."},
+      {"word": "SOPOUCH", "clue": "V sopce vede tudy magma vzhůru. U kamen je to otvor, kterým roura ústí do komína.", "explanation": "Sopečný sopouch vede z hlubin ke kráteru. Komínový sopouch slouží k připojení kouřovodu."},
+      {"word": "KOŠTĚ", "clue": "V pohádce slouží jako dopravní prostředek. Při úklidu sazí má práci i bez kouzel.", "explanation": "Ježibaba létá na koštěti. Kominík při čištění komína používá mimo jiné kominické koště."}
+    ],
+    "avoid": ["DŮLEK", "JÁMA", "PROHLUBEŇ", "DÍRA", "KOTEL", "POPEL", "DÝM", "ČOUD", "PLYN", "PLYNY", "SAZE", "MRAK", "OBLAK", "KARTÁČ", "SMETÁK", "KOUZLO", "LET", "KOUŘ"]
+  },
+  {
+    "id": "spojky-cross-42-v1",
+    "start": "2027-01-28",
+    "height": 6,
+    "width": 5,
+    "seed": 72372,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Malíř ikon", "Vejce", "Sníh", "Hora"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "ŽLOUTEK", "clue": "Na pánvi zůstane pěkně žlutý. Na dřevěné desce pomáhá udržet barevný prášek pohromadě.", "explanation": "Ikony se tradičně malují vaječnou temperou. Pojivem pigmentu je v ní žloutek."},
+      {"word": "BÍLEK", "clue": "Do misky ho odděl zvlášť. Až v ní metla nechá špičky, máš hotovo.", "explanation": "Z vaječného bílku se šleháním stane pevný sníh."},
+      {"word": "LAVINA", "clue": "Na svahu se utrhne naráz a nabírá po cestě další a další sníh.", "explanation": "Sněhová lavina vzniká, když se ze svahu uvolní masa sněhu a sjede dolů."}
+    ],
+    "avoid": ["TEMPERA", "BARVA", "PIGMENT", "OLEJ", "SKOŘÁPKA", "PĚNA", "METLA", "BÍLKY", "ZÁVĚJ", "VLOČKA", "LEDOVEC", "SVAH"]
+  },
+  {
+    "id": "spojky-cross-28-v1",
+    "start": "2027-01-30",
+    "height": 6,
+    "width": 5,
+    "seed": 17828,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kniha", "Webový prohlížeč", "Dům", "Ústa"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "ZÁLOŽKA", "clue": "Jedna může být z pohlednice. Na druhou stačí klepnout a jsi zase na oblíbené stránce.", "explanation": "Záložka v knize označí rozečtené místo. V prohlížeči uloží odkaz na web."},
+      {"word": "OKNO", "clue": "V jednom hledáš křížek pro zavření. Druhé zavřeš kličkou, když začne pršet.", "explanation": "Prohlížeč zobrazuje stránky v okně na obrazovce. Okno domu pouští světlo dovnitř."},
+      {"word": "PATRO", "clue": "Za jedním musíš po schodech. Druhého se špičkou jazyka dotkneš i vsedě.", "explanation": "Dům může mít několik pater. Ústní patro odděluje ústní dutinu od nosní."}
+    ],
+    "avoid": ["LIST", "STRANA", "STRÁNKA", "TEXT", "ODKAZ", "ZÁLOŽKY", "ZNAČKA", "TABULKA", "PANEL", "KARTA", "OKNA", "RÁM", "SKLO", "STĚNA", "STROP", "PODLAŽÍ", "STŘECHA"]
+  },
+  {
+    "id": "spojky-cross-43-v1",
+    "start": "2027-02-01",
+    "height": 6,
+    "width": 5,
+    "seed": 72373,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Elektrikář", "Řeka", "Rovnoramenné váhy", "Činka"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "PROUD", "clue": "Jeden změříš v ampérech, jiný tě odnese od břehu.", "explanation": "Elektrikář měří elektrický proud. Proud řeky unáší vodu k ústí."},
+      {"word": "RAMENO", "clue": "Od hlavního toku může odbočit do strany. Na měřidle nese na konci misku.", "explanation": "Vedlejší rameno je část řečiště. Dvě stejně dlouhá ramena vah spojují misky se středovým závěsem."},
+      {"word": "ZÁVAŽÍ", "clue": "Jedno bývá v sadě cejchovaných mosazných kousků. Jiné nasuneš na osu v posilovně.", "explanation": "Na misku vah se klade závaží známé hmotnosti. U činky určuje zvedanou hmotnost závaží na ose."}
+    ],
+    "avoid": ["NAPĚTÍ", "TOK", "VODIČ", "VODA", "KORYTO", "PŘÍTOK", "ODBOČKA", "PÁKA", "MISKA", "KOTOUČ", "VÁHA", "HMOTNOST", "KILO"]
+  },
+  {
+    "id": "spojky-cross-29-v1",
+    "start": "2027-02-02",
+    "height": 6,
+    "width": 5,
+    "seed": 17829,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tiskárna", "Chobotnice", "Papoušek", "Pirátská loď"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "INKOUST", "clue": "Jednou pomůže, aby bylo dobře vidět písmena. Pod vodou naopak na chvíli schová svého původce.", "explanation": "Inkoustová tiskárna nanáší inkoust na papír. Chobotnice vypustí inkoust při útěku."},
+      {"word": "ZOBÁK", "clue": "Najdeš ho pod peřím i mezi osmi rameny. Ten první rozlouskne ořech, druhý si poradí s krabem.", "explanation": "Papoušek má silný zahnutý zobák. Tvrdý zobák má uprostřed ramen i chobotnice."},
+      {"word": "KAPITÁN", "clue": "Velí celé posádce. V dobrodružných obrázcích mu na rameni často sedí upovídaný pták.", "explanation": "Pirátské lodi velí kapitán. Papoušek na rameni je známý motiv z vyobrazení pirátských kapitánů."}
+    ],
+    "avoid": ["BARVA", "ČERŇ", "ČERNIDLO", "ČERNÁ", "SÉPIE", "SKVRNA", "ZOBÁKY", "ČELIST", "ČELISTI", "TLAMA", "KLEPETO", "PIRÁT", "KORZÁR", "NÁMOŘNÍK", "MOŘE", "PALUBA", "KAPITÁNI"]
+  },
+  {
+    "id": "spojky-cross-44-v1",
+    "start": "2027-02-04",
+    "height": 6,
+    "width": 5,
+    "seed": 72374,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kloboučník", "Muchomůrka", "Nevěsta", "Plesové šaty"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "KLOBOUK", "clue": "První ho napaří a vytvaruje. Druhé vyroste i s bílými tečkami.", "explanation": "Kloboučník tvaruje klobouky na formě. Barevná horní část muchomůrky je klobouk."},
+      {"word": "PRSTEN", "clue": "Na třeni je pozůstatkem závoje. Před oltářem přejde z dlaně na prst.", "explanation": "Mnohým muchomůrkám zůstává kolem třeně prsten. Nevěsta si při obřadu nasazuje snubní prsten."},
+      {"word": "VLEČKA", "clue": "Při chůzi za nevěstou hlídej dlouhý konec. Na honosné róbě se po tanečním parketu může táhnout taky.", "explanation": "Vlečka je prodloužená zadní část šatů. Mají ji některé svatební i večerní róby."}
+    ],
+    "avoid": ["KREMPA", "KLOBOUKY", "ČEPICE", "PRSTÝNEK", "ZÁVOJ", "PRSTENEC", "ŠATY", "KORUNA", "ŠPERK", "DIADEM", "ZLATO"]
+  },
+  {
+    "id": "spojky-cross-11-v1",
+    "start": "2027-02-06",
+    "height": 6,
+    "width": 5,
+    "seed": 17811,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Bubeník", "Kuře", "Letadlo", "Ventilátor"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "PALIČKA", "clue": "Jednu chytneš za dřevo a zahraješ sólo. Druhou za kost a pustíš se do večeře.", "explanation": "Bubeník hraje paličkami. Kuřecí palička je spodní část stehýnka."},
+      {"word": "KŘÍDLO", "clue": "V pekáči se připeče do křupava. U dopravního stroje pod ním často visí motor.", "explanation": "Kuře i letadlo mají křídla. To kuřecí má peří, letadlové při letu vytváří vztlak."},
+      {"word": "VRTULE", "clue": "Vpředu na malém letadle i za mřížkou na stole je z ní po zapnutí rozmazaný kruh.", "explanation": "Vrtule táhne letadlo vpřed. Ve ventilátoru vrtule rozhání vzduch po pokoji."}
+    ],
+    "avoid": ["PALIČKY", "HŮL", "HŮLKY", "KOST", "STEHNO", "STEHÝNKO", "KŘÍDLA", "LET", "PEŘÍ", "MOTOR", "MOTORY", "LOPATKA", "LOPATKY", "ROTOR"]
+  },
+  {
+    "id": "spojky-cross-45-v1",
+    "start": "2027-02-08",
+    "height": 6,
+    "width": 5,
+    "seed": 72375,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Horolezec", "Námořník", "Rádio", "Klavír"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "UZEL", "clue": "Jeden drží lano u sedáku. Stejné slovo na moři může vyjadřovat i rychlost.", "explanation": "Horolezec se jistí pomocí uzlů. Námořník uzly váže a v uzlech také měří rychlost lodě."},
+      {"word": "VLNY", "clue": "První si hlídá, aby ho nesmetly z paluby. Druhé po nich přijímá hudbu z vysílače.", "explanation": "Námořník čelí mořským vlnám. Rádio zachycuje elektromagnetické vlny."},
+      {"word": "LADĚNÍ", "clue": "Někdy hledáš stanici na stupnici, jindy správnou výšku každého tónu.", "explanation": "Laděním rádia vybereš frekvenci stanice. Laděním klavíru se nastavuje napětí jednotlivých strun."}
+    ],
+    "avoid": ["LANO", "LANA", "SMYČKA", "OSMIČKA", "VAZÁK", "VLNA", "SIGNÁL", "ANTÉNA", "ŠUM", "TÓN", "HUDBA", "FREKVENCE"]
+  },
+  {
+    "id": "spojky-cross-30-v1",
+    "start": "2027-02-09",
+    "height": 6,
+    "width": 5,
+    "seed": 17830,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Střecha", "Parabola", "Rovnice", "Detektivka"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "ANTÉNA", "clue": "Na střeše kvůli výhledu na družici často stojí její talířová varianta.", "explanation": "Parabolická anténa přijímá satelitní signál. Na mnoha domech je upevněná na střeše."},
+      {"word": "GRAF", "clue": "Na čtverečkovaném papíře do něj stačí zakreslit body, které vyhovují předpisu y = x².", "explanation": "Grafem rovnice y = x² je parabola. Stejné slovo tak vede od televizní antény až do matematiky."},
+      {"word": "ŘEŠENÍ", "clue": "Někdy má podobu čísla. Jindy na posledních stránkách vyjde najevo, kdo to udělal.", "explanation": "Řešení rovnice určí hledanou hodnotu. Řešení detektivního případu vysvětlí záhadu."}
+    ],
+    "avoid": ["TALÍŘ", "SATELIT", "DRUŽICE", "SIGNÁL", "TELEVIZE", "OBLOHA", "VÝHLED", "OSA", "KŘIVKA", "BODY", "BOD", "VRCHOL", "VÝSLEDEK", "VÝPOČET", "ZÁVĚR", "NEZNÁMÁ"]
+  },
+  {
+    "id": "spojky-cross-49-v1",
+    "start": "2027-02-11",
+    "height": 6,
+    "width": 5,
+    "seed": 72379,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Vodník", "Jízdní kolo", "Země", "Gramofon"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "DUŠE", "clue": "V pohádce se schovává pod pokličkou. Na výletě ji zalepíš, když z ní utíká vzduch.", "explanation": "Vodník si v pohádkách schovává duše do hrnečků. Duše v kole drží vzduch uvnitř pláště."},
+      {"word": "PLÁŠŤ", "clue": "Jeden jde sundat montpákou. Ten druhý sahá od zemské kůry až k jádru.", "explanation": "Plášť kola chrání duši. Zemský plášť je silná vrstva mezi kůrou a jádrem planety."},
+      {"word": "DESKA", "clue": "Jedna se pomalu podsouvá pod sousední. Tahle se točí pod přenoskou.", "explanation": "Zemská litosféra je rozlámaná na desky. Gramofonová deska nese v drážce zvukovou nahrávku."}
+    ],
+    "avoid": ["DUŠIČKA", "HRNEK", "RÁFEK", "PNEUMATIKA", "GUMA", "KŮRA", "VRSTVA", "POVRCH", "ROTACE", "OTÁČKA", "OTÁČENÍ", "KRUH", "KOTOUČ"]
+  },
+  {
+    "id": "spojky-cross-57-v1",
+    "start": "2027-02-13",
+    "height": 6,
+    "width": 5,
+    "seed": 53006,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Pohádka", "Dveře", "Mlýnek na maso", "Ulita"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "ZÁMEK", "clue": "V jedné se za jeho zdmi koná ples. U druhých v něm po návratu domů otočíš klíčem.", "explanation": "V pohádce bydlí princezna na zámku. Dveřní zámek brání otevření dveří."},
+      {"word": "KLIKA", "clue": "U vchodu ji stiskneš a pustíš. V kuchyni s ní musíš točit tak dlouho, dokud není namleto.", "explanation": "Klikou se otevírají dveře. U ručního mlýnku klikou otáčíš mlecím ústrojím."},
+      {"word": "ŠNEK", "clue": "Uvnitř mlýnku se točí a postrkuje sousta k noži. Na zahradě nosí často pruhovaný domek.", "explanation": "Šnek v mlýnku je šroubovitá součást, která posouvá maso. Živý šnek se může celý schovat do ulity."}
+    ],
+    "avoid": ["HRAD", "PALÁC", "KLÍČ", "BRÁNA", "PRÁH", "MADLO", "RUKOJEŤ", "DRŽADLO", "ŠROUB", "ZÁVIT", "SPIRÁLA", "HLEMÝŽĎ", "DOMEK", "SCHRÁNKA"]
+  },
+  {
+    "id": "spojky-cross-13-v1",
+    "start": "2027-02-15",
+    "height": 6,
+    "width": 5,
+    "seed": 17813,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kovář", "Ucho", "Revolver", "Kurník"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "KOVADLINKA", "clue": "V dílně by posloužila třeba šperkaři. V hlavě je tak malá, že se vejde mezi dvě další kůstky.", "explanation": "Kovadlinka je malá kovadlina. Ušní kovadlinka přenáší chvění mezi kladívkem a třmínkem."},
+      {"word": "BUBÍNEK", "clue": "V těle je to napjatá blanka. Ve staré westernovce se tak jmenuje nápadná kulatá část zbraně.", "explanation": "Ušní bubínek zachycuje zvuk. U revolveru se bubínek otáčí."},
+      {"word": "KOHOUT", "clue": "Jeden patří do westernu. Druhý se na dvorku hlásí o slovo ještě před budíkem.", "explanation": "Kohout je součást revolveru a také samec slepice."}
+    ],
+    "avoid": ["KOVADLINA", "KLADÍVKO", "KLADIVO", "TŘMÍNEK", "KOST", "KŮSTKA", "SLUCH", "RÁNA", "ZVUK", "VÁLEC", "BUBEN", "KOHOUTEK", "KOHOUTI", "HLUK"]
+  },
+  {
+    "id": "spojky-cross-104-v1",
+    "start": "2027-02-16",
+    "height": 6,
+    "width": 5,
+    "seed": 17104,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Ječmen", "Bouřkový mrak", "Moře", "Kadeřník"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "KROUPY", "clue": "Z jedněch je vánoční kuba. Před druhými je lepší sklidit sušák z balkonu.", "explanation": "Ječné kroupy se vyrábějí obroušením zrn. Ledové kroupy padají z mohutných bouřkových mraků."},
+      {"word": "SMRŠŤ", "clue": "Sahá-li otáčející se chobot z mraku až na hladinu, říkají jí námořníci vodní.", "explanation": "Vodní smršť je vzdušný vír mezi oblakem a vodní hladinou. Nad mořem vypadá jako úzký sloup."},
+      {"word": "PĚNA", "clue": "Na pobřeží po ní zůstane bílý lem. V salonu jí stačí dlaň na zpevnění účesu.", "explanation": "Příboj vytváří na moři pěnu. Kadeřník může do vlasů vetřít tužicí pěnu."}
+    ],
+    "avoid": ["KROUPA", "LED", "ZRNO", "ZRNA", "KRUPOBITÍ", "DÉŠŤ", "VLNA", "VLNY", "BOUŘE", "VÍR", "TORNÁDO", "PŘÍBOJ", "TUŽIDLO", "ŠAMPON"]
+  },
+  {
+    "id": "spojky-cross-31-v1",
+    "start": "2027-02-18",
+    "height": 6,
+    "width": 5,
+    "seed": 17831,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Bouřka", "Fotograf", "Zubař", "Dravá šelma"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "BLESK", "clue": "Jeden přijde dřív než zahřmění. Druhý se rozzáří přesně ve chvíli, kdy zmáčkneš spoušť.", "explanation": "Při bouřce rozzáří oblohu blesk. Fotograf si ve tmě občas pomůže vlastním bleskem."},
+      {"word": "SNÍMEK", "clue": "Jeden může zachytit úsměv. Na druhém zubař uvidí i kořeny zubů pod ním.", "explanation": "Fotograf pořizuje snímky fotoaparátem. Zubař čte rentgenový snímek chrupu."},
+      {"word": "ŠPIČÁK", "clue": "Zubař ho hledá mezi řezákem a třenovým zubem. Tygr ho při zívnutí nijak neskrývá.", "explanation": "Špičák je druh zubu. Šelmy mají nápadné špičáky uzpůsobené k uchopení kořisti."}
+    ],
+    "avoid": ["ZÁBLESK", "SVĚTLO", "ZÁŘ", "HROM", "EXPOZICE", "FOTKA", "FOTOGRAFIE", "OBRÁZEK", "RENTGEN", "ZUB", "TESÁK", "CHRUP", "ŠPIČÁKY", "TLAMA"]
+  },
+  {
+    "id": "spojky-cross-50-v1",
+    "start": "2027-02-20",
+    "height": 6,
+    "width": 5,
+    "seed": 72380,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Psací stroj", "Počítač", "Slon", "Řezbář"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "KLÁVESA", "clue": "Pod prstem cvakne. Dřív tím do papíru přes pásku udeřilo kovové písmeno.", "explanation": "Klávesa psacího stroje pohne mechanismem s písmenem. U počítače vyšle stisk klávesy elektronický signál."},
+      {"word": "PAMĚŤ", "clue": "U prvního ji můžeš přikoupit po gigabajtech. O té druhého se vyprávějí legendy.", "explanation": "Počítač používá paměť k uchování dat. O slonovi se říká, že má výbornou paměť."},
+      {"word": "SLONOVINA", "clue": "V muzeu si z ní prohlédneš drobnou řezbu. Původní majitel ji nosil přímo před chobotem.", "explanation": "Sloní kly tvoří slonovina. V minulosti z ní řezbáři vyřezávali šperky i figurky."}
+    ],
+    "avoid": ["KLÁVESNICE", "PÍSMENO", "TLAČÍTKO", "MEZERNÍK", "PÁSKA", "TISK", "ZÁZNAM", "MOZEK", "KLY", "KEL", "KOST", "DŘEVO"]
+  },
+  {
+    "id": "spojky-cross-59-v1",
+    "start": "2027-02-22",
+    "height": 6,
+    "width": 5,
+    "seed": 53040,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Vláda", "Šachy", "Lukostřelba", "Kružnice"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "ROŠÁDA", "clue": "Ve zprávách při ní ministři vystřídají křesla. U šachovnice je pohyb přesně předepsaný.", "explanation": "Personální rošáda je výměna lidí ve funkcích. Šachová rošáda přemístí v jediném tahu krále a věž."},
+      {"word": "STŘELEC", "clue": "Na šachovnici se pohybuje jen po jedné barvě. Na závodech má před sebou terč.", "explanation": "Šachový střelec táhne po diagonálách. Střelec s lukem se snaží trefit střed terče."},
+      {"word": "TĚTIVA", "clue": "Na luku ji pustíš při výstřelu. V geometrii tak pojmenuješ úsečku mezi dvěma body na obvodu.", "explanation": "Tětiva napíná ramena luku. Tětiva kružnice spojuje dva její body."}
+    ],
+    "avoid": ["VÝMĚNA", "PŘESUN", "KRÁL", "DÁMA", "MOC", "ŠÍP", "ŠÍPY", "TERČ", "ČAS", "HRA", "POHYB", "ŘÁD", "ROŠÁDY", "STŘELCI", "TAH", "TĚTIVY", "KRUH", "PRŮMĚR", "STŘED", "OBLOUK"]
+  },
+  {
+    "id": "spojky-cross-38-v1",
+    "start": "2027-02-23",
+    "height": 6,
+    "width": 5,
+    "seed": 72368,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Střelnice", "Fotoaparát", "Oko", "Zavařovačka"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "SPOUŠŤ", "clue": "Když ji zmáčkneš ukazováčkem, někde se ozve rána a jinde jen cvaknutí.", "explanation": "Na střelnici stiskneš spoušť při výstřelu. Spouští fotoaparátu pořídíš snímek."},
+      {"word": "ČOČKA", "clue": "V jednom přístroji je ze skla. Za duhovkou si mění tvar sama.", "explanation": "Objektiv fotoaparátu obsahuje čočky. Oční čočka pomáhá zaostřit světlo na sítnici."},
+      {"word": "VÍČKO", "clue": "Jedno chrání před smítkem, druhé před zkažením meruněk.", "explanation": "Oční víčko se zavře při mrknutí. Víčko zavařovací sklenice utěsní její hrdlo."}
+    ],
+    "avoid": ["MUŠKA", "TERČ", "ZÁMĚR", "HLEDÁČEK", "OSTŘENÍ", "CLONA", "ZÁVĚR", "SKLO", "SKLÍČKO", "ZORNICE", "VÍKO", "UZÁVĚR", "ZÁVIT"]
+  },
+  {
+    "id": "spojky-cross-60-v1",
+    "start": "2027-02-25",
+    "height": 6,
+    "width": 5,
+    "seed": 53057,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Adventní věnec", "Motor", "Srdce", "Dálnice"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "SVÍČKA", "clue": "Na stole jí ubývá vosk. Pod kapotou po ní při každém zážehu přeskočí jiskra.", "explanation": "Adventní svíčka hoří od knotu. Zapalovací svíčka zažehne směs v benzinovém motoru."},
+      {"word": "KOMORA", "clue": "Do jedné vstupuje krev přes chlopeň. V té druhé probíhá spalování.", "explanation": "Srdeční komory vypuzují krev do tepen. Spalovací komora motoru je prostor, v němž hoří směs."},
+      {"word": "TEPNA", "clue": "Z jedné vede cesta od srdce k tělu. Když se ucpe ta dopravní, stojí auta v koloně.", "explanation": "Tepna odvádí krev ze srdce. Důležité dálniční spojení je dopravní tepna."}
+    ],
+    "avoid": ["KNOT", "OHEŇ", "PLAMEN", "VÁLEC", "ČERPADLO", "RYTMUS", "POHON", "KREV", "ŽÍLA", "OBĚH", "PROVOZ", "JISKRA", "SVÍČKY", "KOMORY", "TEPNY"]
+  },
+  {
+    "id": "spojky-cross-51-v1",
+    "start": "2027-02-27",
+    "height": 6,
+    "width": 5,
+    "seed": 72381,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Písmo", "Šicí stroj", "Transformátory", "Atomy"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "PATKA", "clue": "U jednoho písmene ji uvidíš jako malou nožku. U stroje přitlačí látku k podavači.", "explanation": "Patka je zakončení tahu u patkového písma. Patka šicího stroje drží látku při šití."},
+      {"word": "CÍVKA", "clue": "Navineš na ni spodní nit. V elektrickém přístroji jsou podobně navinuté závity drátu.", "explanation": "Šicí stroj podává spodní nit z cívky. Transformátor využívá cívky s různými počty závitů."},
+      {"word": "JÁDRA", "clue": "Jedna bývají sestavená z tenkých plechů. Druhá v sobě soustřeďují téměř veškerou hmotnost atomů.", "explanation": "Cívky běžného síťového transformátoru obepínají železné jádro. Jádro atomu obsahuje protony a obvykle také neutrony."}
+    ],
+    "avoid": ["SERIF", "NOŽKA", "PÍSMENA", "PÁKA", "NIT", "VŘETENO", "VINUTÍ", "ZÁVIT", "DRÁT", "ŽELEZO", "PROUD", "NAPĚTÍ", "STŘED", "JÁDRO"]
+  },
+  {
+    "id": "spojky-cross-63-v1",
+    "start": "2027-03-01",
+    "height": 6,
+    "width": 5,
+    "seed": 53108,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Poštovní známka", "Ruční pila", "Vrtulník", "Visutá lanovka"],
+    "shuffle": [2, 0, 1, 3],
+    "answers": [
+      {"word": "ZOUBEK", "clue": "Po jednom přejedeš prstem na odtrženém kraji. O druhý je bezpečnější prstem nezavadit.", "explanation": "Po oddělení perforované známky zůstanou na okraji zoubky. Zoubky na ostří pily odebírají třísky."},
+      {"word": "LIST", "clue": "Truhlář ho v rámové pile napíná. Pilot má několik takových dlouhých dílů nad kabinou.", "explanation": "Pilový list nese zuby. Rotorový list vrtulníku zabírá do vzduchu."},
+      {"word": "KABINA", "clue": "V jedné slýchá pilot přes sluchátka řídící věž. Z druhé vystoupíš na horní stanici s lyžemi v ruce.", "explanation": "Kabina vrtulníku poskytuje místo pilotovi. Kabina visuté lanovky veze cestující zavěšená na laně."}
+    ],
+    "avoid": ["ZUB", "ZUBY", "ZOUBKY", "OSTŘÍ", "HRANA", "PILKA", "ZUBNÍ", "PAPÍR", "LET", "POŠTA", "VRTULE", "POHON", "HŘÍDEL", "LISTY", "ROTORY", "LANKO", "LANO", "LANOVÍ", "OKNO"]
+  },
+  {
+    "id": "spojky-cross-32-v1",
+    "start": "2027-03-02",
+    "height": 6,
+    "width": 5,
+    "seed": 17832,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Pavouk", "Tkalcovský stav", "Romanopisec", "Lékař"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "VLÁKNO", "clue": "Křižák si ho vyrobí sám. Tkadlec ho potřebuje, aby na stavu vůbec mohl začít.", "explanation": "Pavouk vypouští ze snovacích bradavek vlákno. Tkadlec proplétá vlákna osnovy a útku."},
+      {"word": "OSNOVA", "clue": "U tkalce je napnutá od začátku práce. Spisovateli se někdy rodí ještě před první větou.", "explanation": "Osnova je soustava podélných nití ve tkanině. Spisovatel si v osnově rozvrhuje budoucí příběh."},
+      {"word": "RUKOPIS", "clue": "V redakci ho rádi otevřou. Na papírku od doktora s ním míval práci hlavně lékárník.", "explanation": "Rukopis je text, který autor přichystal k vydání. Lékařský rukopis proslul tím, jak nesnadno se někdy čte."}
+    ],
+    "avoid": ["NIT", "NITĚ", "PŘÍZE", "SÍŤ", "PLETIVO", "TKANÍ", "PAVUČINA", "VLÁKNA", "PLÁN", "DÍLO", "DĚJ", "TEXT", "PÍSMO", "PODPIS", "RECEPT", "RUKA"]
+  },
+  {
+    "id": "spojky-cross-54-v1",
+    "start": "2027-03-04",
+    "height": 6,
+    "width": 5,
+    "seed": 72384,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Upír z pověsti", "Netopýr", "Ponorka", "Zákop"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "KREV", "clue": "V pověsti po ní touží noční návštěvník. Živí se jí i několik skutečných jihoamerických letounů.", "explanation": "Pověstný upír saje krev. Většina netopýrů má jiný jídelníček, ale jihoameričtí upíři krev opravdu pijí."},
+      {"word": "SONAR", "clue": "Tma mu nevadí. Vyšle krátký zvuk a z jeho návratu odhadne vzdálenost překážky.", "explanation": "Netopýrům pomáhá přírodní sonar při lovu hmyzu. Ponorka může aktivním sonarem hledat překážky pod hladinou."},
+      {"word": "PERISKOP", "clue": "Hlavu necháš bezpečně dole. Nahoru se vystrčí jen optika.", "explanation": "Ponorka těsně pod hladinou může pozorovat okolí periskopem. Zákopový periskop umožní výhled nad okraj zákopu."}
+    ],
+    "avoid": ["OZVĚNA", "ECHO", "ZVUK", "ODRAZ", "ECHOLOKACE", "ULTRAZVUK", "KŘÍDLA", "NOC", "TMA", "ZUBY", "ŠPIČÁKY", "OČI", "OPTIKA", "ZRCADLA", "HLEDÁČEK", "DALEKOHLED"]
+  },
+  {
+    "id": "spojky-cross-20-v1",
+    "start": "2027-03-06",
+    "height": 6,
+    "width": 5,
+    "seed": 17820,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Banka", "Fotbalový rozhodčí", "Parní stroj", "Kynutý knedlík"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "KARTA", "clue": "Po jedné dostaneš svůj nákup. Po druhé můžeš jít rovnou do šatny.", "explanation": "Banka vydává platební kartu. Rozhodčí může hráči ukázat červenou kartu."},
+      {"word": "PÍŠŤALKA", "clue": "Na hřišti ji stačí zvednout k ústům. Na parním stroji se o pronikavý tón postará pára.", "explanation": "Rozhodčí signalizuje píšťalkou. Parní stroje mívaly signální píšťalku napájenou párou."},
+      {"word": "PÁRA", "clue": "Na jeden oběd stačí v hrnci vložka nad hladinou. Ve válci lokomotivy stejná věc pohání píst.", "explanation": "Kynutý knedlík se dá uvařit v páře. V parním stroji pára pohání píst."}
+    ],
+    "avoid": ["KARTY", "PLAST", "TREST", "POKUTA", "PÍŠŤALA", "HVIZD", "ZVUK", "PÍSKÁNÍ", "SVIST", "VODA", "HORKO", "TEPLO", "VAR", "KOTEL", "KLAPKA"]
+  },
+  {
+    "id": "spojky-cross-48-v1",
+    "start": "2027-03-08",
+    "height": 6,
+    "width": 5,
+    "seed": 72378,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Atlas světa", "Florista", "Krejčí", "Akupunkturista"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "VAZBA", "clue": "V dílně rozhoduje o tom, jak se kniha otvírá. V květinářství určuje, jak vedle sebe sedí pivoňky a zeleň.", "explanation": "Listy tištěného atlasu pohromadě drží knižní vazba. Florista při vazbě sestavuje kytici."},
+      {"word": "STUHA", "clue": "Na kytici z ní uvážeš mašli. Do švu slavnostních šatů ji můžeš všít jako ozdobu.", "explanation": "Florista váže kytice ozdobnou stuhou. Krejčí ji může použít třeba na lem šatů."},
+      {"word": "JEHLY", "clue": "Krejčí je navléká. Ty v ordinaci jsou jemné a ouško jim nechybí, protože ho vůbec nepotřebují.", "explanation": "Krejčí šije jehlami s ouškem. Akupunkturista používá tenké jehly bez ouška."}
+    ],
+    "avoid": ["NIT", "NŮŽKY", "PAPÍR", "DESKY", "KYTICE", "MAŠLE", "STUŽKA", "LEM", "JEHLA", "SMRK", "JEHLIČÍ", "BOD", "BODY", "LÉČBA"]
+  },
+  {
+    "id": "spojky-cross-62-v1",
+    "start": "2027-03-09",
+    "height": 6,
+    "width": 5,
+    "seed": 53091,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Teploměr", "Kompas", "Švadlena", "Film"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "STUPNICE", "clue": "Na jednom odečteš osmatřicet a jdeš si lehnout. Na druhém tě devadesát vede na východ.", "explanation": "Ze stupnice teploměru se čte teplota. Na kompasu je stupnice ve stupních kolem celé růžice."},
+      {"word": "JEHLA", "clue": "Ta v pouzdře se otočí sama na sever. Ta v ruce se bez navlečení daleko nedostane.", "explanation": "Magnetická jehla v kompasu ukazuje směr. Švadlena vede nit ouškem jehly."},
+      {"word": "STŘIH", "clue": "Jeden se překresluje na látku. Druhý může hrdinu přenést z Prahy na pláž během jediného mrknutí.", "explanation": "Švadlena si podle střihu připraví díly oděvu. Filmový střih spojuje jeden záběr s dalším."}
+    ],
+    "avoid": ["STUPEŇ", "RUČIČKA", "STŘELKA", "SMĚR", "SEVER", "MĚŘENÍ", "TEPLOTA", "NIT", "ŠITÍ", "NŮŽKY", "ŘEZ", "LÁTKA", "JEHLY", "STEHY", "MONTÁŽ", "ZÁBĚR", "SESTŘIH", "KOSTÝM", "ROLE", "PÁS", "PLÁTNO"]
+  },
+  {
+    "id": "spojky-cross-56-v1",
+    "start": "2027-03-11",
+    "height": 6,
+    "width": 5,
+    "seed": 72386,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Hrnčířský kruh", "Pračka", "Volby", "Zpěvák"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "OTÁČKY", "clue": "Při vytahování hrdla vázy si je hlídáš nohou. Při ždímání jde jejich počet za minutu do stovek i tisíců.", "explanation": "U hrnčířského kruhu se dají otáčky měnit podle toho, jak hlína klouže pod rukama. Na pračce se nastavují otáčky odstřeďování."},
+      {"word": "PROGRAM", "clue": "Před praním si ho vybereš otočným voličem. Před hlasováním si ho můžeš přečíst.", "explanation": "Prací program určuje, jak proběhne praní. Volební program představuje záměry kandidující strany."},
+      {"word": "HLAS", "clue": "Jeden propůjčíš kandidátovi. Druhý si šetříš, když tě zítra čeká koncert.", "explanation": "Ve volbách odevzdáváš hlas. Zpěvák pracuje s hlasem jako s hudebním nástrojem."}
+    ],
+    "avoid": ["MOTOR", "POHON", "ROTACE", "KOLO", "KOTOUČ", "CYKLUS", "REŽIM", "PLÁN", "STRANA", "URNA", "VÝBĚR", "TÓN", "NOTY", "PÍSEŇ"]
+  },
+  {
+    "id": "spojky-cross-64-v1",
+    "start": "2027-03-13",
+    "height": 6,
+    "width": 5,
+    "seed": 53125,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kůň", "Housle", "Tenisová raketa", "Pánev na smažení"],
+    "shuffle": [1, 3, 2, 0],
+    "answers": [
+      {"word": "ŽÍNĚ", "clue": "Z koňského ocasu vedou až mezi pravou ruku houslisty a struny.", "explanation": "Koňské žíně se napínají do smyčce. Při tahu se třou o houslové struny."},
+      {"word": "STRUNA", "clue": "Při jednom úderu ji rozechvěje tenisák. Na koncertě na ni můžeš i brnknout.", "explanation": "Na houslích určuje tón chvějící se struna. Tenisový výplet tvoří napnuté struny."},
+      {"word": "RUKOJEŤ", "clue": "Na kurtu dostane novou omotávku. U sporáku ji raději nenech trčet do uličky.", "explanation": "Za rukojeť držíš tenisovou raketu i rozpálenou pánev."}
+    ],
+    "avoid": ["SMYČEC", "OCAS", "ŽÍNĚNÝ", "VÝPLET", "RÁM", "TĚLO", "KRK", "MADLO", "DRŽADLO", "DRŽÁK", "OMOTÁVKA", "STRUNY", "RUKOJETI"]
+  },
+  {
+    "id": "spojky-cross-81-v1",
+    "start": "2027-03-15",
+    "height": 6,
+    "width": 5,
+    "seed": 17081,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Pokladna", "Herec", "Hokejový brankář", "Boxer"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "ROLE", "clue": "Když u pokladny dojde, nevytiskne se účtenka. Herci ji může nabídnout režisér.", "explanation": "Do pokladny se vkládá role papíru. Herec se učí roli, kterou má hrát."},
+      {"word": "MASKA", "clue": "Před kamerou mění tvář. Před brankou ji chrání.", "explanation": "Herecká maska promění vzhled postavy. Brankářská maska zachytí i prudkou střelu."},
+      {"word": "RUKAVICE", "clue": "Jeden do ní chytá puky, druhý ji má při úderu sevřenou v pěst.", "explanation": "Hokejový brankář používá různé rukavice pro levou a pravou ruku. Boxer má na obou rukou polstrované rukavice."}
+    ],
+    "avoid": ["HELMA", "HELMY", "LAPAČKA", "RING", "PĚSTI", "PAPÍR", "TISK", "PŘILBA", "CHRÁNIČ", "LED", "SPORT", "ZÁPAS"]
+  },
+  {
+    "id": "spojky-cross-61-v1",
+    "start": "2027-03-16",
+    "height": 6,
+    "width": 5,
+    "seed": 53074,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Stavební jeřáb", "Řeka", "Vodní mlýn", "Palačinka"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "RAMENO", "clue": "Na stavbě se pod ním houpe břemeno. V lužním lese může být i slepé.", "explanation": "Jeřáb zvedá náklad na dlouhém rameni. Říční rameno je postranní větev vodního toku."},
+      {"word": "NÁHON", "clue": "Kdyby voda tekla jen hlavním korytem, mlýnské kolo o kus dál by se netočilo. Mlynář jí tedy nechal vykopat vlastní cestu.", "explanation": "Náhon přivádí k mlýnu vodu odvedenou z řeky."},
+      {"word": "MOUKA", "clue": "Než přijde mléko a vejce, nasypeš do mísy to, kvůli čemu se v mlýně točí kameny.", "explanation": "Ve mlýně se z obilí mele mouka. Palačinkové těsto drží pohromadě díky mouce a vejcím."}
+    ],
+    "avoid": ["KLADKA", "HÁK", "MOST", "NÁBŘEŽÍ", "VODA", "KOLO", "JEZ", "TOK", "KORYTO", "KANÁL", "STOKA", "ZRNO", "SKLOVINA", "KAZ", "KAMENY", "MLÉKO", "TĚSTO", "VEJCE", "ZRNO", "OBILÍ", "VODA", "KÁMEN"]
+  },
+  {
+    "id": "spojky-cross-47-v1",
+    "start": "2027-03-18",
+    "height": 6,
+    "width": 5,
+    "seed": 72377,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sklář", "Kostel", "Loď", "Hokej"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "VITRÁŽ", "clue": "Slunce skrz ni nakreslí na podlahu modré, zelené i červené skvrny.", "explanation": "Sklář či vitrážník sestavuje vitráž z barevných skel. V kostele jí bývají vyplněná okna."},
+      {"word": "ZVON", "clue": "Na moři kdysi vyzváněl hlídky. Na věži ohlašuje třeba poledne.", "explanation": "Lodní zvon slouží k předávání signálů na palubě. Kostelní zvon svolává věřící a ohlašuje čas."},
+      {"word": "KAPITÁN", "clue": "První má poslední slovo na můstku. Druhého poznáš na ledě podle céčka na dresu.", "explanation": "Kapitán velí lodi. V hokeji má kapitán mužstva na dresu písmeno C."}
+    ],
+    "avoid": ["SKLO", "OKNO", "TABULE", "MOZAIKA", "VĚŽ", "LANO", "SIRÉNA", "ROLNIČKA", "HODINY", "POSÁDKA", "MUŽSTVO", "TÝM", "VELITEL", "DŘEVO", "LED"]
+  },
+  {
+    "id": "spojky-cross-66-v1",
+    "start": "2027-03-20",
+    "height": 6,
+    "width": 5,
+    "seed": 53159,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sako", "Tenis", "Restaurace", "Satelitní televize"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "LOKET", "clue": "Na rukávu bývá v tom místě kožená záplata. Když tě rozbolí po pár hrách s raketou, možná se před ním objeví slovo tenisový.", "explanation": "Sako se rádo prošoupe na lokti. Tenisový loket je pojmenování pro bolestivé přetížení v okolí loketního kloubu."},
+      {"word": "SERVIS", "clue": "Na kurtu rozhoduje o jeho kvalitě také nadhoz. U stolu si ho všimneš, když na jídlo dlouho čekáš.", "explanation": "Servis je tenisové podání. V restauraci se slovem servis označuje obsluha hostů."},
+      {"word": "TALÍŘ", "clue": "Z jednoho sníš hlavní chod. Ten druhý se natáčí směrem k družici.", "explanation": "V restauraci přinesou jídlo na talíři. Satelitní talíř je běžné označení pro parabolickou anténu."}
+    ],
+    "avoid": ["ROZHODČÍ", "ČÁRA", "SÍŤ", "MÍČ", "KURT", "ÚDER", "OBSLUHA", "HOST", "JÍDLO", "NÁDOBÍ", "MISKA", "ŠÁLEK", "SOUPRAVA", "TALÍŘE", "PŘÍJEM", "OBRAZ", "PŘENOS", "ANTÉNA"]
+  },
+  {
+    "id": "spojky-cross-53-v1",
+    "start": "2027-03-22",
+    "height": 6,
+    "width": 5,
+    "seed": 72383,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Park", "Tělocvična", "Papoušek", "Králík"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "LAVIČKA", "clue": "Ve stínu kaštanu se na ni posadíš. Při tělocviku přes ni můžeš přeskakovat.", "explanation": "Parková lavička slouží k odpočinku. Tělocvičná lavička je dlouhé nářadí pro cvičení rovnováhy a přeskoky."},
+      {"word": "HRAZDA", "clue": "V tělocvičně se na ní člověk zhoupne. Ptákovi může sloužit jako místo k přistání.", "explanation": "Na gymnastické hrazdě se cvičí přemety i veletoče. Papoušek si může přesednout na ptačí hrazdu."},
+      {"word": "KLEC", "clue": "Jednomu do ní zavěsíš bidýlko. Druhému tam dáš jesličky se senem.", "explanation": "Papoušek může bydlet v ptačí kleci. V kleci s dostatkem prostoru lze doma chovat i králíka."}
+    ],
+    "avoid": ["PRSTENCE", "PRSTENEC", "KRUH", "KOLO", "OBRUČ", "TYČ", "BIDLO", "BIDÝLKO", "HOUPAČKA", "VOLIÉRA", "KRMENÍ", "MISKA", "MŘÍŽ", "LAVICE", "LAVIČKY", "SEDÁTKO", "STROM", "HŘIŠTĚ"]
+  },
+  {
+    "id": "spojky-cross-67-v1",
+    "start": "2027-03-23",
+    "height": 6,
+    "width": 5,
+    "seed": 53176,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Čeština", "Ústa", "Katedrála", "Motocykl"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "JAZYK", "clue": "Jedním se domluvíš v Brně i v Praze. Druhým si po obědě přejedeš po zubech.", "explanation": "Čeština je slovanský jazyk. Jazyk v ústech pomáhá tvarovat hlásky a vnímat chuť."},
+      {"word": "KLENBA", "clue": "Nad jazykem ji nahmatáš i se zavřenou pusou. V chrámové lodi musíš pořádně zaklonit hlavu.", "explanation": "Tvrdé patro tvoří klenbu ústní dutiny. Klenba katedrály spojuje nosné stěny a pilíře."},
+      {"word": "ROZETA", "clue": "Při pohledu zvenku v ní bývá barevné sklo. Na zadním kole motorky do ní zabírá řetěz.", "explanation": "Rozeta je zdobené kruhové okno, typické třeba pro gotickou katedrálu. U motocyklu se tak říká velkému zadnímu řetězovému kolu."}
+    ],
+    "avoid": ["PATRO", "OBLOUK", "ŽEBRO", "SLOUP", "OPORA", "PODPORA", "KÁMEN", "PATA", "ŠPIČKA", "PODEŠEV", "KŮŽE", "ZUB", "KOSTEL", "JAZYKY", "ŘEČ", "HLAS", "HOVOR", "SLOVO", "OKNO", "RŮŽICE", "RŮŽE", "KOLO", "VITRÁŽ", "OZUBENÍ", "ŘETĚZ"]
+  },
+  {
+    "id": "spojky-cross-33-v1",
+    "start": "2027-03-25",
+    "height": 6,
+    "width": 5,
+    "seed": 72363,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kohout", "Střecha", "Klempíř", "Opravář rádia"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "HŘEBEN", "clue": "Jeden ční nad zobákem, druhý spojuje dvě šikmé plochy.", "explanation": "Kohout nosí červený hřeben na hlavě. Hřeben střechy je její nejvyšší hrana."},
+      {"word": "OKAP", "clue": "Za deště má plné koryto. Řemeslník ho ohne z plechu na míru.", "explanation": "Okap odvádí vodu ze střechy. Klempíř umí vyrobit žlab i svod."},
+      {"word": "PÁJEČKA", "clue": "Její hrot umí spojit dva kusy plechu i tenký drátek s plošným spojem.", "explanation": "Klempíř spojuje plechy páječkou. Opravář rádia používá jemnější páječku na kontakty součástek."}
+    ],
+    "avoid": ["KOROUHEV", "KOROUHVIČKA", "TAŠKA", "ŽLAB", "SVOD", "ROURA", "TRUBKA", "HŘEBENY", "OKAPY", "KOV", "KLADIVO", "PLECH", "PLECHY", "PÁJKA", "CÍN", "ZINEK", "ANTÉNA", "ANTÉNY", "DRÁT", "SPOJ"]
+  },
+  {
+    "id": "spojky-cross-12-v1",
+    "start": "2027-03-27",
+    "height": 6,
+    "width": 5,
+    "seed": 17812,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tiramisu", "Baletka", "Hora", "Jízdní kolo"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "PIŠKOT", "clue": "V italském dezertu nasákne kávou. Jeho jmenovce si při tréninku tanečnice nazouvá na nohy.", "explanation": "Cukrářské piškoty tvoří vrstvy tiramisu. Baletní piškoty jsou měkké cvičné boty."},
+      {"word": "ŠPIČKA", "clue": "Na jednu se tanečnice zvedne. Druhá vykukuje z mraků.", "explanation": "Baletka tančí na špičkách. Ostrému vrcholku hory říkáme špička."},
+      {"word": "SEDLO", "clue": "Turista si tady mezi vrcholy může odpočinout. Cyklista si totéž nastaví do správné výšky.", "explanation": "Horské sedlo je sníženina mezi dvěma vrcholy. Na sedle kola se sedí."}
+    ],
+    "avoid": ["PIŠKOTY", "BOTA", "BOTY", "ŠPIČKY", "VRCHOL", "VRŠEK", "PALEC", "KOPEC", "SEDLA", "SEDÁTKO", "PRŮSMYK", "PŘEVOD", "CESTA"]
+  },
+  {
+    "id": "spojky-cross-41-v1",
+    "start": "2027-03-29",
+    "height": 6,
+    "width": 5,
+    "seed": 72371,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Automobil", "Klavír", "Pták", "Polštář"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "PEDÁL", "clue": "Nohou můžeš přidat plyn nebo nechat tón znít, i když už prsty pustily klávesu.", "explanation": "V autě se pedálem přidává plyn. Pravý pedál klavíru zvedá dusítka a nechá struny doznít."},
+      {"word": "KŘÍDLO", "clue": "V koncertní síni stojí na třech nohách. Za oknem jím vrabec mává.", "explanation": "Velký vodorovný klavír se nazývá křídlo. Ptákovi slouží křídlo k letu."},
+      {"word": "PEŘÍ", "clue": "První ho sám načechrá zobákem. Ve druhém ho načechráš rukama.", "explanation": "Ptáka chrání peří. Tradiční polštáře se plní draným peřím nebo prachovým peřím."}
+    ],
+    "avoid": ["PEDÁLY", "PLYN", "BRZDA", "STRUNA", "TÓN", "KŘÍDLA", "LET", "PEŘÍČKO", "PÍRKO", "PRACHOVÉ", "PRACH"]
+  },
+  {
+    "id": "spojky-cross-68-v1",
+    "start": "2027-03-30",
+    "height": 6,
+    "width": 5,
+    "seed": 53193,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Štětec", "Divočák", "Běžkař", "Svíčka"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "ŠTĚTINA", "clue": "Ve štětci drží mezi ostatními v kovové objímce. Na hřbetě divočáka se dokáže pěkně naježit.", "explanation": "Tuhé prasečí štětiny se používají do štětců. Divočák je nosí v srsti."},
+      {"word": "STOPA", "clue": "V jedné se otisknou spárky. Do druhé se pohodlně vejdou dvě úzké lyže.", "explanation": "Divočák za sebou zanechává stopy. Běžkař se drží lyžařské stopy."},
+      {"word": "VOSK", "clue": "Na lyžích záleží i na tom, kolik je venku stupňů. Kolem knotu se teplem rozpouští.", "explanation": "Běžkař vybírá vosk podle sněhu a teploty. Tělo svíčky je také z vosku."}
+    ],
+    "avoid": ["SRST", "CHLUP", "CHLUPY", "ŠTĚTINY", "BARVA", "LES", "SNÍH", "SKLUZNICE", "MAZÁNÍ", "PARAFÍN", "OHEŇ", "PLAMEN", "STOPY", "VOSKY"]
+  },
+  {
+    "id": "spojky-cross-26-v1",
+    "start": "2027-04-01",
+    "height": 6,
+    "width": 5,
+    "seed": 17826,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Bednář", "Pivo", "Moře", "Elektrikář"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "BEČKA", "clue": "Bednář ji stáhne obručemi. Hostinský z ní pak může čepovat.", "explanation": "Bednář skládá bečku z dřevěných dužin. Pivo se dřív do hospod rozváželo v takových bečkách."},
+      {"word": "PĚNA", "clue": "Na pobřeží se po ní hned zavře voda. V půllitru by měla chvilku vydržet.", "explanation": "Pěna vzniká na lámajících se mořských vlnách. Pivo má pěnu na hladině po načepování."},
+      {"word": "PROUD", "clue": "Jedním směrem tě unáší od břehu. Ten ve vodiči změříš v ampérech.", "explanation": "Mořský proud přenáší vodu na velké vzdálenosti. Elektrikář měří elektrický proud."}
+    ],
+    "avoid": ["SUD", "SUDY", "SOUDEK", "SUDOVÝ", "DŘEVO", "PÍPA", "PŮLLITR", "VODA", "PIVO", "BUBLINA", "BUBLINY", "VLNA", "VLNY", "SŮL", "NAPĚTÍ", "VODIČ"]
+  },
+  {
+    "id": "spojky-cross-52-v1",
+    "start": "2027-04-03",
+    "height": 6,
+    "width": 5,
+    "seed": 72382,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Skokan na lyžích", "Zubař", "Strom", "Ptačí hnízdo"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "MŮSTEK", "clue": "Na jednom se závodník rozjede do stopy. Druhý překlenuje mezeru mezi dvěma zuby.", "explanation": "Skokanský můstek dává lyžaři prostor k rozjezdu a skoku. Zubař můstkem nahrazuje chybějící zuby."},
+      {"word": "KOŘEN", "clue": "Ten první drží zub v čelisti. Druhý čerpá vláhu z půdy.", "explanation": "Zub je upevněný v čelisti kořenem. Strom má v zemi celý kořenový systém."},
+      {"word": "VĚTEV", "clue": "Některá sahá ze stromu přes plot k sousedům. Na rozsoše takové opory si kos postaví hnízdo.", "explanation": "Větev vyrůstá z kmene stromu. Ptáci si na vhodné větvi mohou postavit hnízdo."}
+    ],
+    "avoid": ["MOST", "MOSTEK", "SKOK", "LYŽE", "PRKNO", "KORUNA", "KORUNKA", "DŘEVO", "VĚTVE", "KMEN", "ROD", "RODINA", "LIST", "LISTY", "ROZSOCHA", "VĚTVIČKA", "VĚTVIČKY"]
+  },
+  {
+    "id": "spojky-cross-58-v1",
+    "start": "2027-04-05",
+    "height": 6,
+    "width": 5,
+    "seed": 53023,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Telefon", "Mozek", "Dub", "Král"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "PAMĚŤ", "clue": "Fotky ji dokážou zaplnit. Z té vlastní se ti občas vykouří i jméno dobrého známého.", "explanation": "Paměť telefonu uchovává data. Díky paměti mozku si člověk vybaví jméno i obličej."},
+      {"word": "KŮRA", "clue": "Pod jednou najdeš dřevo. Ta druhá se ti vejde pod čelo díky spoustě závitů.", "explanation": "Kůra chrání kmen dubu. Mozková kůra tvoří zvrásněnou vnější vrstvu velkého mozku."},
+      {"word": "KORUNA", "clue": "Z té v lese trčí větve. Na té v pokladnici se blýskají kameny.", "explanation": "Korunu dubu tvoří větve s listím. Královská koruna je součástí korunovačních klenotů."}
+    ],
+    "avoid": ["PAMĚTI", "SÍŤ", "DATA", "KAPACITA", "HLAVA", "ZÁVIT", "JÁDRO", "DŘEVO", "KOŘEN", "LIST", "ŽEZLO", "TRŮN", "KORUNY"]
+  },
+  {
+    "id": "spojky-cross-84-v1",
+    "start": "2027-04-06",
+    "height": 6,
+    "width": 5,
+    "seed": 17084,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kovadlina", "Atletika", "Letiště", "Nemocnice"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "KLADIVO", "clue": "V kovárně s ním buší do rozžhavené podkovy. V sektoru se s ním atlet několikrát otočí.", "explanation": "Kovář udeří kladivem do kovu na kovadlině. Atletické kladivo je koule na ocelovém drátu."},
+      {"word": "DRÁHA", "clue": "Na stadionu mívá osm pruhů. Na letišti na ní přistávají letadla.", "explanation": "Běžci závodí na atletické dráze. Piloti přistávají na vzletové a přistávací dráze."},
+      {"word": "RENTGEN", "clue": "Kufr ani zlomená ruka se před ním neschovají.", "explanation": "Rentgen na letišti prosvítí zavazadlo. V nemocnici umožní lékaři prohlédnout kost."}
+    ],
+    "avoid": ["OVÁL", "OVÁLY", "KOVÁŘ", "KOULE", "LETADLO", "PLOCHA", "START", "CÍL", "SKENER", "SNÍMEK", "KOV", "KOVY"]
+  },
+  {
+    "id": "spojky-cross-72-v1",
+    "start": "2027-04-08",
+    "height": 6,
+    "width": 5,
+    "seed": 53261,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tovární komín", "Vysavač", "Slon", "Kulečník"],
+    "shuffle": [1, 3, 2, 0],
+    "answers": [
+      {"word": "ROURA", "clue": "Na jednom konci ústí nad střechou, na druhém do kotelny. Při úklidu do ní můžeš omylem vcucnout ponožku.", "explanation": "Kouř z továrny odvádí komínová roura. Vysavač sbírá prach dlouhou sací rourou."},
+      {"word": "CHOBOT", "clue": "Má ho slon i vysavač z dětského vyprávění. Sloním se dá vedle vysávání ještě pěkně zatroubit.", "explanation": "Slon si chobotem podá potravu i nasaje vodu. Ohebná hadice vysavače se pro svůj tvar nazývá chobot."},
+      {"word": "SLONOVINA", "clue": "Dnes bys v kulečníkové kouli hledal syntetickou pryskyřici. Dřív za sadu koulí zaplatil i slon.", "explanation": "Dříve se kulečníkové koule soustružily ze slonoviny. Slonovina je tvrdá tkáň sloních klů."}
+    ],
+    "avoid": ["TRUBKA", "TAH", "VZDUCH", "KOUŘ", "PRACH", "HADICE", "SÁNÍ", "HUBICE", "KLY", "KEL", "KOULE", "STŮL", "TÁGO", "DÝM"]
+  },
+  {
+    "id": "spojky-cross-87-v1",
+    "start": "2027-04-10",
+    "height": 6,
+    "width": 5,
+    "seed": 17087,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Bubeník", "Ucho", "Zlatník", "Ryzost"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "BUBÍNEK", "clue": "V orchestru se chvěje pod paličkou. Ten v hlavě rozechvěje samotný zvuk.", "explanation": "Na malý bubínek hraje bubeník. Ušní bubínek přenáší chvění na sluchové kůstky."},
+      {"word": "NÁUŠNICE", "clue": "V dílně jí zapínání teprve přidělají. Při nošení může viset z lalůčku.", "explanation": "Zlatník vyrábí náušnice. Nosí se na uchu, často přímo v ušním lalůčku."},
+      {"word": "PUNC", "clue": "Zlatník na kovu hledá droboučkou úřední značku. Pod lupou z ní vyčte ryzost šperku.", "explanation": "Punc je úřední značka na výrobku z drahého kovu. U šperku dokládá ryzost použitého kovu."}
+    ],
+    "avoid": ["BLÁNA", "SLUCH", "ZVUK", "PALIČKA", "KROUŽEK", "ŠPERK", "ŠPERKY", "RYZOST", "ZLATO", "ZNAČKA", "CEJCH", "LALŮČEK"]
+  },
+  {
+    "id": "spojky-cross-74-v1",
+    "start": "2027-04-12",
+    "height": 6,
+    "width": 5,
+    "seed": 53295,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sedlář", "Řezník", "Guláš", "Parní lokomotiva"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "KŮŽE", "clue": "Jeden ji z poraženého zvířete stáhne. K druhému se dostane až vydělaná v koželužně.", "explanation": "Řezník stahuje zvířecí kůži. Sedlář z vyčiněné kůže řeže díly sedla a řemení."},
+      {"word": "KLIŽKA", "clue": "Na pultě ji poznáš podle pruhů vaziva. Pomalé dušení je přesně to, co potřebuje.", "explanation": "Řezník odděluje hovězí kližku z nohou dobytka. Na guláš je oblíbená, protože při dlouhém dušení změkne."},
+      {"word": "KOTEL", "clue": "Na táboře se pod něj přikládá, aby se uvařilo jídlo pro celou výpravu. Na dráze aby pára pohnula písty.", "explanation": "Guláš pro velkou společnost se může vařit v kotli. V lokomotivním kotli vzniká pára pro pohon stroje."}
+    ],
+    "avoid": ["ŘEMEN", "NŮŽ", "ÚSEŇ", "USEŇ", "HOVĚZÍ", "MASO", "PLEC", "LŮJ", "KOŘENÍ", "HRNEC", "PÁRA", "OHEŇ", "TOPENIŠTĚ", "VODA", "KOTLÍK"]
+  },
+  {
+    "id": "spojky-cross-90-v1",
+    "start": "2027-04-13",
+    "height": 6,
+    "width": 5,
+    "seed": 17090,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Klobouk", "Kouzelník", "Dirigent", "Valčík"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "KRÁLÍK", "clue": "Do cilindru se před vystoupením díváš marně. Po kouzelníkově gestu z něj vykouknou uši.", "explanation": "Ke klasickým kouzelnickým číslům patří vykouzlení králíka z klobouku."},
+      {"word": "HŮLKA", "clue": "Kouzlu stačí mávnutí. Hudebníci při něm musí ještě vědět, kdy nastoupit.", "explanation": "Kouzelník má kouzelnou hůlku. Dirigentské hůlce se říká taktovka."},
+      {"word": "TAKT", "clue": "Ruka před orchestrem ho ukazuje. Při valčíku do něj napočítáš do tří.", "explanation": "Dirigent udává takt celému orchestru. Valčík má třídobý takt."}
+    ],
+    "avoid": ["CILINDR", "KRÁLÍCI", "ZAJÍC", "UŠÁK", "TAKTOVKA", "PRUT", "TYČKA", "TYČ", "GESTO", "DOBA", "RYTMUS", "TANEC"]
+  },
+  {
+    "id": "spojky-cross-46-v1",
+    "start": "2027-04-15",
+    "height": 6,
+    "width": 5,
+    "seed": 72376,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Pavouk", "Žárovka", "Láhev", "Sopka"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "VLÁKNO", "clue": "Za jedno se dá viset pod větví. Druhé svítí, když se pořádně rozžhaví.", "explanation": "Pavouk spřádá pevné hedvábné vlákno. V klasické žárovce svítí rozžhavené wolframové vlákno."},
+      {"word": "ZÁVIT", "clue": "Na patici i pod uzávěrem hledej stejnou šroubovici.", "explanation": "Žárovku se závitovou paticí zašroubuješ do objímky. Stejně se šroubuje víčko na závit láhve."},
+      {"word": "HRDLO", "clue": "Tudy může ven víno i rozžhavená hornina. Záleží, co právě stojí před tebou.", "explanation": "Hrdlem láhve vytéká tekutina. Sopečným hrdlem vystupuje magma k povrchu."}
+    ],
+    "avoid": ["VLÁKNA", "NIT", "NITĚ", "PAVUČINA", "DRÁT", "SPIRÁLA", "ŠROUB", "PATICE", "OBJÍMKA", "SKLO", "SKLÍČKO", "BAŇKA", "SKLENĚNÁ", "UZÁVĚR", "ZÁTKA", "HLTAN", "ÚSTÍ", "JÍCEN", "KOMÍN", "SOPKA", "KRÁTER"]
+  },
+  {
+    "id": "spojky-cross-77-v1",
+    "start": "2027-04-17",
+    "height": 6,
+    "width": 5,
+    "seed": 53346,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Křižovatka", "Divadlo", "Soud", "Trojúhelník"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "SEMAFOR", "clue": "Na ulici na něm čekáš na zelenou. Stejné slovo svítí nad vchodem do pražského divadla Jiřího Suchého.", "explanation": "Semafor řídí provoz na křižovatce. Semafor je také jméno divadla, kde vznikaly písničky Suchého a Šlitra."},
+      {"word": "LÍČENÍ", "clue": "Herci při něm sedávají před zrcadlem. U soudu se při něm výjimečně musí postavit celý sál.", "explanation": "Divadelní líčení promění tvář herce pro jeho roli. Hlavní líčení je jednání před trestním soudem."},
+      {"word": "STRANA", "clue": "Ve sporu může být žalující nebo žalovaná. V geometrii její délku označíš třeba malým a.", "explanation": "Žalobce a žalovaný jsou strany soudního sporu. Trojúhelník má tři strany."}
+    ],
+    "avoid": ["ZELENÁ", "SVĚTLO", "SIGNÁL", "PROVOZ", "HEREC", "MASKA", "DRAMA", "SÁL", "ROLE", "SCÉNA", "OBHAJOBA", "ŘÍZENÍ", "ÚHEL", "HRANA", "VRCHOL", "VÝSTRAHA", "STRANY"]
+  },
+  {
+    "id": "spojky-cross-96-v1",
+    "start": "2027-04-19",
+    "height": 6,
+    "width": 5,
+    "seed": 17096,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Rozhodčí", "Konvice", "Teplárna", "Kominík"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "PÍŠŤALKA", "clue": "Jeden do ní foukne po faulu. Na sporáku se místo něj opře do práce pára.", "explanation": "Rozhodčí zapíská na píšťalku. Pískací konvice má píšťalku v hubičce."},
+      {"word": "PÁRA", "clue": "Z jedné nádoby uniká hubičkou. Z druhého zařízení se dá rozvádět až k odběratelům.", "explanation": "Z vroucí vody v konvici vzniká pára. Některé teplárny dodávají do parovodů páru na vytápění."},
+      {"word": "KOMÍN", "clue": "Nad areálem s kotli bývá vidět už zdálky. K tomu domácímu se vymetací kartáč spouští ze střechy.", "explanation": "Teplárna odvádí spaliny komínem. Kominík se stará o čištění a kontrolu komínů."}
+    ],
+    "avoid": ["HVIZD", "PÍSKOT", "PÍŠŤALA", "ZVUK", "KOTEL", "VODA", "TEPLO", "VAR", "KOUŘ", "SAZE", "KARTÁČ", "ŠTĚTKA", "UHLÍ"]
+  },
+  {
+    "id": "spojky-cross-78-v1",
+    "start": "2027-04-20",
+    "height": 6,
+    "width": 5,
+    "seed": 53363,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Hasič", "Zahradník", "Krejčí", "Školní tabule"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "HADICE", "clue": "Jednu nasadíš na hydrant. Druhou po zalití záhonů stočíš k zahradnímu kohoutku.", "explanation": "Hasičskou hadicí proudí voda k požáru. Zahradník zalévá zahradní hadicí."},
+      {"word": "NŮŽKY", "clue": "Na záhoně jejich břity zkracují výhony. U střihacího stolu dělí látku podle papírové předlohy.", "explanation": "Zahradnické nůžky prořezávají rostliny. Krejčovské nůžky stříhají látku."},
+      {"word": "KŘÍDA", "clue": "Na tmavé látce s ní vyznačíš střih. Z tabule po hodině zmizí jedním tahem mokré houby.", "explanation": "Krejčovská křída zanechá na látce linku, která se dá odstranit. Školní křídou se píše na tabuli."}
+    ],
+    "avoid": ["VODA", "PROUD", "RUKAVICE", "SEKERA", "PILKA", "ZÁSTĚRA", "STŘIH", "NIT", "ŠEV", "LÁTKA", "LINKA", "ČÁRA", "PÍSMO", "PRACH", "KŘÍDY", "STŘIHY"]
+  },
+  {
+    "id": "spojky-cross-92-v1",
+    "start": "2027-04-22",
+    "height": 6,
+    "width": 5,
+    "seed": 17092,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Film", "Klarinet", "Pilka na železo", "Brusle"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "KLAPKA", "clue": "Před záběrem hlasitě cvakne. Pod prsty klarinetisty otevírá a zavírá dírku.", "explanation": "Filmová klapka označuje záběr pro střih. Klarinetové klapky ovládají tónové otvory."},
+      {"word": "PLÁTEK", "clue": "Jeden se před hraním navlhčí a přitáhne objímkou k hubičce. Druhý napneš do rámu a zakousneš se do trubky.", "explanation": "Tón klarinetu vzniká chvěním třtinového plátku. Do pilky na železo se napíná ozubený pilový plátek."},
+      {"word": "OSTŘÍ", "clue": "U pilky jde po zubech. U bruslí se zařezává rovnou do ledu.", "explanation": "Zuby pilky mají naostřené řezné hrany. Bruslař si nechává brousit ostří nožů."}
+    ],
+    "avoid": ["KLIP", "ZÁBĚR", "TÓN", "JAZÝČEK", "TŘTINA", "STŘIH", "ČEPEL", "ČEPELE", "BŘIT", "NŮŽ", "NOŽE", "HRANA", "KOV", "BROUŠENÍ", "ZUBY", "ZOUBKY", "OCEL"]
+  },
+  {
+    "id": "spojky-cross-80-v1",
+    "start": "2027-04-24",
+    "height": 6,
+    "width": 5,
+    "seed": 53397,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tkalcovský stav", "Notový zápis", "Mapa", "Architektonický model"],
+    "shuffle": [1, 3, 2, 0],
+    "answers": [
+      {"word": "OSNOVA", "clue": "U tkalce vede po délce látky. Hudebníkovi stačí pět rovnoběžných linek nad sebou.", "explanation": "Osnovní nitě na stavu proplétá útek. Noty se zapisují do notové osnovy."},
+      {"word": "KLÍČ", "clue": "Na začátku notové osnovy může vypadat jako ozdobné G. U mapy ti vysvětlí, co znamenají značky.", "explanation": "Houslový klíč určuje polohu tónů. Mapový klíč vysvětluje symboly použité v mapě."},
+      {"word": "MĚŘÍTKO", "clue": "Jednou ti prozradí, kolik kilometrů měří centimetr. Podruhé napoví, jak velký je ve skutečnosti dům z kartonu.", "explanation": "Měřítko mapy i stavebního modelu udává poměr zmenšené délky ke skutečnosti."}
+    ],
+    "avoid": ["NIT", "VLÁKNO", "VAZBA", "LINIE", "LINKA", "KŘÍŽEK", "ZNAČKA", "SYMBOL", "LEGENDA", "PLÁN", "POMĚR", "ZMENŠENÍ", "NÁKRES", "VÝKRES"]
+  },
+  {
+    "id": "spojky-cross-93-v1",
+    "start": "2027-04-26",
+    "height": 6,
+    "width": 5,
+    "seed": 17093,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Fotograf", "Bouřka", "Rádio", "Housle"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "BLESK", "clue": "Fotograf si ho může zapnout i za modré oblohy. Z bouřkového mraku udeří sám.", "explanation": "Fotografický blesk dodá světlo na krátký okamžik. V bouřce je blesk elektrický výboj."},
+      {"word": "PRASKOT", "clue": "Výboje trhají vzduch. I pod střechou je někdy jako krátké lupání uslyšíš ze starého rádia.", "explanation": "Bleskové výboje vyvolávají rušení, které se v rozhlasovém příjmu ozve jako praskot."},
+      {"word": "LADĚNÍ", "clue": "Jednou hledáš stanici, podruhé správnou výšku struny.", "explanation": "Laděním rádia vybereš frekvenci stanice. Housle ladíš otáčením kolíčků nebo jemných dolaďovačů."}
+    ],
+    "avoid": ["ZÁBLESK", "SVĚTLO", "JISKRA", "HROM", "RUŠENÍ", "ŠUM", "ŠUMĚNÍ", "BRUM", "RÁNY", "HUDBA", "TÓN", "VLNA", "KONCERT"]
+  },
+  {
+    "id": "spojky-cross-17-v1",
+    "start": "2027-04-27",
+    "height": 6,
+    "width": 5,
+    "seed": 17817,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Vězeň", "Kniha", "Herec", "Tapeta"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "VAZBA", "clue": "Před soudem se z ní člověk touží dostat. V knihkupectví naopak ocení, že pevně drží.", "explanation": "Obviněný může čekat na soud ve vazbě. Knižní vazba spojuje stránky knihy."},
+      {"word": "POSTAVA", "clue": "V románu jí autor vymyslí minulost. Na jevišti jí někdo propůjčí i svůj hlas.", "explanation": "Knižní postava vystupuje v příběhu. Herec postavu ztvárňuje před diváky nebo kamerou."},
+      {"word": "ROLE", "clue": "Herec ji může odmítnout. Tapetáři by se jedna mohla hodit na poslední stěnu.", "explanation": "Herec dostává roli v představení. Tapeta se prodává v roli."}
+    ],
+    "avoid": ["VAZBY", "CELA", "MŘÍŽE", "TREST", "LIST", "HŘBET", "HRDINA", "HRDINKA", "JMÉNO", "DĚJ", "TEXT", "SCÉNÁŘ", "RULIČKA", "SVITEK", "PAPÍR"]
+  },
+  {
+    "id": "spojky-cross-55-v1",
+    "start": "2027-04-29",
+    "height": 6,
+    "width": 5,
+    "seed": 72385,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Polévka", "Rypadlo", "Chobotnice", "Plnicí pero"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "LŽÍCE", "clue": "Vejde se na ni trochu vývaru. V lomu jí jedním záběrem přemístí hromadu hlíny.", "explanation": "Polévku jíš lžící. Velká lžíce na konci rypadla nabírá zeminu."},
+      {"word": "RAMENO", "clue": "Jedno ovládá hydraulika, na osmi dalších najdeš přísavky.", "explanation": "Rypadlo pohybuje lžící pomocí ramene. Chobotnice má osm ramen."},
+      {"word": "INKOUST", "clue": "Při útěku po něm zbude tmavý oblak. Ve škole zase pár řádek na papíře.", "explanation": "Chobotnice vypouští při ohrožení inkoust. Plnicí pero přivádí k hrotu inkoust ze zásobníku."}
+    ],
+    "avoid": ["NABĚRAČKA", "LOPATA", "LOPATKA", "LŽIČKA", "DRAPÁK", "CHAPADLO", "CHAPADLA", "RAMENA", "BARVA", "SÉPIE", "NÁPLŇ", "HROT"]
+  },
+  {
+    "id": "spojky-cross-73-v1",
+    "start": "2027-05-01",
+    "height": 6,
+    "width": 5,
+    "seed": 53278,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kovář", "Kůň", "Šachy", "Orloj"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "PODKOVA", "clue": "Nejdřív se rozžhaví ve výhni. Až vychladne, chrání při chůzi úplně jiného zákazníka, než je člověk.", "explanation": "Kovář vytvaruje podkovu podle kopyta. Podkovář ji ke kopytu připevní podkováky."},
+      {"word": "JEZDEC", "clue": "Jeden má pod sebou opravdové sedlo. Druhý se posouvá do L a přeskočí i vlastní figury.", "explanation": "Jezdec v sedle řídí koně. Šachový jezdec se pozná podle koňské hlavy a zvláštního skoku."},
+      {"word": "HODINY", "clue": "Po dokončení tahu je stiskneš a čas začne ubíhat soupeři. Na historickém náměstí kvůli nim lidé zaklánějí hlavu.", "explanation": "Při šachové partii s časovým limitem se používají šachové hodiny. Orloj jsou mechanické hodiny, které ukazují také astronomické údaje."}
+    ],
+    "avoid": ["PODKOVY", "KOPYTO", "SEDLO", "ŽELEZO", "HŘEBÍK", "ZBROJ", "KAVALERIE", "VOJSKO", "BITVA", "KRÁL", "DÁMA", "VĚŽ", "PĚŠEC", "TAH", "ČAS", "STOPKY", "MINUTA", "ČÍSELNÍK", "CIFERNÍK", "FIGURA", "FIGURKA", "RUČIČKA"]
+  },
+  {
+    "id": "spojky-cross-85-v1",
+    "start": "2027-05-03",
+    "height": 6,
+    "width": 5,
+    "seed": 17085,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Vodítko", "Horolezec", "Námořník", "Kostel"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "KARABINA", "clue": "Palcem ji otevřeš u psího obojku. Na skále do ní cvakne lano.", "explanation": "Karabina připíná vodítko k obojku. Lezecká karabina spojuje lano s jištěním."},
+      {"word": "UZEL", "clue": "Lezec si zkontroluje osmičku. Námořník jím umí vyjádřit i rychlost.", "explanation": "Na laně si horolezec váže uzel. V námořnictví je uzel také jednotka rychlosti."},
+      {"word": "ZVON", "clue": "Na staré lodi ohlašoval čas. Na návsi ho v neděli uslyšíš z věže.", "explanation": "Lodní zvon se používal při odměřování hlídek. Kostelní zvon svolává lidi k bohoslužbě."}
+    ],
+    "avoid": ["LANO", "LANA", "ŘETĚZ", "ŘEMEN", "VODÍTKO", "SMYČKA", "OSMIČKA", "POUTKO", "HÁK", "HÁČEK", "KOTVA", "ZVONICE"]
+  },
+  {
+    "id": "spojky-cross-25-v1",
+    "start": "2027-05-04",
+    "height": 6,
+    "width": 5,
+    "seed": 17825,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Hodinky", "Jízdní kolo", "Vlak", "Švadlena"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "PŘEVOD", "clue": "Uvnitř pouzdra pracuje díky ozubeným kolečkům. Před kopcem si ho obvykle změníš.", "explanation": "Ozubený převod v hodinkách přenáší pohyb mezi kolečky. Na kole určuje převod, jak daleko ujedeš na jedno otočení klik."},
+      {"word": "BRZDA", "clue": "V sedle za ni vezmeš před zatáčkou. Ve vagonu se té záchranné raději nedotýkej.", "explanation": "Cyklista zpomaluje brzdou. Vlak má vedle provozní brzdy také záchrannou brzdu pro cestující."},
+      {"word": "VLEČKA", "clue": "Jedna míří z nádraží do továrny. Na druhou nevěstě občas někdo šlápne.", "explanation": "Železniční vlečka spojuje továrnu nebo sklad s tratí. Švadlena přišije vlečku ke slavnostním šatům."}
+    ],
+    "avoid": ["KOLO", "KOLEČKO", "KOLEČKA", "STROJEK", "STROJ", "ŘETĚZ", "ŘEMÍNEK", "ŘÍDÍTKA", "BRZDY", "BRZDĚNÍ", "JÍZDA", "DOPRAVA", "NÁPRAVA", "RYCHLOST", "VLEČKY", "TRAŤ", "DRÁHA", "VLEK", "KOLEJ", "KOLEJE", "ŠATY", "SVATEBNÍ"]
+  },
+  {
+    "id": "spojky-cross-95-v1",
+    "start": "2027-05-06",
+    "height": 6,
+    "width": 5,
+    "seed": 17095,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tenis", "Pošta", "Cestovní pas", "Prst"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "PODÁNÍ", "clue": "Na kurtu jím výměna začíná. Na přepážce po něm dostaneš lístek na doporučený dopis.", "explanation": "Hráč tenisu začíná výměnu podáním. Na poště se stvrzuje podání zásilky."},
+      {"word": "RAZÍTKO", "clue": "Na známce vyznačí datum a poštu. V pase po něm bývá památka na překročení hranice.", "explanation": "Pošta razítkem znehodnotí známku. Na některých hranicích dostane cestující razítko i do pasu."},
+      {"word": "OTISK", "clue": "Patří k biometrickým údajům v cestovním dokladu. Na vyleštěné sklenici ho pro změnu necháš zadarmo.", "explanation": "Čip českého biometrického pasu dospělého člověka obsahuje otisky prstů. Vznikají podle papilárních linií na prstu."}
+    ],
+    "avoid": ["SERVIS", "DOPIS", "BALÍK", "ZÁSILKA", "POŠTOVNÉ", "ZNÁMKA", "PEČEŤ", "VÍZUM", "DATUM", "HRANICE", "PODPIS", "STOPA", "RÝHY"]
+  },
+  {
+    "id": "spojky-cross-36-v1",
+    "start": "2027-05-08",
+    "height": 6,
+    "width": 5,
+    "seed": 72366,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Řeka", "Bobr", "Zubař", "Panovník"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "HRÁZ", "clue": "Na vodě udělá schod. Chlupatý stavitel si vystačí s větvemi a bahnem.", "explanation": "Hráz přehrazuje řeku. Bobr si ji staví, aby zvýšil hladinu a ukryl vchod do nory."},
+      {"word": "ŘEZÁK", "clue": "Jeden se zakousne do kmínku. Ten tvůj má zubař hned vpředu na očích.", "explanation": "Bobří řezáky neustále dorůstají. U člověka stojí řezáky v přední části chrupu."},
+      {"word": "KORUNKA", "clue": "Malou zlatou bys mohl posadit na hlavu pohádkovému králi. Jednu ti můžou nasadit i na zub.", "explanation": "Korunka je malá panovnická koruna i náhrada viditelné části zubu."}
+    ],
+    "avoid": ["PŘEHRADA", "JEZ", "TOK", "VODA", "VĚTEV", "DŘEVO", "ZUBY", "SKLOVINA", "KORUNA", "ZLATO", "ŘEZÁKY", "KORUNKY"]
+  },
+  {
+    "id": "spojky-cross-79-v1",
+    "start": "2027-05-10",
+    "height": 6,
+    "width": 5,
+    "seed": 53380,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Horská silnice", "Metro", "Telefon", "Opera"],
+    "shuffle": [2, 0, 1, 3],
+    "answers": [
+      {"word": "TUNEL", "clue": "Řidiče uchrání před mnoha zatáčkami přes horské sedlo. Souprava pod městem by se bez něj daleko nedostala.", "explanation": "Silniční tunel překonává horskou překážku. Podzemní úseky metra vedou železničními tunely."},
+      {"word": "LINKA", "clue": "V Praze se může jmenovat třeba B. V kanceláři ji poznáš podle čísla, na které se dovoláš.", "explanation": "Linka metra spojuje stanice na stálé trase. Telefonní linka umožňuje hlasové spojení."},
+      {"word": "HLAS", "clue": "Z telefonu uslyšíš právě ten známý, který zvedl na druhém konci sluchátko. V opeře na něm záleží každému tenoristovi.", "explanation": "Telefon přenáší lidský hlas. Operní zpěvák školí hlas, aby byl v sále dobře slyšet."}
+    ],
+    "avoid": ["SEDLO", "MOST", "TRASA", "CESTA", "DOPRAVA", "SIGNALIZACE", "STANICE", "SIGNÁL", "SPOJENÍ", "SÍŤ", "ZVUK", "TÓN", "ZPĚV", "SLUCHÁTKO"]
+  },
+  {
+    "id": "spojky-cross-89-v1",
+    "start": "2027-05-11",
+    "height": 6,
+    "width": 5,
+    "seed": 17089,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Velryba", "Pěnkava", "Letadlo", "Seriál"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "ZPĚV", "clue": "Samci keporkaků ho šíří pod hladinou. Z jarních zahrad se ten pěnkaví ozývá už od rána.", "explanation": "Některé velryby se dorozumívají zpěvem. Samec pěnkavy zpěvem mimo jiné vyznačuje své území."},
+      {"word": "KŘÍDLO", "clue": "Na větvi si ho zvíře složí podél těla. Na stojánce pod ním může viset motor.", "explanation": "Pěnkava má opeřená křídla. Vztlak letadla při letu vytvářejí jeho pevná křídla."},
+      {"word": "PILOT", "clue": "V kokpitu velí posádce. V televizi rozhoduje o tom, jestli se vůbec začnou točit další díly.", "explanation": "Pilot řídí letadlo. Pilot je také označení zkušebního dílu připravovaného seriálu."}
+    ],
+    "avoid": ["HLAS", "ZVUK", "PÍSEŇ", "PÍSKOT", "TÓN", "LET", "PEŘÍ", "KŘÍDLA", "OCAS", "TRUP", "MOTOR", "LETEC", "PREMIÉRA", "EPIZODA", "ÚVOD"]
+  },
+  {
+    "id": "spojky-cross-75-v1",
+    "start": "2027-05-13",
+    "height": 6,
+    "width": 5,
+    "seed": 53312,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Rytíř", "Chalupa", "Slepice", "Peřina"],
+    "shuffle": [0, 2, 3, 1],
+    "answers": [
+      {"word": "ŠTÍT", "clue": "Rytíř ho nastavil proti ráně. U chalupy se na něm pod hřebenem střechy někdy vyřezával letopočet.", "explanation": "Rytíř se štítem kryl v boji. Štít chalupy je horní část stěny mezi svahy střechy."},
+      {"word": "HŘEBEN", "clue": "Na střeše běží od jednoho konce k druhému. Na hlavě slepice mívá několik červených zubů.", "explanation": "Hřeben je horní hrana střechy. Slepici vyrůstá červený masitý hřeben."},
+      {"word": "PEŘÍ", "clue": "Na jedné kartičce je pořád ještě potřeba krmit jeho majitelku. Na druhé ho můžeš pořádně natřepat.", "explanation": "Slepice má tělo pokryté peřím. Peří se tradičně používá jako výplň peřin a polštářů."}
+    ],
+    "avoid": ["PANCÍŘ", "BRNĚNÍ", "HELMA", "STŘECHA", "KROV", "TRÁM", "KROVY", "CHLÍVEK", "LOŽE", "HNÍZDO", "HŘEBÍNEK", "PÍRKO", "PRACHOVÉ", "DEKA"]
+  },
+  {
+    "id": "spojky-cross-37-v1",
+    "start": "2027-05-15",
+    "height": 6,
+    "width": 5,
+    "seed": 72367,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Sopka", "Měsíc", "Moře", "Slza"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "KRÁTER", "clue": "Na jednom místě se tudy drala láva. Na druhém tuhle jamku často vyrazil kámen z vesmíru.", "explanation": "Sopka má sopečný kráter. Na povrchu Měsíce jsou dobře patrné impaktní krátery."},
+      {"word": "PŘÍLIV", "clue": "Loď uvázaná v přístavu pomalu stoupá a žádná vlna za to nemůže.", "explanation": "Přitažlivost Měsíce významně ovlivňuje střídání přílivu a odlivu v mořích."},
+      {"word": "SLANOST", "clue": "Poznáš ji na rtech po plavání i po pláči.", "explanation": "Mořská voda i slzy obsahují rozpuštěné soli. Proto mají slanou chuť."}
+    ],
+    "avoid": ["CÍP", "LÁVA", "KÁMEN", "HORNINA", "IMPAKT", "ODLIV", "SLAP", "SLAPY", "VLNA", "VODA", "SŮL", "SLANÁ", "SLZY"]
+  },
+  {
+    "id": "spojky-cross-69-v1",
+    "start": "2027-05-17",
+    "height": 6,
+    "width": 5,
+    "seed": 53210,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tučňák", "Dirigent", "Baletka", "Tužka"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "FRAK", "clue": "Jeden ho oblékne do koncertního sálu. Druhému černé šosy a bílou náprsenku připomíná vlastní peří.", "explanation": "Slavnostním oděvem dirigenta je frak. Tučňák vypadá se svým černobílým opeřením, jako by ho měl také."},
+      {"word": "RYTMUS", "clue": "Jeden ho drží taktovkou. Druhá musí nohama vystihnout i drobnou změnu, kterou uslyší z orchestřiště.", "explanation": "Dirigent udává orchestru rytmus. Baletka se pohybuje v rytmu hudby."},
+      {"word": "ŠPIČKA", "clue": "Jednu potřebuješ řádně ořezanou. Na té druhé se tanečnice udrží díky zvláštní botě.", "explanation": "Baletka tančí na špičkách. Tužka se ořezává do špičky, aby zanechala tenkou stopu."}
+    ],
+    "avoid": ["ŠATY", "OBLEK", "SMOKING", "PEŘÍ", "OCAS", "NOTY", "VÁŽNÁ", "HUDBA", "TEMPO", "TAKT", "RYTMIKA", "TANEC", "DIVADLO", "KROK", "HROT", "ŠPIČKY", "FRAKY"]
+  },
+  {
+    "id": "spojky-cross-91-v1",
+    "start": "2027-05-18",
+    "height": 6,
+    "width": 5,
+    "seed": 17091,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Luk", "Kružnice", "Mince", "Strom"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "TĚTIVA", "clue": "Na luku je napjatá mezi oběma konci. V geometrii tak můžeš spojit kterékoli dva různé body na kružnici.", "explanation": "Tětiva napíná luk. Tětivou kružnice je úsečka mezi dvěma jejími body."},
+      {"word": "PRŮMĚR", "clue": "Měří se od kraje ke kraji přesně přes střed. U mincí se běžně uvádí v milimetrech.", "explanation": "Průměr kružnice má délku dvou poloměrů. Stejně se měří i průměr kulaté mince."},
+      {"word": "KORUNA", "clue": "Jednu můžeš držet v dlani. Do druhé se vejde celé hejno vrabců.", "explanation": "Koruna je česká měnová jednotka i označení korunové mince. Korunu stromu tvoří větve a obvykle také listí."}
+    ],
+    "avoid": ["OBLOUK", "ŠÍP", "STRUNA", "ÚSEČKA", "PŘÍMKA", "POLOMĚR", "OBVOD", "OBSAH", "RÁDIUS", "STŘED", "KRUH", "KRUŽÍTKO", "KRUŽÍTKEM", "HALÉŘ", "LETOKRUH"]
+  },
+  {
+    "id": "spojky-cross-71-v1",
+    "start": "2027-05-20",
+    "height": 6,
+    "width": 5,
+    "seed": 53244,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Dalekohled", "Fotoaparát", "Puška", "Jízdní kolo"],
+    "shuffle": [2, 0, 1, 3],
+    "answers": [
+      {"word": "OBJEKTIV", "clue": "U dalekohledu je na opačném konci než oko. Z fotoaparátu jde někdy sejmout celý a vyměnit za jiný.", "explanation": "Objektiv se u dalekohledu obrací k pozorovanému předmětu. Na fotoaparátu vytváří jeho obraz na snímači."},
+      {"word": "SPOUŠŤ", "clue": "Fotograf ji může nejdřív stlačit jen do poloviny. U pušky se jí před výstřelem raději vůbec nedotýkej.", "explanation": "Spoušť fotoaparátu pořídí snímek. Spouští pušky se uvolní bicí mechanismus."},
+      {"word": "NÁBOJ", "clue": "Jeden vypálíš a znovu ho nepoužiješ. Ten druhý se stovky kilometrů točí uprostřed kola.", "explanation": "Puškový náboj ukrývá střelu a prach. Do náboje uprostřed bicyklového kola se upínají dráty výpletu."}
+    ],
+    "avoid": ["CLONA", "ZORNICE", "ZÁVĚR", "ZÁVĚRKA", "ZÁBĚR", "MUŠKA", "MÍŘIDLA", "ZÁMEK", "HLAVEŇ", "STŘELA", "PLÁŠŤ", "OSA", "NÁBOJE", "ČOČKA", "TUBUS", "SKLO"]
+  },
+  {
+    "id": "spojky-cross-98-v1",
+    "start": "2027-05-22",
+    "height": 6,
+    "width": 5,
+    "seed": 17098,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Ovce", "Rádio", "Auto", "Včelař"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "VLNA", "clue": "Po ostříhání po ní zůstane hubenější ovce. K přijímači může stejným slovem putovat písnička.", "explanation": "Z ovčí vlny se spřádá příze. Rozhlasový signál přenáší rádiová vlna."},
+      {"word": "ANTÉNA", "clue": "Na tranzistoráku ji celou vytáhneš. Na střeše auta může mít tvar žraločí ploutve.", "explanation": "Rádio přijímá signál anténou. Anténa na autě obsluhuje autorádio a někdy i navigaci."},
+      {"word": "VOSK", "clue": "Na autě po něm déšť stéká v kapkách. Včelař ho vytaví ze starých plástů.", "explanation": "Vosk chrání lak karoserie. Včelař získává včelí vosk tavením plástů."}
+    ],
+    "avoid": ["ROUNO", "SRST", "PŘÍZE", "VYSÍLÁNÍ", "SIGNÁL", "PRUT", "PŘIJÍMAČ", "REPRODUKTOR", "LAK", "LEŠTĚNKA", "MED", "PLÁST"]
+  },
+  {
+    "id": "spojky-cross-70-v1",
+    "start": "2027-05-24",
+    "height": 6,
+    "width": 5,
+    "seed": 53227,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Nemocnice", "Nehet", "Zámečník", "Notová osnova"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "LŮŽKO", "clue": "Jedno právě uvolnili na oddělení. To druhé je schované přímo pod nehtovou ploténkou.", "explanation": "Pacient má na oddělení své lůžko. Nehtové lůžko je tkáň, na které nehet spočívá."},
+      {"word": "PILNÍK", "clue": "Na manikúře stačí docela malý a jemný. V dílně jím zámečník bere i ostré hrany oceli.", "explanation": "Pilníkem upravíš okraj nehtu. Zámečník má na kov celou řadu různě hrubých pilníků."},
+      {"word": "KLÍČ", "clue": "Od zámečníka si odneseš novou kopii. Před první notou ho nakreslíš na osnovu.", "explanation": "Zámečník vyrobí klíč k zámku. Hudební klíč na začátku osnovy určuje výšku tónů."}
+    ],
+    "avoid": ["POSTEL", "LAK", "DRÁP", "PÉČE", "KOV", "NŮŽKY", "PILKA", "PILNÍKY", "KLÍČE", "HUDBA", "NOTA", "OCELOVÝ", "ZÁMEK", "PRST"]
+  },
+  {
+    "id": "spojky-cross-94-v1",
+    "start": "2027-05-25",
+    "height": 6,
+    "width": 5,
+    "seed": 17094,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Vrtačka", "Zubař", "Řeka", "Kadeřnice"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "VRTÁK", "clue": "Do sklíčidla se upíná i několikacentimetrový. V ordinaci šetříš jazykem každý milimetr.", "explanation": "Domácí vrtačka potřebuje vrták do příslušného materiálu. Zubař jemným vrtákem odstraňuje kaz."},
+      {"word": "MŮSTEK", "clue": "V puse překlene mezeru po zubu. V krajině stačí takový malý třeba pro pěší.", "explanation": "Zubní můstek nahradí chybějící zub. Přes řeku se dá přejít po můstku."},
+      {"word": "PRAMEN", "clue": "Jeden hledáš proti proudu, až dál už voda neteče. Druhý se dá oddělit hřebenem a natočit na kulmu.", "explanation": "Pramen je místo, kde řeka začíná. Kadeřnice při práci rozděluje vlasy na jednotlivé prameny."}
+    ],
+    "avoid": ["VRTAČKA", "VRTÁNÍ", "VRTÁKY", "FRÉZA", "NÁSTROJ", "KAZ", "MOST", "LÁVKA", "ŽLAB", "VODA", "BAHNO", "KRMÍTKO", "PROUD", "VLNA", "VLNY", "PRAMÍNEK", "TOK", "PROUŽEK", "LOKNA"]
+  },
+  {
+    "id": "spojky-cross-65-v1",
+    "start": "2027-05-27",
+    "height": 6,
+    "width": 5,
+    "seed": 53142,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Kapesní nůž", "Akvárium", "Pákový kávovar", "Parní lokomotiva"],
+    "shuffle": [2, 0, 3, 1],
+    "answers": [
+      {"word": "RYBIČKA", "clue": "Jedna má na bocích opravdové šupiny. U té druhé se stříbrné šupiny nehýbají, zato z ní vyklopíš čepel.", "explanation": "Rybička je tradiční český zavírací nůž ve tvaru ryby. Živá rybička plave v akváriu."},
+      {"word": "FILTR", "clue": "U kávy ho po použití vyklepneš. V akváriu pracuje tiše klidně celý den.", "explanation": "Filtr kávovaru zachytí namletou kávu. Akvarijní filtr zachytává nečistoty z vody."},
+      {"word": "PÁRA", "clue": "Jednou napění mléko do cappuccina. Podruhé svým tlakem rozhýbe píst a s ním hnací kola.", "explanation": "Kávovar šlehá mléko proudem páry. V lokomotivě pára z kotle pohání parní stroj."}
+    ],
+    "avoid": ["RYBA", "RYBKA", "NŮŽ", "ČEPEL", "STŘENKA", "SKLO", "KÁMEN", "VODA", "KOTEL", "TLAK", "PÍST", "ČERPADLO", "NÁDRŽ", "TRUBKA", "VENTIL", "FILTRY"]
+  },
+  {
+    "id": "spojky-cross-88-v1",
+    "start": "2027-05-29",
+    "height": 6,
+    "width": 5,
+    "seed": 17088,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Soudce", "Kniha", "Velbloud", "Bicykl"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "VAZBA", "clue": "Soudce o ní rozhoduje před rozsudkem. Knihař ji může potáhnout plátnem.", "explanation": "Soudce může obviněného vzít do vazby. Knižní vazba drží listy pohromadě."},
+      {"word": "HŘBET", "clue": "Na polici z něj přečteš titul. U velblouda ho zvedá jeden nebo dva hrby.", "explanation": "Hřbet knihy je vidět i v plné knihovně. Na hřbetě velblouda se tyčí hrby."},
+      {"word": "SEDLO", "clue": "V poušti se do něj vyšvihneš. Na bicyklu si jeho výšku nastavíš ještě před jízdou.", "explanation": "Na velblouda se připevňuje sedlo pro jezdce. Sedlo jízdního kola nese cyklistu."}
+    ],
+    "avoid": ["HRB", "HRBY", "KNIHOVNA", "STRANA", "VÝROK", "DESKY", "VÝŠKA", "POSED", "SEDÁTKO", "JEZDEC", "POHŘBETNÍK", "ŘÍDÍTKA"]
+  },
+  {
+    "id": "spojky-cross-86-v1",
+    "start": "2027-05-31",
+    "height": 6,
+    "width": 5,
+    "seed": 17086,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Křižovatka", "Pražské divadlo", "Švadlena", "Bourec"],
+    "shuffle": [3, 1, 0, 2],
+    "answers": [
+      {"word": "SEMAFOR", "clue": "Na ulici střídá barvy. Na programu představení se pod tímhle jménem podepisovali Suchý a Šlitr.", "explanation": "Semafor řídí provoz na křižovatce. Semafor je také pražské divadlo spjaté s Jiřím Suchým a Jiřím Šlitrem."},
+      {"word": "KOSTÝM", "clue": "V dílně se zkouší, kde zabrat v pase. Pod světla na jevišti už musí padnout přesně.", "explanation": "Švadlena šije kostým podle návrhu. V divadle ho herec obléká pro svou roli."},
+      {"word": "HEDVÁBÍ", "clue": "V dílně šustí na stole. Jeho vlákno bývalo před odvinutím pevně obtočené kolem kukly.", "explanation": "Švadlena může pracovat s hedvábím. Přírodní hedvábí se získává z kokonů bource morušového."}
+    ],
+    "avoid": ["SIGNÁL", "SVĚTLO", "SVĚTLA", "POKYN", "BARVA", "BARVY", "MASKY", "ŠATY", "ODĚV", "KABÁT", "OŠACENÍ", "NIT", "VLÁKNO", "KOKON", "ZÁMOTEK"]
+  },
+  {
+    "id": "spojky-cross-83-v1",
+    "start": "2027-06-01",
+    "height": 6,
+    "width": 5,
+    "seed": 17083,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Housle", "Raketa", "Schodiště", "Jeřáb"],
+    "shuffle": [3, 0, 2, 1],
+    "answers": [
+      {"word": "STRUNA", "clue": "Pod smyčcem zpívá, napnutá v oválném rámu vrátí míček přes síť.", "explanation": "Housle mají čtyři struny. Tenisovou raketu vyplétá struna provlečená rámem."},
+      {"word": "STUPEŇ", "clue": "Od jedné se po vyhoření oddělí. Na druhém stačí vykročit o jeden výš.", "explanation": "Nosná raketa odhazuje vyhořelé stupně. Na schodišti je stupněm každý jednotlivý schod."},
+      {"word": "RAMENO", "clue": "V domě spojuje dvě podesty. Nad staveništěm z něj visí břemeno.", "explanation": "Souvislé řadě schodů se říká schodišťové rameno. Jeřáb zvedá náklad na dlouhém rameni."}
+    ],
+    "avoid": ["VÝPLET", "STRUNY", "LANKO", "SCHOD", "SCHODY", "VÝŠKA", "HÁK", "PODESTA", "LANO", "VÝLOŽNÍK", "RÁM"]
+  },
+  {
+    "id": "spojky-cross-97-v1",
+    "start": "2027-06-03",
+    "height": 6,
+    "width": 5,
+    "seed": 17097,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Jízdní kolo", "Kolotoč", "Zeměkoule", "Jablko"],
+    "shuffle": [1, 3, 0, 2],
+    "answers": [
+      {"word": "ŘETĚZ", "clue": "Na kole zabírá do ozubených kol. Na pouťové atrakci na něm mohou viset sedačky.", "explanation": "Řetěz pohání jízdní kolo. Řetízkový kolotoč má sedačky zavěšené na řetězech."},
+      {"word": "ROTACE", "clue": "Na pouti ji cítíš v žaludku. Zeměkouli trvá jedno otočení kolem osy přibližně den.", "explanation": "Kolotoč i Země vykonávají rotaci kolem své osy."},
+      {"word": "JÁDRO", "clue": "K jednomu bychom se museli provrtat zemským pláštěm. Na druhé narazíš zuby uprostřed jablka.", "explanation": "Zemské jádro leží ve středu planety. Jádra uvnitř jablka jsou semena."}
+    ],
+    "avoid": ["ŘETÍZEK", "SEDAČKA", "KOLO", "OSA", "OTÁČENÍ", "OTÁČKA", "TOČENÍ", "OBĚH", "STŘED", "JÁDŘINEC", "SEMÍNKO", "SEMENO"]
+  },
+  {
+    "id": "spojky-cross-99-v1",
+    "start": "2027-06-05",
+    "height": 6,
+    "width": 5,
+    "seed": 17099,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Tulipán", "Kuchyně", "Telefon", "Dveře"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "CIBULE", "clue": "Jedna se sází špičkou nahoru. Druhá dokáže při krájení rozplakat kuchaře.", "explanation": "Tulipán na jaře vyrůstá z cibule. V kuchyni cibuli krájíme třeba pod guláš."},
+      {"word": "LINKA", "clue": "Jedna se táhne pod oknem od dřezu ke sporáku. Na druhém konci druhé může být volno i obsazeno.", "explanation": "Kuchyňská linka tvoří pracovní plochu se skříňkami. Telefonní linka spojuje volajícího s druhou stranou."},
+      {"word": "ZVONEK", "clue": "Kvůli jednomu sáhneš po sluchátku. Kvůli druhému vstaneš a jdeš otevřít.", "explanation": "U klasického telefonu zvonek ohlásí příchozí hovor. Dveřní zvonek ohlašuje návštěvu."}
+    ],
+    "avoid": ["CIBULKA", "HODINY", "HRNEC", "PŘÍVOD", "DRÁT", "VEDENÍ", "SPOJENÍ", "ČÍSLO", "VYZVÁNĚNÍ", "ZÁMEK", "SLUCHÁTKO"]
+  },
+  {
+    "id": "spojky-cross-82-v1",
+    "start": "2027-06-07",
+    "height": 6,
+    "width": 5,
+    "seed": 17082,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Terč", "Šachovnice", "Panovník", "Třešeň"],
+    "shuffle": [1, 0, 3, 2],
+    "answers": [
+      {"word": "STŘELEC", "clue": "Na střelnici míří do černého. Na čtyřiašedesáti polích se drží po celou hru stejné barvy.", "explanation": "Do terče míří střelec. Šachový střelec se pohybuje jen po diagonálách."},
+      {"word": "KRÁL", "clue": "Na čtyřiašedesáti polích obyčejně popojde jen o jedno. Na trůně může vládnout celé zemi.", "explanation": "Král je nejdůležitější šachová figura. Král je také titul panovníka."},
+      {"word": "KORUNA", "clue": "O slavnosti ji usadí na hlavu. Na zahradě v ní kosové ozobávají zralé třešně.", "explanation": "Panovník při korunovaci dostává korunu. Korunu třešně tvoří rozvětvená část nad kmenem."}
+    ],
+    "avoid": ["DÁMA", "KRÁLOVNA", "TRŮN", "ŽEZLO", "FIGURA", "POLE", "PĚŠEC", "KONÍK", "JEZDEC", "VĚŽ", "ŠÍP", "MUŠKA", "STŘED", "STŘELBA", "HALÉŘ", "DŘEVO", "VĚTVE"]
+  },
+  {
+    "id": "spojky-cross-76-v1",
+    "start": "2027-06-08",
+    "height": 6,
+    "width": 5,
+    "seed": 53329,
+    "minShared": 2,
+    "falseStartLength": 4,
+    "chain": ["Hodinky", "Zubař", "Lodní kapitán", "Velbloud"],
+    "shuffle": [2, 1, 3, 0],
+    "answers": [
+      {"word": "KORUNKA", "clue": "Jednou na boku pouzdra nastavíš čas. Druhou můžeš dostat jako náhradu za poškozenou část stoličky.", "explanation": "Korunkou se nastavují hodinky. Zubní korunka překrývá obroušený vlastní zub."},
+      {"word": "MŮSTEK", "clue": "V ústech překlene mezeru. Ten na lodi je místo, odkud kapitán velí.", "explanation": "Zubař náhradní zub může zavěsit do můstku. Z kapitánského můstku se řídí loď."},
+      {"word": "KORÁB", "clue": "Jeden patří na širé moře, druhý do přezdívky zvířete, které se kolébá po písku.", "explanation": "Velké lodi se říká koráb. Velbloud je známý jako koráb pouště."}
+    ],
+    "avoid": ["RUČIČKA", "KORUNA", "VRTÁK", "ZUBY", "KEL", "KORMIDLO", "LOĎ", "MOŘE", "POUŠŤ", "PÍSEK", "HRB", "MOST", "PILÍŘ", "ČAS"]
   }
 ]

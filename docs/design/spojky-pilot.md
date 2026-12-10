@@ -1,5 +1,15 @@
 # Spojky v Propletu
 
+## Čtyři vydání týdně od 14. prosince 2026
+
+Kandidát 4.11.13 zachovává všech osm původních desek včetně ID a termínů. Rozehrané vydání ze 7. prosince platí až do neděle 13. prosince. Od pondělí 14. prosince přichází nová deska v pondělí, úterý, čtvrtek a sobotu podle pražského času. Ve středu, pátek a neděli, kdy má vycházet Extra, lze dohrát předchozí Spojky. První přidaná deska vychází v úterý 15. prosince. Každé vydání má vlastní postup a jednorázovou odměnu navázanou na ID desky.
+
+Na kartě Dnes jsou nové a rozehrané Spojky nad čtveřicí herních odkazů. Po dohrání se tlačítko přesune pod ně, před podporu. Zůstává v něm vstup do hotového řetězu a informace o dalším připraveném vydání. Přehled v `/design/spojky/vydani.html` na redakční větvi lze filtrovat podle měsíce. Odkaz „Řešení“ ukáže klíč jen na vyžádání.
+
+Soukromá banka `data/spojky_weeks.json` se generuje z `content/spojky/crossings.json`. Nová dávka obsahuje 96 desek. Poslední začíná 8. června 2027, je hratelná i ve středu 9. června a první nepokrytý termín je čtvrtek 10. června. Výběr dní sdílí rozvrh Extra z `backend/daily_specials.py`. Zásoba Extra má vlastní obsahový kalendář.
+
+Úloha kontroluje skutečně nasazenou banku každé pondělí. Když do prvního volného termínu zbývá nejvýše šest týdnů, připraví 48 dalších desek na dvanáct týdnů v samostatné větvi `preview/spojky-davka-YYYYMMDD`. Datum v názvu je první přidaný termín. Připravenou dávku porovná s produkcí, pokračuje v rozpracované sadě a případnou mezeru hlásí rovnou. O nasazení rozhoduje Pavel po redakčním náhledu.
+
 ## Startovní sada a společné oznámení
 
 **27. 11. 2026.** Ve větvi Spojek je připravený kandidát 4.11.0. Denní Tajenka už začala v produkční verzi 4.10.53 (`4f3a377`). První Spojky se po schválení mohou přidat hned. O vydání hry na hrajproplet.cz a použití připravené databázové migrace rozhodne Pavel.
@@ -18,7 +28,7 @@ Všech osm desek lze dohrát ve všech šesti pořadích nálezů. Zkouška čty
 
 ### Další vydání
 
-Úkol „Doplnit týdenní Spojky“ kontroluje zásobu každé pondělí podle skutečně nasazené banky. Když první nepokryté pondělí nastane do 14 dní, připraví dalších osm desek do vlastní větve `preview/spojky-davka-YYYYMMDD` s datem první nové desky. Při současné zásobě vychází příprava na 11. ledna pro týden od 25. ledna. Rozpracovanou dávku dokončí ve stejné větvi. Pavel dostane odkaz k vyzkoušení a rozhodne o vydání.
+Při původním týdenním rytmu vznikaly dávky po osmi deskách. Aktuální pravidla doplňování jsou uvedena výše.
 
 Autorským zdrojem je `content/spojky/crossings.json`. Po doplnění desek spusť `python tools/generate_spojky_crossings.py`, následně `python tools/generate_spojky_crossings.py --check`. Generátor vytváří soukromou banku `data/spojky_weeks.json`. Pro každé vydání je třeba projít všech šest dvojic kartiček a hledat další přirozená řešení, která by hráč mohl v mřížce sestavit. Redakční zkoušku začni promíchanými kartičkami a mřížkou, bez klíče a nápověd. Na produkci vrací `/api/spojky` jen právě hratelnou desku. Po skončení poslední se dlaždice skryje.
 

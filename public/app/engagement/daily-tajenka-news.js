@@ -69,7 +69,7 @@
       dialog.removeAttribute('aria-describedby');
       dialog.innerHTML = `
         <div class="tajenka-news-sheet">
-          <h2 id="dailyTajenkaNewsTitle" tabindex="-1">${sawDaily ? 'Každý týden <span>nové Spojky</span>' : 'Tajenka každý den. <span>Spojky každý týden.</span>'}</h2>
+          <h2 id="dailyTajenkaNewsTitle" tabindex="-1">${sawDaily ? 'Nové Spojky <span>čtyřikrát týdně</span>' : 'Tajenka každý den. <span>Spojky ve dnech bez Extra.</span>'}</h2>
           <div class="joint-news-games">
             <button type="button" data-spojky-news-play aria-labelledby="newsSpojkyPlay" aria-describedby="newsSpojkyAbout">
               <img src="/design/spojky/spojky-print.svg" alt="" width="54" height="54">
