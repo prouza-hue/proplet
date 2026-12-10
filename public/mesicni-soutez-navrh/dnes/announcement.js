@@ -22,16 +22,21 @@ function mount(root) {
   card.setAttribute('aria-labelledby', 'monthlyDecemberNoticeTitle');
   card.innerHTML = `
     <img class="mc-art" width="80" height="80" src="/rewards/monthly/2026-12/king-v1.webp" alt="">
-    <h2 class="mc-title" id="monthlyDecemberNoticeTitle">Nové body do prosincové soutěže</h2>
+    <h2 class="mc-title" id="monthlyDecemberNoticeTitle">Prosincová soutěž</h2>
     <button class="mc-dismiss" type="button" aria-label="Zavřít oznámení o měsíční soutěži"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
-    <p class="mc-copy">Od pondělí 14. prosince získáš za každou novou Tajenku <b>20 bodů</b>, za Spojky <b>35</b> a za Extra <b>45</b>. Dosavadní body ti zůstávají.</p>
+    <p class="mc-copy">Od pondělí 14. prosince ti každá nová Tajenka přidá <b>20 bodů</b>, <span>Spojky&nbsp;<b>35</b></span> a <span>Extra&nbsp;<b>45</b></span>. Dosavadní body ti zůstávají.</p>
     <a class="mc-action" href="/mesicni-soutez-navrh/">Prohlédnout soutěž</a>`;
   card.querySelector('.mc-dismiss').addEventListener('click', () => {
-    const nextFocus = root.querySelector('[data-os-key="rankings"]') || root.querySelector('.os-grid button');
+    const nextFocus = root.querySelector('[data-os-key="team"]') || root.querySelector('.os-grid button');
     dismissed = true; remember(); card.remove();
     nextFocus?.focus({ preventScroll: true });
   });
-  card.querySelector('.mc-action').addEventListener('click', remember);
+  card.querySelector('.mc-action').addEventListener('click', () => {
+    dismissed = true; remember();
+  });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && dismissed) card.remove();
+  });
   root.append(card);
   // Only the explicit preview entry scrolls to the example. Opening Today normally never moves the viewport.
   if (replay) requestAnimationFrame(() => { if (card.isConnected) card.scrollIntoView({ behavior: 'instant', block: 'center' }); });
