@@ -12,6 +12,8 @@ Before changing shared code or merging, check the current main/head and preserve
 concurrent work. Keep PWA asset revisions and release markers consistent. Validate
 UI on mobile and Fold-sized viewports, and distinguish preview from production.
 
+Use flat surfaces for Proplet cards, headers and controls. Omit decorative shadows and colored offset lower edges. Use spacing, surface color and fine borders for hierarchy, and keep keyboard focus outlines visible.
+
 ## Resource budget
 
 - Reuse existing decisions and evidence. Read targeted files/ranges; report compact

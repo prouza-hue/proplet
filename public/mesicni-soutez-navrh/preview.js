@@ -36,22 +36,56 @@ document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>{
  $('#standings').hidden=panel!=='standings';$('#awards').hidden=panel!=='awards';
 });
 let expanded=false;
-function renderStandings(){
- const standings=players.map(([name,avatar],i)=>({name,avatar,me:i===3,score:points[i]+(i===3&&played?10:0)})).sort((a,b)=>b.score-a.score);
- const own=standings.find(p=>p.me);
- $('#myRank').textContent=(standings.indexOf(own)+1)+'.';$('#myScore').textContent=cash.format(own.score);
- $('#rows').innerHTML=standings.slice(0,expanded?8:5).map((p,i)=>'<li class="row '+(p.me?'mine':'')+'"><span class="rank">'+(i+1)+'.</span><img src="/assets/avatars/v2/'+p.avatar+'.svg" alt=""><span class="name">'+p.name+(p.me?'<span class="you">Ty</span>':'')+'</span><span class="points">'+cash.format(p.score)+'</span></li>').join('');
- $('#more').innerHTML=(expanded?'Zkrátit na první pětici':'Celé ukázkové pořadí')+chevron;
- $('#more').setAttribute('aria-expanded',String(expanded));
+function renderStandings() {
+ const standings = players.map(([name, avatar], index) => ({
+  name, avatar, me: index === 3, score: index === 3 ? myTotal() : points[index],
+ })).sort((a, b) => b.score - a.score);
+ const own = standings.find(p => p.me);
+ $('#myRank').textContent = (standings.indexOf(own) + 1) + '.';
+ $('#myScore').textContent = cash.format(own.score);
+ $('#rows').innerHTML = standings.slice(0, expanded ? 8 : 5).map((p, i) =>
+  '<li class="row '+(p.me?'mine':'')+'"><span class="rank">'+(i+1)+'.</span><img src="/assets/avatars/v2/'+p.avatar+'.svg" alt=""><span class="name">'+p.name+(p.me?'<span class="you">Ty</span>':'')+'</span><span class="points">'+cash.format(p.score)+'</span></li>'
+ ).join('');
+ $('#more').innerHTML = (expanded ? 'Zkrátit na první pětici' : 'Celé ukázkové pořadí') + chevron;
+ $('#more').setAttribute('aria-expanded', String(expanded));
 }
-$('#more').onclick=()=>{expanded=!expanded;renderStandings()};
-function meters(parts) {
- $('#breakdown').innerHTML=parts.map(([name,value,cap,color])=>'<div class="meter"><dt>'+name+'</dt><dd>'+cash.format(value)+' <span style="font-weight:450;color:var(--mute)">/ '+cash.format(cap)+'</span></dd><div class="track" aria-hidden="true"><i style="width:'+Math.min(100,100*value/cap)+'%;background:'+color+'"></i></div></div>').join('');
+$('#more').onclick = () => { expanded = !expanded; renderStandings(); };
+const points = [1852, 1756, 1663, null, 1595, 1486, 1408, 1284];
+const daily = 1127;
+const other = 500;
+const modes = {
+ Tajenka: { value: 20, icon: '/tajenka.svg' },
+ Spojky: { value: 35, icon: '/design/spojky/spojky-print.svg' },
+ Extra: { value: 45, icon: '/difficulty/printshop/hardcore.webp' },
+};
+const editions = [
+ { mode: 'Tajenka', date: '14. 12.' },
+ { mode: 'Spojky', date: '14. 12.', label: 'Vyzkoušet Spojky ze 14. 12.' },
+ { mode: 'Spojky', date: '17. 12.', label: 'Dohrát další Spojky ze 17. 12.' },
+ { mode: 'Extra', date: '18. 12.', label: 'Vyzkoušet Extra z 18. 12.' },
+];
+let completed = 1;
+const earnedEditions = () => editions.slice(0, completed);
+const stampModes = () => [...new Set(earnedEditions().map(e => e.mode))].slice(0, 2);
+const editionScore = () => earnedEditions().reduce((sum, e) => sum + modes[e.mode].value, 0);
+const stampScore = () => stampModes().length * 10;
+const myTotal = () => daily + other + editionScore() + stampScore();
+
+function renderBreakdown() {
+ const parts = [
+  ['Denní výzvy', daily, 2000, 'var(--green)'],
+  ['Další hraní', other, 500, '#b07942'],
+  ['Nová vydání', editionScore(), null],
+  ['Pečeti a Hra týdne', stampScore(), 90, 'var(--accent)'],
+ ];
+ $('#breakdown').innerHTML = parts.map(([name, value, cap, color]) => {
+  const end = cap ? ' / '+cash.format(cap) : ' bodů';
+  const detail = cap
+   ? '<div class="track" aria-hidden="true"><i style="width:'+Math.min(100, 100*value/cap)+'%;background:'+color+'"></i></div>'
+   : '<small style="grid-column:1/-1;color:var(--mute)">Každá další vydaná deska se počítá.</small>';
+  return '<div class="meter"><dt>'+name+'</dt><dd>'+cash.format(value)+'<span style="font-weight:450;color:var(--mute)">'+end+'</span></dd>'+detail+'</div>';
+ }).join('');
 }
-
-
-const points=[1852,1786,1663,1657,1595,1486,1408,1284];
-let played=false;
 const rounds=[
  ['14.–20. prosince','Spojky','Při uzávěrce se započítá tvoje nejlepší umístění na jedné z desek Spojek vydaných v tomto kole.'],
  ['21.–27. prosince','Extra','Stejným způsobem se porovná tvoje nejlepší umístění na jedné z Extra desek vydaných v tomto kole.'],
@@ -61,25 +95,60 @@ function displayRounds(){
  dialog('<h2 class="dialog-title">Prosincová kola</h2><ol class="roundlist">'+rounds.map(([date,name,rule])=>'<li><small>'+date+'</small><strong>'+name+'</strong><span>'+rule+'</span></li>').join('')+'</ol><div class="rules-text" style="border-top:1px solid var(--edge);margin-top:15px;padding-top:12px;font-size:14px"><p>'+featureRule+'</p></div>','Prosincová kola');
 }
 $('#roundsBtn').onclick=displayRounds;
-$('#rulesBtn').onclick=()=>dialog('<h2 class="dialog-title">Jak se počítá prosinec</h2><div class="rules-text"><p><strong>Denní výzvy.</strong> Započítá se tvých 20 nejlepších dní, dohromady až 2 000 bodů. Za další hraní můžeš získat až 500 bodů.</p><p><strong>Dvě ze tří.</strong> Od 14. prosince má každé kolo vlastní sadu pečetí. První dohraná Extra, Tajenka nebo Spojky přidají 10 bodů. Za druhý různý režim získáš dalších 10.</p><p><strong>Hra týdne.</strong> V prvním kole jsou to Spojky, ve druhém Extra. '+featureRule+' V krátkém posledním kole získáš 10 bodů za dvě různé Tajenky vydané 28.–31. prosince.</p><p>Pro kolo platí české datum vydání desky. První platné dohrání musí proběhnout v tomto kole. Na synchronizaci čekáme 48 hodin, poslední výsledky uzavřeme 3. ledna v 00:00.</p><p>Za jedno kolo můžeš získat až 30 bodů. Tři prosincová kola mají celkem 90 bodů, za celý měsíc tak můžeš nasbírat až 2 590. Všechny dosavadní body se počítají dál.</p></div>','Pravidla prosincové soutěže');
-$('#sampleDate').textContent='Ukázka k 18. 12.';
-$('#weekTitle').textContent='Dvě ze tří';
-$('#weekDate').textContent='14.–20. prosince';
-const modes=[['Tajenka','/tajenka.svg'],['Spojky','/design/spojky/spojky-print.svg'],['Extra','/difficulty/printshop/hardcore.webp']];
-function renderWeek(announce=false){
- $('#weekHint').textContent=played?'Máš obě pečeti a všech 20 bodů za dvě různé hry.':'Tajenku už máš. Za Spojky nebo Extra získáš druhou pečeť a dalších 10 bodů.';
- $('#stamps').innerHTML=modes.map(([name,icon],i)=>{
-  const done=i===0||played&&i===1;
-  return '<div class="stamp '+(done?'done':'')+'"><img src="'+icon+'" alt=""><b>'+name+'</b><span class="stamp-info">'+(done?'✓ +10':played?'':'K získání')+'</span></div>';
+$('#rulesBtn').onclick = () => dialog(
+ '<h2 class="dialog-title">Jak se počítá prosinec</h2><div class="rules-text">'+
+ '<p><strong>Každé nové vydání boduje.</strong> Od 14. prosince získáš za každou dohranou Tajenku 20 bodů, za Spojky 35 a za Extra 45. Body dostaneš i s nápovědou nebo v klidném režimu. Každá deska může přispět jednou.</p>'+
+ '<p>Počítají se desky vydané od 14. do 31. prosince a poprvé platně dohrané do konce měsíce. Tajenku můžeš dohnat i v jejím běžném kalendáři. Trénink a další pokus na stejné desce už body nepřidají.</p>'+
+ '<p><strong>Dvě ze tří.</strong> První dva různé režimy dohrané v každém kole ti navíc přinesou po 10 bodech za pečeť. Za další vydání dál získáváš plný počet bodů, včetně třetího režimu.</p>'+
+ '<p><strong>Hra týdne.</strong> V prvním kole jsou to Spojky, ve druhém Extra. '+featureRule+' V krátkém posledním kole získáš 10 bodů za dvě různé Tajenky vydané 28.–31. prosince.</p>'+
+ '<p>Pro týdenní bonusy musí vydání i první dohrání spadat do stejného kola podle českého času. Na synchronizaci čekáme 48 hodin. Prosincové výsledky se uzavřou 3. ledna v 00:00.</p>'+
+ '<p><strong>Tvoje dosavadní body zůstávají.</strong> Dvacet nejlepších Denních výzev dá až 2 000 bodů a běžné hraní přes XP až 500. Nová vydání bodují i po dosažení tohoto limitu.</p>'+
+ '<p>Od 14. prosince vyjde 18 Tajenek, 11 Spojek a 7 Extra desek. Dohromady je na nich k získání 1 060 bodů. Tři týdenní kola přidají až 90. Kdo využije všechny příležitosti, může letos v prosinci dosáhnout na 3 650 bodů.</p></div>',
+ 'Pravidla prosincové soutěže');
+$('#weekTitle').textContent = 'Dvě ze tří';
+$('#weekDate').textContent = '14.–20. prosince';
+const weekHints = [
+ 'Tajenku už máš. První Spojky ti přinesou 35 bodů za desku a dalších 10 za druhou pečeť.',
+ 'Obě pečeti máš doma. Čtvrteční Spojky ti i tak přinesou dalších 35 bodů.',
+ 'Dvě vydání Spojek, dvakrát 35 bodů. Teď si můžeš připsat ještě 45 za páteční Extra.',
+ 'Máš obě pečeti a čtyři dohrané desky. Další vydání budou bodovat dál.',
+];
+function renderWeek(announcement = '') {
+ const last = editions[completed - 1];
+ const next = editions[completed];
+ const stamps = stampModes();
+ $('#sampleDate').textContent = 'Ukázka k '+last.date;
+ $('#weekHint').textContent = weekHints[completed - 1];
+ $('#stamps').innerHTML = Object.entries(modes).map(([name, mode]) => {
+  const stamped = stamps.includes(name);
+  const title = stamped ? '✓ pečeť +10' : stamps.length < 2 ? 'Získat pečeť' : 'Obě pečeti máš';
+  return '<div class="stamp '+(stamped?'done':'')+'"><img src="'+mode.icon+'" alt=""><b>'+name+' +'+mode.value+'</b><span class="stamp-info">'+title+'</span></div>';
  }).join('');
- $('#weekBtn').classList.toggle('active',played);
- $('#weekBtn').textContent=played?'Vrátit ukázku na začátek':'Vyzkoušet dohrání Spojek';
- $('#featureText').textContent=played?'Na téhle desce máš zatím 2. místo ze 7. Pokud ti vydrží, po uzávěrce získáš ještě 6 bodů.':'Z tvých desek rozhodne nejlepší umístění. Za první tři místa je 10, 6 a 3 body, pokud na desce soutěží aspoň pět hráčů.';
- if(announce)$('#changes').textContent=played?'Přibylo 10 bodů. V měsíčním pořadí máš teď 3. místo.':'Ukázka je opět na začátku.';
- meters([['Denní výzvy',1147,2000,'var(--green)'],['Další hraní',500,500,'#b07942'],['Prosincová kola',played?20:10,90,'var(--accent)']]);
+ $('#weekBtn').classList.toggle('active', !next);
+ $('#weekBtn').textContent = next ? next.label : 'Vrátit ukázku na začátek';
+ $('#featureText').textContent = completed > 1
+  ? 'Na pondělní desce jsi zatím druhý ze sedmi. Jestli ti místo vydrží, po uzávěrce získáš ještě 6 bodů.'
+  : 'Z tvých desek rozhodne nejlepší umístění. Za první tři místa je 10, 6 a 3 body, pokud na desce soutěží aspoň pět hráčů.';
+ $('#changes').textContent = announcement;
+ renderBreakdown();
  renderStandings();
 }
-$('#weekBtn').onclick=()=>{played=!played;renderWeek(true)};
+$('#weekBtn').onclick = () => {
+ if (completed === editions.length) {
+  completed = 1;
+  renderWeek('Ukázka je opět na začátku.');
+  return;
+ }
+ const previousStamps = stampScore();
+ const next = editions[completed];
+ completed++;
+ const earned = modes[next.mode].value;
+ const extraStamp = stampScore() - previousStamps;
+ const message = extraStamp
+  ? '+'+(earned + extraStamp)+' bodů ('+earned+' za desku a '+extraStamp+' za pečeť).'
+  : '+'+earned+' bodů za další vydání.';
+ renderWeek(message+' Celkem máš '+cash.format(myTotal())+' bodů.');
+};
 renderWeek();
 
 $('#jumpRound').addEventListener('click',()=>{
