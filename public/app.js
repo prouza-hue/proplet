@@ -3344,12 +3344,13 @@ async function boot(){
  const restoreSpojky=history.state?.proplet===true&&history.state.screen==='spojky';
  const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky||spojkyScorePreviewRoute(entryParams));
  const spojkyReview=window.PROPLET_RUNTIME_META?.environment==='preview'&&/^\d{4}-\d{2}-\d{2}$/.test(entryParams.get('spojkyReview')||'');
- const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
+ const monthlyNoticePreview=previewRuntime()&&!forcedTutorial&&['ukazat','1'].includes(entryParams.get('mesicniNovinka'));
+ const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample||monthlyNoticePreview;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();
  try{
   if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled,entryExperimentTest);
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
- if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
+ if(!monthlyNoticePreview&&!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
  const requestedOpen=entryParams.get('open');
  // The installed game's ordinary launch can render the saved bank and account
@@ -3392,6 +3393,7 @@ async function boot(){
   }
   else if(!standaloneEntry&&!directEntry&&!installPreview&&!(!livePlayerPreview()&&window.PROPLET_RUNTIME_META?.gen5CandidatePreview&&entryParams.get('releasePreview')==='1'))openOnboarding(forcedTutorial);
   document.dispatchEvent(new CustomEvent('proplet:ready',{detail:{localLaunch}}));
+  if(monthlyNoticePreview)import('/mesicni-soutez-navrh/dnes/announcement.js').catch(()=>showToast('Oznámení se nepodařilo načíst.'));
   if(!standaloneEntry&&!installPreview&&!directEntry)openSpecialInvitation().catch(()=>{});
  },80);
  window.addEventListener('online',refreshDailyAfterResume);window.addEventListener('focus',refreshDailyAfterResume);window.addEventListener('pageshow',refreshDailyAfterResume);
