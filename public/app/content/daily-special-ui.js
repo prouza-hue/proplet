@@ -4,7 +4,6 @@
   if(root)root.PropletDailySpecialUI=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(){
   'use strict';
-  const specials={2:'hardcore',4:'mozkomor',6:'mozkokalypsa'};
   const weekdayLabels=['Po','Út','St','Čt','Pá','So','Ne'];
   const baseDifficulties=['easy','easy','medium','medium','medium','hard','hard'];
   const icons={hardcore:'hardcore.webp',mozkomor:'mozkomor.webp',mozkokalypsa:'mozkokalypsa-series-ochre.svg'};
@@ -140,12 +139,21 @@
         result.querySelector('button').onclick=()=>deps.startDaily?.();
       }else if(result)result.hidden=true;
     }
-    function markWeek(){
+    function scheduledWeek(){
       const rows=deps.getSchedule?.()||[];
-      const enabled=Array.isArray(rows)&&rows.length>0;
+      const monday=new Date(deps.pragueDateISO()+'T12:00:00Z');
+      monday.setUTCDate(monday.getUTCDate()-(monday.getUTCDay()+6)%7);
+      return weekdayLabels.map((_,index)=>{
+        const iso=new Date(monday.getTime()+index*86400000).toISOString().slice(0,10);
+        const difficulty=rows.find(row=>row?.dailyDate===iso)?.difficulty;
+        return Object.hasOwn(icons,difficulty)?difficulty:null;
+      });
+    }
+    function markWeek(){
       const root=$('#dailyWeekRhythm');if(!root)return;
+      const specials=scheduledWeek();
       root.querySelectorAll('.daily-week-day').forEach((cell,index)=>{
-        const diff=enabled?specials[index]:null;
+        const diff=specials[index];
         cell.querySelector('.daily-week-special-mark')?.remove();
         cell.classList.toggle('has-daily-special',!!diff);
         if(!diff){cell.removeAttribute('role');cell.removeAttribute('tabindex');cell.onclick=null;cell.onkeydown=null;return}
@@ -159,7 +167,7 @@
     function openWeek(from){
       if(!dialog){
         dialog=document.createElement('div');dialog.id='dailyWeekDialog';dialog.className='modal daily-week-dialog hidden';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','dailyWeekDialogTitle');
-        dialog.innerHTML='<div class="modal-card"><h2 id="dailyWeekDialogTitle">Tento týden</h2><div class="daily-week-dialog-list"></div><p class="daily-week-dialog-copy">Základní výzva každý den udržuje sérii. Ve středu, v pátek a v neděli si můžeš přidat ještě jednu — dobrovolně a za 200 XP.</p><button type="button" class="primary-btn" data-close-daily-week>Zpět ke hře</button></div>';
+        dialog.innerHTML='<div class="modal-card"><h2 id="dailyWeekDialogTitle">Tento týden</h2><div class="daily-week-dialog-list"></div><p class="daily-week-dialog-copy"></p><button type="button" class="primary-btn" data-close-daily-week>Zpět ke hře</button></div>';
         document.body.append(dialog);dialog.querySelector('[data-close-daily-week]').onclick=closeWeek;
         dialog.onclick=e=>{if(e.target===dialog)closeWeek()};
         dialog.addEventListener('keydown',e=>{
@@ -168,6 +176,10 @@
         });
       }
       const date=deps.pragueDateISO(),d=new Date(date+'T12:00:00Z'),active=(d.getUTCDay()+6)%7;
+      const specials=scheduledWeek();
+      dialog.querySelector('.daily-week-dialog-copy').textContent=specials[2]&&specials[4]&&specials[6]
+        ?'Základní výzva každý den udržuje sérii. Ve středu, v pátek a v neděli si můžeš přidat ještě jednu — dobrovolně a za 200 XP.'
+        :'Základní výzva udržuje denní sérii. Za dokončení dobrovolné Extra výzvy získáš 200 XP.';
       dialog.querySelector('.daily-week-dialog-list').innerHTML=weekdayLabels.map((label,i)=>{
         const base=baseDifficulties[i],special=specials[i];
         return `<div class="daily-week-dialog-day ${i===active?'today':''}"><b>${label}</b><span><img src="${icon(base)}" alt="">${escape(deps.DIFF?.[base]?.label||base)}</span><span class="${special?'':'daily-week-none'}">${special?`<img src="${icon(special)}" alt="">${escape(deps.DIFF?.[special]?.label||special)}`:'—'}</span></div>`;

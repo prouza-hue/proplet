@@ -19,11 +19,11 @@ for(const selector of ['#screen-daily','#screen-daily .daily-hero','#dailyHeroTi
 nodes.get('#screen-daily .daily-hero').append(nodes.get('#playDailyBtn'));
 global.document={createElement:()=>new Element()};
 let date='2026-10-21',profile={id:'player-one',token:'fixture'},base={puzzle:{difficulty:'medium'},active:null},special={descriptor:{dailyDate:date,challengeKey:'daily-special:'+date+':hardcore',rewardEligible:true},puzzle:{difficulty:'hardcore'},active:null,progress:null},queue=[],sync={},routes=[],renderBaseCalls=0,failBase=false;
-let ui;
+let ui,weekSchedule=[];
 ui=DailyUI.create({
   $:selector=>nodes.get(selector)||null,pragueDateISO:()=>date,getProfile:()=>profile,
   dailyResultState:()=>{if(failBase)throw Error('content unavailable');return base},dailySpecialResultState:()=>special,
-  DIFF:{medium:{label:'Střední'},hardcore:{label:'Mozkožrout'}},getSchedule:()=>[],getQueue:()=>queue,getSyncState:()=>sync,
+  DIFF:{medium:{label:'Střední'},hardcore:{label:'Mozkožrout'}},getSchedule:()=>weekSchedule,getQueue:()=>queue,getSyncState:()=>sync,
   startDaily:()=>routes.push('base'),startSpecial:()=>routes.push('special'),openFree:()=>routes.push('free'),
   renderBase:()=>{renderBaseCalls++;assert(renderBaseCalls<20,'automatic selection must not recursively render base');nodes.get('#playDailyBtn').textContent=base.active?'Zobrazit dnešní výsledek':'Hrát Denní výzvu';ui.render()},
 });
@@ -95,4 +95,14 @@ nodes.delete('#playDailyBtn');
 ui.render();
 ui.start();
 assert.equal(routes.pop(),'special');
+// The final week contains only Wednesday. Old offline metadata must not light
+// up the Friday or Sunday cells just because the previous week had those days.
+date='2027-06-30';
+weekSchedule=[{dailyDate:'2027-06-30',difficulty:'hardcore'},{dailyDate:'2027-06-25',difficulty:'mozkomor'}];
+const cells=Array.from({length:7},()=>new Element());
+for(const cell of cells)cell.querySelector=()=>null;
+nodes.get('#dailyWeekRhythm').querySelectorAll=()=>cells;
+ui.render();
+assert.deepEqual(cells.map(cell=>cell.classList.contains('has-daily-special')),
+  [false,false,true,false,false,false,false]);
 console.log('PASS Studio Today: automatic hierarchy, explicit choice, date/account reset, canonical routes, real summary and sync errors');

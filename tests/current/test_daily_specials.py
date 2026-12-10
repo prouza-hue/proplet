@@ -25,12 +25,50 @@ class SpecialInvariants(unittest.TestCase):
             DailySpecials({**self.source, "status": "candidate"})
 
     def test_finite_calendar_has_no_modulo_fallback(self):
-        self.assertEqual(len(self.bank._bindings), 36)
-        self.assertIsNone(self.bank.binding("2027-01-13", today=date(2027,1,13)))
+        # The old publishing boundary and the partial week at the end of June.
+        for day, expected_id in (("2027-01-03", "g6-ds-mozkokalypsa-w12"),
+                                 ("2027-01-06", "g6-ds-hardcore-w13"),
+                                 ("2027-01-08", "g6-ds-mozkomor-w13"),
+                                 ("2027-01-10", "g6-ds-mozkokalypsa-w13"),
+                                 ("2027-06-30", "g6-ds-hardcore-w38")):
+            binding = self.bank.binding(day, today=date.fromisoformat(day))
+            self.assertEqual(binding.puzzle_id, expected_id)
+        first_uncovered = self.bank.active_until + timedelta(days=1)
+        while first_uncovered.isoweekday() not in (3, 5, 7):
+            first_uncovered += timedelta(days=1)
+        self.assertIsNone(self.bank.binding(first_uncovered.isoformat(), today=first_uncovered))
         self.assertIsNone(self.bank.binding("2026-10-13", today=self.today))
         with self.assertRaises(DailyUnavailable):
             self.bank.binding("2026-10-16", today=self.today)
         self.assertIsNone(self.bank.puzzle_by_id("g6-ds-mozkomor-w01", today=self.today))
+
+    def test_published_identities_match_the_launch_schedule(self):
+        release = json.loads((ROOT / "content/gen6/daily-specials-36/schedule.json").read_text())
+        launch = date.fromisoformat("2026-10-12")
+        for week in release["weeks"]:
+            for row in week["specials"]:
+                day = launch + timedelta(weeks=week["week"] - 1, days=row["weekday"] - 1)
+                binding = self.bank.binding(day.isoformat(), today=day)
+                self.assertEqual((binding.puzzle_id, binding.content_hash, binding.bank_version),
+                                 (row["puzzleId"], row["contentHash"], "daily-specials-gen6-36-v1"))
+
+    def test_january_june_game_and_reward_bindings_agree(self):
+        # A board can be perfectly playable but its finish will be refused by the
+        # database if the shipped API and the immutable reward registry diverge.
+        migration = ROOT / "supabase/migrations/20261210004119_extend_daily_specials_june_2027.sql"
+        reward_rows = json.loads(migration.read_text().split("$bindings$")[1])
+        first, last = date(2027, 1, 6), date(2027, 6, 30)
+        expected = []
+        for i in range((last - first).days + 1):
+            day = first + timedelta(days=i)
+            binding = self.bank.binding(day.isoformat(), today=day)
+            if day.isoweekday() not in (3, 5, 7):
+                self.assertIsNone(binding)
+                continue
+            expected.append({"challenge_key": binding.challenge_key, "daily_date": binding.daily_date,
+                             "puzzle_id": binding.puzzle_id, "difficulty": binding.difficulty,
+                             "content_hash": binding.content_hash, "bank_version": binding.bank_version})
+        self.assertEqual(reward_rows, expected)
 
     def test_binding_rejects_content_and_difficulty_tampering(self):
         for mutate in (lambda source: source["bindings"][0].update(difficulty="mozkomor"),
