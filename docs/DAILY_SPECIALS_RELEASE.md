@@ -2,6 +2,12 @@
 
 Bonusové výzvy jsou součástí celé aplikace. Na Dnes se přepínají tlačítkem **Extra** ve stávajícím nadpisu Denní výzvy. Datum, obtížnost, týdenní rytmus a hlavní tlačítko používají stejné řádky jako dosud. Přehled týdne se otevře až po klepnutí na označený den. Výsledek a sdílení speciálu jsou v jeho výsledkovém dialogu.
 
+## Rozšíření do 30. června 2027
+
+V prosinci 2026 přibylo do kalendáře 76 vydání. Od středy 6. ledna do středy 30. června 2027 připadá na středy 26 Mozkožroutů, na pátky 25 Mozkomorů a na neděle 25 Mozkokalyps. S původními 36 vydáními má souvislá banka 112 termínů. Každé vydání má vlastní potvrzené datum, ID a obsahový hash. První další volný termín je pátek 2. července.
+
+První platné dokončení je za 200 XP. Dosavadní výsledky a klíče pro procvičení používají původní identity. Nové termíny v soukromé bance a v `public.daily_special_bindings` musí odpovídat po všech šesti polích včetně verze banky.
+
 ## Úpravy podle připomínek 12. 10. 2026
 
 - Z Dnes je odstraněná karta „300 nových Propletů“.

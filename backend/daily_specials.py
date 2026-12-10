@@ -55,8 +55,8 @@ class DailySpecials:
             raise DailyPackInvalid("Daily speciály čekají na schválení")
         self.launch = iso_date(source["launchDate"])
         self.active_until = iso_date(source["activeUntil"])
-        if self.launch.isoweekday() != 1 or self.active_until != self.launch + timedelta(days=83):
-            raise DailyPackInvalid("Banka musí pokrýt přesně dvanáct celých týdnů")
+        if self.launch.isoweekday() != 1 or self.active_until < self.launch or self.active_until.isoweekday() not in DIFFICULTIES:
+            raise DailyPackInvalid("Banka musí začínat v pondělí a končit vydáním speciálu")
         self.bank_version = str(source["bankVersion"])
         self._puzzles = deepcopy(source["puzzles"])
         self._bindings = {}
@@ -78,8 +78,8 @@ class DailySpecials:
                 raise DailyPackInvalid("Duplicitní binding speciálu")
             self._bindings[day.isoformat()] = binding
             self._by_id[binding.puzzle_id] = binding
-        expected = {(self.launch + timedelta(days=i)).isoformat() for i in range(84)
-                    if (self.launch + timedelta(days=i)).isoweekday() in DIFFICULTIES}
+        days = (self.launch + timedelta(days=i) for i in range((self.active_until - self.launch).days + 1))
+        expected = {day.isoformat() for day in days if day.isoweekday() in DIFFICULTIES}
         if set(self._bindings) != expected or set(self._puzzles) != set(self._by_id):
             raise DailyPackInvalid("Neúplná banka Daily speciálů")
 
