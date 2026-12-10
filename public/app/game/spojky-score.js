@@ -92,7 +92,7 @@ export function boardScore(edition, {editorial = false} = {}) {
   }
   function rankNote() {
     if (standings.mine || editorial) return '';
-    if (stats?.legacy) return 'U tohoto dohrání nemáme ověřený čas.';
+    if (stats?.legacy) return '';
     if (stats?.calmMode) return 'V klidném režimu hraješ mimo pořadí.';
     if (!profile) return 'O místo v pořadí můžeš hrát po přihlášení na nové desce.';
     if (standings.status === 'ready') return 'Pro tuto desku nemáš ověřený soutěžní čas.';

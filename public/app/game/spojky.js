@@ -22,6 +22,7 @@ let settledDay = '';
 let playing;
 let mountedScore;
 let sampleTicket = 0;
+let previewActive = false;
 let mountedScope;
 let mountedBoard;
 let midnight;
@@ -167,8 +168,16 @@ function scheduleMidnight() {
   midnight = setTimeout(() => { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); }, Math.max(500, boundary - Date.now() + 100));
 }
 
+function previewRoute() { return window.spojkyScorePreviewRoute?.(new URLSearchParams(location.search)); }
+function clearPreviewRoute() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('open') === 'spojky') url.searchParams.delete('open');
+  url.searchParams.delete('spojkySample');
+  url.searchParams.delete('spojkyPlaytest');
+  history.replaceState(history.state, '', url);
+}
 function open(replace = false) {
-  if (!available()) return false;
+  if (!available() && previewRoute() !== 'sample') return false;
   if (!screen.classList.contains('active')) {
     if (!document.getElementById('screen-daily').classList.contains('active')) window.nav('daily', { replace: true });
     window.nav('spojky', { replace: replace === true });
@@ -176,17 +185,20 @@ function open(replace = false) {
   return true;
 }
 async function openEntry(restore) {
-  if (new URLSearchParams(location.search).get('spojkyPlaytest') === '1' && window.PROPLET_SPOJKY_SCORE_PREVIEW === true) {
+  const route = previewRoute();
+  if (route === 'playtest' && window.PROPLET_SPOJKY_SCORE_PREVIEW === true) {
     const { prepareScorePlaytest } = await import('./spojky-playtest.js');
-    if (!(await prepareScorePlaytest())) return;
+    if (!(await prepareScorePlaytest())) { clearPreviewRoute(); return; }
   }
   const url = new URL(location.href);
-  if (url.searchParams.get('open') === 'spojky') {
+  if (!route && url.searchParams.get('open') === 'spojky') {
     url.searchParams.delete('open');
     history.replaceState(history.state, '', url);
   }
-  await refresh();
-  if (document.getElementById('screen-daily').classList.contains('active')) open(restore);
+  if (route !== 'sample') await refresh();
+  if (document.getElementById('screen-daily').classList.contains('active') && !open(restore)) {
+    window.showToast?.('Aktuální Spojky se nepodařilo otevřít. Zkus to znovu za chvíli.');
+  }
 }
 function dailyStatus() {
   const day = today();
@@ -223,15 +235,23 @@ function resultActions(boardEdition, score) {
   };
 }
 function syncScreen(name) {
-  if (name !== 'spojky') sampleTicket++;
-  if (name === 'spojky' && !playing && window.PROPLET_RUNTIME_META?.environment === 'preview' &&
-      new URLSearchParams(location.search).get('spojkySample') === '1') {
+  if (name !== 'spojky') {
+    sampleTicket++;
+    if (previewActive) { clearPreviewRoute(); previewActive = false; }
+  } else {
+    previewActive = Boolean(previewRoute());
+  }
+  if (name === 'spojky' && !playing && previewRoute() === 'sample') {
     const ticket = ++sampleTicket;
     import('./spojky-result-example.js').then(({ mountSample }) => {
       if (ticket !== sampleTicket || playing || !screen.classList.contains('active')) return;
       const playUrl = window.PROPLET_SPOJKY_SCORE_PREVIEW === true ? '/?open=spojky&spojkyPlaytest=1' : '/?open=spojky';
-      playing = mountSample(screen, { onPlay: () => location.assign(playUrl), onBack: () => location.assign('/?open=daily') });
-    }).catch(() => { if (ticket === sampleTicket) window.nav('daily', {replace: true}); });
+      playing = mountSample(screen, { onPlay: () => location.assign(playUrl), onBack: () => window.nav('daily', { replace: true }) });
+    }).catch(() => {
+      if (ticket !== sampleTicket) return;
+      window.nav('daily', {replace: true});
+      window.showToast?.('Ukázku výsledku se nepodařilo načíst. Otevři odkaz znovu.');
+    });
     return;
   }
   if (name === 'spojky' && available() && !playing) {
