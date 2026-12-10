@@ -25,3 +25,18 @@ def normalize_spojky_calendar(contract):
     model = contract["components"]["schemas"].pop("SpojkyProgress")
     assert set(model["required"]) == {"boardId"}
     assert set(model["properties"]) == {"boardId", "paths", "hints", "started"}
+
+    attempt = contract["paths"].pop("/api/spojky/attempt")
+    assert set(attempt) == {"post"}
+    assert attempt["post"]["parameters"] == claim["parameters"]
+    assert attempt["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/ClockCommand"
+    command = contract["components"]["schemas"].pop("ClockCommand")
+    assert set(command["required"]) == {"boardId", "action", "ownerId", "sequence"}
+    assert set(command["properties"]) == set(command["required"]) | {"hintsUsed", "moves", "paths"}
+    assert command["properties"]["action"]["enum"] == ["open", "resume", "pause", "pulse", "finish"]
+
+    rankings = contract["paths"].pop("/api/rankings/spojky")
+    assert set(rankings) == {"get"} and "requestBody" not in rankings["get"]
+    assert [(p["name"], p["in"], p["required"]) for p in rankings["get"]["parameters"]] == [
+        ("boardId", "query", True), ("offset", "query", False), ("authorization", "header", False),
+    ]

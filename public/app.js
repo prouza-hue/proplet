@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.11.14-extra-jun27';
+const APP_PREVIEW_RELEASE='proplet-v4.11.15-spojky-result1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -46,6 +46,7 @@ function acceptRuntimeCapabilities(config){
  acceptMonthlyPreviewClock(config);
  runtimeCapabilitiesChecked=true;
  livePlayerPreviewEnabled=config?.environment==='preview'&&config?.livePlayerPreview===true;
+ globalThis.PROPLET_SPOJKY_SCORE_PREVIEW=config?.environment==='preview'&&config?.spojkyScorePreview===true;
  globalThis.PROPLET_LOCAL_BOARD_PREVIEW=config?.environment==='preview'&&config?.localBoardPreview===true&&!livePlayerPreviewEnabled;
  globalThis.PROPLET_LAST_MOVE_BOARD=globalThis.PROPLET_LOCAL_BOARD_PREVIEW?config.lastMoveSample:null;
  tajenkaIsolatedRuntime=['local','preview'].includes(config?.environment)&&config?.livePlayerPreview!==true;

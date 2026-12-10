@@ -26,6 +26,7 @@ def _env(name: str, default: str = "") -> str:
 
 DAILY_TAJENKA_REVIEW_BRANCH = "feature/denni-tajenka-prosinec-2026"
 SPOJKY_REVIEW_BRANCH = "preview/spojky-pruniky-navod-20261126"
+SPOJKY_SCORE_PREVIEW_BRANCH = "preview/spojky-vysledkovka"
 LOCAL_BOARD_PREVIEW_BRANCH = "preview/hravejsi-proplet"
 
 
@@ -66,6 +67,13 @@ def release_news_enabled() -> bool:
 ADMIN_PREVIEW_BRANCH = "codex/admin-modernization"
 ADMIN_PREVIEW_DATABASE = "https://eanzztstmwlamwfdskbf.supabase.co"
 ADMIN_PREVIEW_ORIGIN = "https://proplet-git-codex-admin-modernization-pavel-prouzas-projects.vercel.app"
+
+
+def spojky_score_preview_enabled() -> bool:
+    return (_env("VERCEL_ENV").lower() == "preview"
+            and _env("VERCEL_GIT_COMMIT_REF") == SPOJKY_SCORE_PREVIEW_BRANCH
+            and _env("SUPABASE_URL").rstrip("/") == ADMIN_PREVIEW_DATABASE
+            and bool(_env("PROPLET_MONTHLY_TEST_KEY")))
 
 
 def admin_preview_enabled() -> bool:
@@ -127,6 +135,9 @@ def load_settings() -> Settings:
     if _env("PROPLET_MONTHLY_QA_SECRET") or _env("PROPLET_MONTHLY_QA_ENABLED"):
         if not monthly_preview_qa_enabled():
             raise RuntimeError("Monthly QA requires its exact preview branch, isolated database and dedicated secret")
+    score_preview = spojky_score_preview_enabled()
+    if vercel_git_commit_ref == SPOJKY_SCORE_PREVIEW_BRANCH and not score_preview:
+        raise RuntimeError("Spojky results preview requires its isolated test database and credentials")
     admin_preview = admin_preview_enabled()
     if vercel_git_commit_ref == ADMIN_PREVIEW_BRANCH or _env("PROPLET_ADMIN_PREVIEW_ENABLED"):
         if (not admin_preview
@@ -158,15 +169,15 @@ def load_settings() -> Settings:
         # Preserve the historical parsing exactly: URL only lost trailing
         # slashes and the secret was not whitespace-normalized.
         supabase_url="" if playtest_preview else os.environ.get("SUPABASE_URL", "").rstrip("/"),
-        # Reuse isolated-test credentials for both approved isolated previews.
+        # Isolated previews share only the dedicated test credential.
         # The generic SUPABASE_SECRET_KEY may point at production and is never
         # selected for this branch, even when it is inherited by Vercel.
-        supabase_secret_key=(os.environ.get("PROPLET_MONTHLY_TEST_KEY", "") if monthly_preview or admin_preview else
+        supabase_secret_key=(os.environ.get("PROPLET_MONTHLY_TEST_KEY", "") if monthly_preview or admin_preview or score_preview else
                              "" if playtest_preview else os.environ.get("SUPABASE_SECRET_KEY", "")),
-        vapid_public_key="" if playtest_preview or admin_preview else _env("VAPID_PUBLIC_KEY"),
-        vapid_private_key="" if playtest_preview or admin_preview else _env("VAPID_PRIVATE_KEY"),
+        vapid_public_key="" if playtest_preview or admin_preview or score_preview else _env("VAPID_PUBLIC_KEY"),
+        vapid_private_key="" if playtest_preview or admin_preview or score_preview else _env("VAPID_PRIVATE_KEY"),
         vapid_subject=_env("VAPID_SUBJECT", "https://proplet-nine.vercel.app"),
-        cron_secret="" if playtest_preview or admin_preview else _env("CRON_SECRET"),
+        cron_secret="" if playtest_preview or admin_preview or score_preview else _env("CRON_SECRET"),
         vercel_env=vercel_env,
         vercel_git_commit_ref=vercel_git_commit_ref,
         live_player_preview=live_player_preview,
