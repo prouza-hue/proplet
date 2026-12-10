@@ -1,11 +1,18 @@
-const APP_PREVIEW_RELEASE='proplet-v4.11.14-extra-jun27';
+const APP_PREVIEW_RELEASE='proplet-v4.11.15-spojky-result1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
  const url=new URL(location.href);
- // Launch links are one-time entry points, never the default after Refresh.
- for(const key of ['open','play','panel','collection'])url.searchParams.delete(key);
+ // The hosting preview can reload before its first render. Keep the requested Spojky view.
+ const scorePreview=spojkyScorePreviewRoute(url.searchParams);
+ for(const key of ['open','play','panel','collection'])if(key!=='open'||!scorePreview)url.searchParams.delete(key);
  history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+}
+function spojkyScorePreviewRoute(params){
+ if(globalThis.PROPLET_RUNTIME_META?.environment!=='preview'||(params.has('open')&&params.get('open')!=='spojky'))return null;
+ if(params.get('spojkySample')==='1')return 'sample';
+ if(params.get('spojkyPlaytest')==='1')return 'playtest';
+ return null;
 }
 resetReloadEntry();
 // A preview may use real player data only after its own server explicitly opts in.
@@ -46,6 +53,7 @@ function acceptRuntimeCapabilities(config){
  acceptMonthlyPreviewClock(config);
  runtimeCapabilitiesChecked=true;
  livePlayerPreviewEnabled=config?.environment==='preview'&&config?.livePlayerPreview===true;
+ globalThis.PROPLET_SPOJKY_SCORE_PREVIEW=config?.environment==='preview'&&config?.spojkyScorePreview===true;
  globalThis.PROPLET_LOCAL_BOARD_PREVIEW=config?.environment==='preview'&&config?.localBoardPreview===true&&!livePlayerPreviewEnabled;
  globalThis.PROPLET_LAST_MOVE_BOARD=globalThis.PROPLET_LOCAL_BOARD_PREVIEW?config.lastMoveSample:null;
  tajenkaIsolatedRuntime=['local','preview'].includes(config?.environment)&&config?.livePlayerPreview!==true;
@@ -61,7 +69,8 @@ async function loadRuntimeCapabilities(){
  if(runtimeCapabilitiesChecked)return livePlayerPreview();
  if(runtimeCapabilitiesFlight)return runtimeCapabilitiesFlight;
  runtimeCapabilitiesFlight=(async()=>{
-  const sampleRequested=new URLSearchParams(location.search).get('ukazka')==='posledni-tah';
+  const params=new URLSearchParams(location.search);
+  const sampleRequested=params.get('ukazka')==='posledni-tah'||(previewRuntime()&&params.get('spojkyPlaytest')==='1');
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),sampleRequested?20000:3000);
   try{
    const response=await fetch('/api/config',{cache:'no-store',signal:controller.signal});
@@ -945,7 +954,7 @@ function applyScreen(screen){
 }
 function nav(screen,{replace=false,fromPop=false}={}){
  screen=ROUTE_SCREENS.has(screen)?screen:'daily';
- if(screen==='spojky'&&!window.PropletSpojky?.available())screen='daily';
+ if(screen==='spojky'&&!window.PropletSpojky?.available()&&spojkyScorePreviewRoute(new URLSearchParams(location.search))!=='sample')screen='daily';
  if(!fromPop&&screen!==currentScreen){const state={proplet:true,screen};if(replace)history.replaceState(state,'',location.href);else history.pushState(state,'',location.href)}
  applyScreen(screen);
 }
@@ -3333,7 +3342,7 @@ async function boot(){
  const guideMode=requestedGuideMode(entryParams),tajenkaReview=dailyTajenkaUI?.isReview();
  const stampPreview=previewRuntime()&&['dar','prosba'].includes(entryParams.get('pet_otisku'));
  const restoreSpojky=history.state?.proplet===true&&history.state.screen==='spojky';
- const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky);
+ const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky||spojkyScorePreviewRoute(entryParams));
  const spojkyReview=window.PROPLET_RUNTIME_META?.environment==='preview'&&/^\d{4}-\d{2}-\d{2}$/.test(entryParams.get('spojkyReview')||'');
  const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();

@@ -1,5 +1,6 @@
+import { boardScore, forgetScoreReceipts } from './spojky-score.js?v=spojky-result1';
 import { resultAward, transferAwards } from './spojky-award.js';
-import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-cadence1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-result1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -19,6 +20,9 @@ let pending;
 let pendingDay = '';
 let settledDay = '';
 let playing;
+let mountedScore;
+let sampleTicket = 0;
+let previewActive = false;
 let mountedScope;
 let mountedBoard;
 let midnight;
@@ -54,8 +58,8 @@ function updateCard() {
   const newBoardDetail = edition.week === 1 ? launchSubtitle(today(), edition.start) : '';
   detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno: ${found} ze 3` : newBoardDetail;
   entry.querySelector('.os-spojky-done').hidden = status !== 'complete';
-  action.textContent = status === 'complete' ? 'Řetěz' : status === 'started' ? 'Pokračovat' : 'Hrát';
-  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout řetěz.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');
+  action.textContent = status === 'complete' ? 'Výsledek' : status === 'started' ? 'Pokračovat' : 'Hrát';
+  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout výsledek.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');
 }
 
 function readSaved(day) {
@@ -79,6 +83,7 @@ function scheduleSync(delay = 0) {
 async function syncProgress() {
   const profile = window.getProfile?.();
   if (review || !available() || !profile?.token || navigator.onLine === false) return;
+  if (mountedScore?.opening) await mountedScore.opening;
   const owner = scopeFor(profile.id);
   if (scope() !== owner) return;
   if (syncing) { queued = true; return; }
@@ -163,8 +168,16 @@ function scheduleMidnight() {
   midnight = setTimeout(() => { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); }, Math.max(500, boundary - Date.now() + 100));
 }
 
+function previewRoute() { return window.spojkyScorePreviewRoute?.(new URLSearchParams(location.search)); }
+function clearPreviewRoute() {
+  const url = new URL(location.href);
+  if (url.searchParams.get('open') === 'spojky') url.searchParams.delete('open');
+  url.searchParams.delete('spojkySample');
+  url.searchParams.delete('spojkyPlaytest');
+  history.replaceState(history.state, '', url);
+}
 function open(replace = false) {
-  if (!available()) return false;
+  if (!available() && previewRoute() !== 'sample') return false;
   if (!screen.classList.contains('active')) {
     if (!document.getElementById('screen-daily').classList.contains('active')) window.nav('daily', { replace: true });
     window.nav('spojky', { replace: replace === true });
@@ -172,13 +185,20 @@ function open(replace = false) {
   return true;
 }
 async function openEntry(restore) {
+  const route = previewRoute();
+  if (route === 'playtest' && window.PROPLET_SPOJKY_SCORE_PREVIEW === true) {
+    const { prepareScorePlaytest } = await import('./spojky-playtest.js');
+    if (!(await prepareScorePlaytest())) { clearPreviewRoute(); return; }
+  }
   const url = new URL(location.href);
-  if (url.searchParams.get('open') === 'spojky') {
+  if (!route && url.searchParams.get('open') === 'spojky') {
     url.searchParams.delete('open');
     history.replaceState(history.state, '', url);
   }
-  await refresh();
-  if (document.getElementById('screen-daily').classList.contains('active')) open(restore);
+  if (route !== 'sample') await refresh();
+  if (document.getElementById('screen-daily').classList.contains('active') && !open(restore)) {
+    window.showToast?.('Aktuální Spojky se nepodařilo otevřít. Zkus to znovu za chvíli.');
+  }
 }
 function dailyStatus() {
   const day = today();
@@ -189,30 +209,60 @@ function dailyStatus() {
   } catch { /* The daily bank may still be loading on an offline start. */ }
   return 'new';
 }
-function resultActions(boardEdition) {
+function shareResult(boardEdition, stats, standings) {
+  const clock = standings?.mine?.elapsedMs ?? stats?.elapsedMs;
+  const seconds = Number.isFinite(clock) ? Math.max(1, Math.floor(clock / 1000)) : null;
+  const duration = seconds === null ? '' : ` za ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  const date = prettyDate.format(new Date(boardEdition.start + 'T12:00:00Z'));
+  const rank = standings?.mine?.rank;
+  const place = Number.isInteger(rank) && rank > 0 ? ` V pořadí mám ${rank}. místo.` : '';
+  return window.shareProplet(`Spojky z ${date} mám hotové${duration}.${place}\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky`);
+}
+function resultActions(boardEdition, score) {
   return {
-    onResult(firstFinish, updateReward, paths) {
+    onResult(firstFinish, updateReward, paths, stats) {
       const status = dailyStatus();
       const award = review ? {} : resultAward(boardEdition, firstFinish, updateReward, paths);
-      return { ...award, primaryLabel: status === 'done' ? 'Zpět na Dnes' : status === 'started' ? 'Pokračovat v denní výzvě' : 'Hrát dnešní výzvu' };
+      return { ...award, ...score.result(stats, updateReward), primaryLabel: status === 'done' ? 'Zpět na Dnes' : status === 'started' ? 'Pokračovat v denní výzvě' : 'Hrát dnešní výzvu' };
     },
     onPrimary() {
       const done = dailyStatus() === 'done';
       window.nav('daily', { replace: true });
       if (!done) window.startDaily();
     },
-    onShare: () => window.shareProplet('Spojky mám! Podaří se Ti propojit všechny čtyři kartičky?\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky'),
+    onShare: (stats, standings) => shareResult(boardEdition, stats, standings),
+    onRetryStandings: score.reload, onMoreStandings: score.loadMore,
   };
 }
 function syncScreen(name) {
+  if (name !== 'spojky') {
+    sampleTicket++;
+    if (previewActive) { clearPreviewRoute(); previewActive = false; }
+  } else {
+    previewActive = Boolean(previewRoute());
+  }
+  if (name === 'spojky' && !playing && previewRoute() === 'sample') {
+    const ticket = ++sampleTicket;
+    import('./spojky-result-example.js').then(({ mountSample }) => {
+      if (ticket !== sampleTicket || playing || !screen.classList.contains('active')) return;
+      const playUrl = window.PROPLET_SPOJKY_SCORE_PREVIEW === true ? '/?open=spojky&spojkyPlaytest=1' : '/?open=spojky';
+      playing = mountSample(screen, { onPlay: () => location.assign(playUrl), onBack: () => window.nav('daily', { replace: true }) });
+    }).catch(() => {
+      if (ticket !== sampleTicket) return;
+      window.nav('daily', {replace: true});
+      window.showToast?.('Ukázku výsledku se nepodařilo načíst. Otevři odkaz znovu.');
+    });
+    return;
+  }
   if (name === 'spojky' && available() && !playing) {
     mountedScope = scope();
     mountedBoard = edition.board.id;
     scheduleSync();
     const boardEdition = edition;
+    mountedScore = boardScore(boardEdition, {editorial: review});
     screen.scrollTop = 0;
     playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
-      resultActions: resultActions(boardEdition), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
+      onTiming: mountedScore.onTiming, resultActions: resultActions(boardEdition, mountedScore), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
       onFind: complete => {
         if (!document.documentElement.classList.contains('calm-preference-v334')) window.fx?.(complete ? 'win' : 'correct');
       },
@@ -222,6 +272,8 @@ function syncScreen(name) {
       } });
   } else if (name !== 'spojky' && playing) {
     playing.destroy();
+    mountedScore?.destroy();
+    mountedScore = null;
     playing = null;
     mountedScope = null;
     updateCard();
@@ -232,7 +284,7 @@ function accountChanged() {
   syncGeneration++;
   lastSync = null;
   scheduleSync();
-  if (playing && mountedScope !== scope()) window.nav('daily', { replace: true });
+  if (playing && mountedScope && mountedScope !== scope()) window.nav('daily', { replace: true });
   updateCard();
 }
 
@@ -246,6 +298,7 @@ window.PropletSpojky = {
   removeAccount: id => {
     syncGeneration++;
     lastSync = null;
+    forgetScoreReceipts(id);
     if (!review) transferAwards(id, null);
     return transferProgress(scopeFor(id), null);
   },
@@ -260,7 +313,7 @@ window.addEventListener('storage', event => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); }
 });
-window.addEventListener('online', () => { lastSync = null; refresh(true); scheduleSync(); });
+window.addEventListener('online', () => { lastSync = null; mountedScore?.reload(); refresh(true); scheduleSync(); });
 window.addEventListener('pageshow', event => { if (event.persisted) { lastSync = null; refresh(); scheduleSync(); scheduleMidnight(); } });
 refresh();
 scheduleMidnight();

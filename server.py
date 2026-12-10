@@ -1553,7 +1553,7 @@ def recent_tajenky(review: bool = False):
 def sync_spojky(payload: SpojkyProgress, request: Request, authorization: Optional[str] = Header(default=None)):
     enforce_rate_limit(request, "spojky_progress", limit=240, window_seconds=3600)
     player = auth_player(authorization)
-    if VERCEL_ENV == "preview" and not LIVE_PLAYER_PREVIEW:
+    if VERCEL_ENV == "preview" and not (LIVE_PLAYER_PREVIEW or backend_config.spojky_score_preview_enabled()):
         raise HTTPException(403, "Tento náhled nesynchronizuje Spojky.")
     today = current_prague_date()
     edition = next((e for e in spojky.load_editions()
@@ -1589,7 +1589,7 @@ def complete_spojky(payload: SpojkyResult, request: Request, authorization: Opti
         raise HTTPException(404, "Tato deska Spojek ještě nevyšla.")
     if not spojky.completed_paths(edition.board, payload.paths):
         raise HTTPException(422, "Spojení slov na desce nejsou úplná.")
-    if VERCEL_ENV == "preview" and not LIVE_PLAYER_PREVIEW:
+    if VERCEL_ENV == "preview" and not (LIVE_PLAYER_PREVIEW or backend_config.spojky_score_preview_enabled()):
         raise HTTPException(403, "Tento náhled nepřipisuje skutečné XP.")
     rows = db_request("POST", "account_rewards", params={"on_conflict": "player_id,reward_key", "select": "id"},
                       body={"id": str(uuid.uuid4()), "player_id": player["id"], "puzzle_id": payload.boardId,
@@ -2035,6 +2035,7 @@ def config():
     return {
         **monthly_preview_capabilities(),
         **({"localBoardPreview": True, "lastMoveSample": p["free"]["easy"][0]} if local_board_preview() else {}),
+        **({"spojkyScorePreview": True} if backend_config.spojky_score_preview_enabled() else {}),
         "entryExperimentEnabled": entry_experiment.enabled(VERCEL_ENV or "local"),
         "badges": BADGES,
         "points": {**POINTS, "starter": STARTER_XP},
@@ -5828,6 +5829,9 @@ release_news.install(app, auth_player=auth_player, db_rpc=db_rpc,
 from backend import patrons
 patrons.install(app, auth_player=auth_player, require_admin=require_admin, db_rpc=db_rpc,
                 enforce_rate_limit=enforce_rate_limit)
+
+from backend import spojky_competition
+spojky_competition.install(globals())
 
 if not os.environ.get("VERCEL"):
     app.mount("/", StaticFiles(directory=ROOT / "public", html=True), name="local-static")

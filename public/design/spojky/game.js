@@ -1,5 +1,7 @@
 import { bindTaps, gridFor, nonPointerClick, paintCells } from './ink.js';
 import { mountTutorial } from './tutorial.js';
+import { mountScorecard } from './scorecard.js?v=spojky-score1';
+import { boardClock, clockLabel } from './clock.js?v=spojky-score1';
 
 const storagePrefix = 'proplet.spojky.crossings.v1.';
 const storageKey = (name, scope = '') => `${storagePrefix}${scope ? scope + '.' : ''}${name}`;
@@ -106,6 +108,7 @@ export function resetProgress(board) {
   const key = storageKey(board.id);
   board.answers.forEach((_, i) => write(`${key}.answer.${i}`, null));
   write(key, null);
+  write(`${key}.clock`, null);
 }
 
 // Each found word has its own key, so signing in can keep finds from both players' stores.
@@ -244,7 +247,7 @@ export function mountGameTutorial(root, options) {
 // The same standalone board also runs in the editorial playtest.
 const spojkyMotionAllowed = () => window.gameMotionAllowed?.(null) ?? !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function showResult(frame, { board, week, onBack, nextLabel, backLabel, resultActions }, found, review, firstFinish = false) {
+function showResult(frame, { board, week, onBack, nextLabel, backLabel, resultActions, stats }, found, review, firstFinish = false) {
   const sheet = el('section', 'sj-sheet sj-result');
   if (firstFinish && spojkyMotionAllowed()) sheet.classList.add('sj-new-finish');
   const actionsConfig = review ? null : resultActions;
@@ -289,34 +292,24 @@ function showResult(frame, { board, week, onBack, nextLabel, backLabel, resultAc
   const spread = el('div', 'sj-result-spread');
   spread.append(list, details);
   if (actionsConfig) {
-    sheet.classList.add('sj-connected-result');
-    const mark = el('img', 'sj-result-mark');
-    mark.src = new URL('./spojky-print.svg', import.meta.url).href;
-    mark.alt = '';
-    const reward = el('div', 'sj-result-reward');
-    reward.setAttribute('aria-live', 'polite');
-    function updateReward(result) {
-      reward.replaceChildren();
-      if (result.xpLabel) {
-        const rewardClass = (result.firstAward ?? firstFinish) ? 'xp-sticker' : 'sj-result-receipt';
-        reward.append(el('span', rewardClass, result.xpLabel));
-      }
-      if (result.notice) reward.append(el('p', 'sj-result-notice', result.notice));
-    }
-    const result = actionsConfig.onResult(firstFinish, updateReward, found);
-    updateReward(result);
-    header.prepend(mark);
-    header.append(reward);
-    const actions = el('div', 'sj-result-actions');
-    actions.append(button('sj-primary', result.primaryLabel, actionsConfig.onPrimary),
-      button('sj-share-result', 'Sdílet Spojky', actionsConfig.onShare));
-    sheet.append(header, spread, actions);
-  } else sheet.append(header, spread);
-  if (!review && nextLabel) sheet.append(el('p', 'sj-next-week', nextLabel));
+    mountScorecard(sheet, { header, spread, found, resultActions: actionsConfig, week, stats, firstFinish, nextLabel });
+  } else {
+    sheet.append(header, spread);
+    if (!review && nextLabel) sheet.append(el('p', 'sj-next-week', nextLabel));
+  }
   const navigation = topRow(undefined, undefined, backLabel);
   bindTaps(navigation, '.sj-back', onBack);
   frame.replaceChildren(navigation, sheet);
+  const screen = frame.closest('#screen-spojky');
+  if (screen) screen.scrollTop = 0;
   header.querySelector('h1').focus({ preventScroll: true });
+}
+
+export function mountCompletedResult(root, options, found) {
+  const frame = el('section', 'sj-game');
+  root.replaceChildren(frame);
+  showResult(frame, options, found, false);
+  return { destroy() { frame.remove(); } };
 }
 
 export function reviewSolution(root, options) {
@@ -339,6 +332,19 @@ export function mountGame(root, options) {
   const cols = board.rows[0].length;
   const draftKey = storageKey(board.id, storageScope);
   const answerKeys = board.answers.map((_, i) => `${draftKey}.answer.${i}`);
+  const clockKey = `${draftKey}.clock`;
+  const hintCount = () => state.hints.reduce((sum, level) => sum + level, 0);
+  const clock = options.resultActions || options.onTiming ? boardClock({
+    owner: crypto.randomUUID(), newId: () => crypto.randomUUID(), now: () => performance.now(),
+    read: () => {
+      const entry = readJson(clockKey);
+      return entry?.signature === state.signature ? entry : null;
+    },
+    write: entry => write(clockKey, JSON.stringify({ ...entry, signature: state.signature })),
+    onEvent: (action, stats) => options.onTiming?.(action, { ...stats, hints: hintCount() }, state.found.map(path => path || [])),
+  }) : null;
+  let playSheet, pauseSheet, resumeButton, clockGroup, clockControl, clockText, tick;
+  let suspended = false;
   let finishing = false;
   let activePointer = null;
   let notice = '';
@@ -347,6 +353,52 @@ export function mountGame(root, options) {
   let chainProgress;
   let previousFinds;
   let cards, cells, grid, word, status, hints, clear, feedback;
+
+  function resultOptions() {
+    return clock ? { ...options, stats: { ...clock.readResult(), hints: hintCount() } } : options;
+  }
+  function updateTime() {
+    if (!clockText) return;
+    const stats = clock.stats();
+    clockText.textContent = clockLabel(stats.elapsedMs);
+    clockText.hidden = stats.calmMode || stats.legacy;
+  }
+  function suspendClock() {
+    clearInterval(tick);
+    clock?.pause();
+  }
+  function coverBoard(focus = false) {
+    if (!clock || !playSheet?.isConnected || finishing || tutorial) return;
+    suspended = true;
+    stopPointer();
+    suspendClock();
+    playSheet.hidden = true;
+    pauseSheet.hidden = false;
+    clockGroup.hidden = true;
+    if (focus) resumeButton.focus({ preventScroll: true });
+  }
+  function revealBoard(legacy, focus = false) {
+    if (!clock || finishing || !playSheet?.isConnected || dialog?.open || tutorial) return;
+    if (document.hidden) { coverBoard(); return; }
+    suspended = false;
+    pauseSheet.hidden = true;
+    playSheet.hidden = false;
+    clockGroup.hidden = false;
+    clock.open(legacy, document.documentElement.classList.contains('calm-preference-v334'));
+    updateTime();
+    let lastCheckpoint = performance.now();
+    let lastPulse = lastCheckpoint;
+    clearInterval(tick);
+    tick = setInterval(() => {
+      if (!clock.owns()) { coverBoard(true); return; }
+      updateTime();
+      const now = performance.now();
+      if (now - lastCheckpoint >= 5000) { clock.checkpoint(); lastCheckpoint = now; }
+      if (now - lastPulse >= 25000) { clock.pulse(); lastPulse = now; }
+    }, 500);
+    if (focus) clockControl.focus({ preventScroll: true });
+  }
+  function onHidden() { if (document.hidden) coverBoard(); }
 
   function save() {
     const { found, ...draft } = state;
@@ -432,10 +484,12 @@ export function mountGame(root, options) {
     let newLink = -1;
     // Keep the touched grid mounted until release, even when this stroke completes the board.
     if (target >= 0 && state.pair.length === 2 && !activePointer?.moved) {
+      clock?.move();
       if (target === targetPair()) {
         newLink = target;
         state.found[target] = [...state.path];
         write(answerKeys[target], JSON.stringify({ signature: state.signature, path: state.found[target] }));
+        if (state.found.every(Boolean)) { clearInterval(tick); clock?.finish(); }
         state.path = [];
         state.pair = [];
         state.hintTarget = -1;
@@ -448,7 +502,7 @@ export function mountGame(root, options) {
           options.onFind?.(true);
           // Chrome dispatches touchend after pointerup. Keep their original target for both.
           requestAnimationFrame(() => {
-            if (finishing && frame.isConnected) showResult(frame, options, state.found, false, true);
+            if (finishing && frame.isConnected) showResult(frame, resultOptions(), state.found, false, true);
           });
           return;
         }
@@ -578,6 +632,7 @@ export function mountGame(root, options) {
       if (!moved) tapCell(start);
       else if (targetWord() >= 0) update();
       else {
+        if (state.path.length >= 2 && !state.found[matchingWord()]) clock?.move();
         notice = state.found[matchingWord()] ? duplicateMessage : 'Zkus jinou cestu.';
         state.path = [];
         update();
@@ -615,6 +670,7 @@ export function mountGame(root, options) {
     save();
     if (firstStart) onMilestone?.('started');
     const sheet = el('section', 'sj-sheet sj-playing');
+    playSheet = sheet;
     if (board.chain.some(noun => noun.length > 7)) sheet.classList.add('sj-long-cards');
     const header = heading('Spojky', week);
     const tally = el('div', 'sj-count');
@@ -633,6 +689,7 @@ export function mountGame(root, options) {
     cards = board.shuffle.map(i => {
       const card = button('sj-noun');
       card.dataset.card = String(i);
+      if (board.chain[i].length >= 7) card.classList.add('sj-noun-wide');
       const marks = el('span', 'sj-noun-marks');
       marks.setAttribute('aria-hidden', 'true');
       card.append(el('span', 'sj-noun-name', board.chain[i]), marks);
@@ -676,14 +733,42 @@ export function mountGame(root, options) {
     chainProgress = { cards, counter, track, goal, groups: fragments, inks: field.inks };
     content.append(cardArea, field.tray, moves, fragments);
     sheet.append(header, content);
-    frame.append(topRow(onBack, () => dialog.showModal()), sheet);
+    let resumeAfterRules = false;
+    const navigation = topRow(onBack, () => {
+      resumeAfterRules = !suspended;
+      coverBoard();
+      dialog.showModal();
+    });
+    frame.append(navigation, sheet);
     dialog = rulesDialog(frame, () => showTutorial(true));
+    const rules = dialog;
+    rules.addEventListener('close', () => {
+      if (rules.isConnected && resumeAfterRules && !document.hidden) revealBoard(!firstStart);
+    });
+    if (clock) {
+      clockGroup = el('div', 'sj-clock-group');
+      clockControl = button('sj-clock-control', 'Pauza', () => coverBoard(true));
+      clockControl.setAttribute('aria-label', 'Pozastavit Spojky');
+      clockText = el('span', 'sj-clock-time');
+      clockText.setAttribute('role', 'timer');
+      clockText.setAttribute('aria-label', 'Čas hry');
+      clockGroup.append(clockText, clockControl);
+      navigation.insertBefore(clockGroup, navigation.lastElementChild);
+      pauseSheet = el('section', 'sj-sheet sj-pause-sheet');
+      pauseSheet.setAttribute('aria-label', 'Pauza');
+      resumeButton = button('sj-primary', 'Pokračovat', () => revealBoard(!firstStart, true));
+      pauseSheet.append(el('h2', '', 'Hra je pozastavená'), resumeButton);
+      frame.append(pauseSheet);
+      if (document.hidden) coverBoard();
+      else revealBoard(!firstStart);
+    }
     bindGrid();
     paint();
     header.querySelector('h1').focus({ preventScroll: true });
   }
 
   function showTutorial(replay = false) {
+    suspendClock();
     stopPointer();
     frame.replaceChildren();
     function resume() {
@@ -698,14 +783,22 @@ export function mountGame(root, options) {
   }
 
   function display() {
-    if (state.found.every(Boolean)) { finishing = true; showResult(frame, options, state.found, false); }
+    if (state.found.every(Boolean)) { suspendClock(); finishing = true; showResult(frame, resultOptions(), state.found, false); }
     else if (state.started || read(storageKey('tutorial.v2', storageScope))) showGame();
     else showTutorial();
   }
 
   function storageChange(event) {
+    if (event.key === clockKey) {
+      if (clock?.running && !clock.owns()) coverBoard(!document.hidden);
+      return;
+    }
     if (event.key !== null && event.key !== draftKey && !answerKeys.includes(event.key)) return;
     const latest = loadState(board, storageScope);
+    if (event.remote && (latest.found.some((p, i) => p && !state.found[i]) || latest.hints.some((n, i) => n > state.hints[i]))) {
+      // A time measured on this device cannot stand for an earlier unsynced find.
+      clock?.noteRemoteProgress();
+    }
     lastHints = latest.hints.join();
     if (tutorial && event.remote && latest.started) {
       tutorial.destroy();
@@ -736,11 +829,16 @@ export function mountGame(root, options) {
   display();
   window.addEventListener('storage', storageChange);
   document.addEventListener('click', clickOutside);
+  document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('pagehide', coverBoard);
   return { refreshProgress: () => storageChange({ key: draftKey, remote: true }), destroy() {
+    suspendClock();
     stopPointer();
     tutorial?.destroy();
     dialog?.close();
     window.removeEventListener('storage', storageChange);
+    document.removeEventListener('visibilitychange', onHidden);
+    window.removeEventListener('pagehide', coverBoard);
     document.removeEventListener('click', clickOutside);
     frame.remove();
   } };

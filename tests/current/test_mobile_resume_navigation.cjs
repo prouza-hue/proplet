@@ -89,5 +89,19 @@ function startup(){
   vm.createContext(context);vm.runInContext(extract('function resetReloadEntry(){','resetReloadEntry();')+'resetReloadEntry();',context);
   assert.equal(context.result,type==='reload'?'/?utm_source=test#anchor':undefined,'only reload consumes launch parameters');
  }
+ // A hosting reload may precede the very first boot, with no history state yet.
+ for(const [marker,view] of [['spojkySample','sample'],['spojkyPlaytest','playtest']]){
+  const href=`https://example.vercel.app/?open=spojky&${marker}=1`;
+  for(const environment of ['preview','production']){
+   const context={URL,location:{href},PROPLET_RUNTIME_META:{environment},performance:{getEntriesByType:()=>[{type:'reload'}]},
+    history:{state:null,replaceState(state,title,url){context.result=new URL(url,href);}}};
+   vm.createContext(context);vm.runInContext(extract('function resetReloadEntry(){','resetReloadEntry();')+'resetReloadEntry();',context);
+   assert.equal(context.result.searchParams.get('open'),environment==='preview'?'spojky':null);
+   const markerOnly=new URL(`https://example.vercel.app/?${marker}=1`);
+   assert.equal(context.spojkyScorePreviewRoute(markerOnly.searchParams),environment==='preview'?view:null,'an already shortened preview link still has a destination');
+   markerOnly.searchParams.set('open','free');
+   assert.equal(context.spojkyScorePreviewRoute(markerOnly.searchParams),null,'other explicit destinations retain priority');
+  }
+ }
 }
 (async()=>{screenEvents();startup();await navigation('mk100LaunchPreview','content');await navigation('freeRefreshAnnouncement','refresh');await pwaBack();await resume();console.log('PASS: menu views, native Android Back, overlay ownership and saved game navigation.');})().catch(error=>{console.error(error);process.exitCode=1;});

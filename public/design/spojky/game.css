@@ -340,3 +340,13 @@ html[data-theme=dark] .sj-game {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
 }
+
+.sj-clock-group { display: inline-flex; align-items: center; gap: .15rem; color: var(--sj-muted); }
+.sj-clock-time { color: var(--sj-ink); font-size: .96rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.sj-top .sj-clock-control { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; }
+.sj-clock-control::before { content: ''; width: .42rem; height: .7rem; border-inline: 2px solid currentColor; }
+.sj-pause-sheet { display: grid; justify-items: center; gap: 1.15rem; padding-block: clamp(2.5rem, 11vw, 4.5rem); }
+.sj-pause-sheet h2 { margin: 0; color: var(--sj-ink); font: 650 1.65rem/1.1 Fraunces, Georgia, serif; }
+.sj-pause-sheet .sj-primary { width: auto; min-width: 9rem; }
+@container (max-width: 22.5rem) { .sj-playing .sj-noun-wide { font-size: .88rem; } }
+@container (max-width: 18rem) { .sj-playing .sj-nouns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

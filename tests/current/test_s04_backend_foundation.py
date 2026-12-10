@@ -34,7 +34,8 @@ def _route_snapshot() -> str:
     routes = sorted(
         (path, methods, name)
         for path, methods, name in reviewed
-        if path not in {"/api/spojky", "/api/spojky/result", "/api/spojky/progress"}
+        if path not in {"/api/spojky", "/api/spojky/result", "/api/spojky/progress",
+                        "/api/spojky/attempt", "/api/rankings/spojky"}
         if path and path not in {"/api/tajenka/recent", "/api/tajenka/recovery", "/api/release-news/weekly-spojky", "/api/release-news/weekly-spojky/claim", "/api/release-news/daily-tajenka", "/api/release-news/daily-tajenka/claim", "/api/release-news", "/api/release-news/claim", "/api/qa/monthly-control", "/api/competition/monthly", "/api/cron/monthly-competition", "/api/visual-playtest", "/api/cron/visual-pilot-push", "/api/auth/google/link/start", "/api/result-receipt", "/api/team-victories/competition", "/api/team-victories/personal", "/api/offline-manifest", "/api/archive/offline", "/api/archive", "/api/archive/claims", "/api/archive/puzzle", "/api/referrals", "/api/referrals/invite", "/api/referrals/invite/{code}", "/api/referrals/dismiss", '/api/entry-experiment/assignment', '/api/first-board/assignment', '/api/cron/mozkokalypsa-launch-push', '/api/cron/refresh300-launch-push', '/api/cron/archive-launch-push', '/api/mozkokalypsa/status', '/api/mozkokalypsa/board/{board_id}', '/api/mozkokalypsa/open/{board_id}', '/api/mozkokalypsa/event', "/api/admin/quality-snapshot", "/api/account/welcome", "/api/play-session", "/api/play-session/config", "/api/free-order", "/api/free-order/config", "/api/account/snapshot", "/api/product-events", "/api/daily-special", "/api/rankings/daily-special"}
     )
     return hashlib.sha256(
@@ -68,12 +69,12 @@ assert openapi_contract["info"]["version"] == f"{server.APP_VERSION}-cloud"
 # every path, method, component and field remains covered. Tajenka v2
 # intentionally extends the schema while preserving the route inventory.
 openapi_contract = json.loads(json.dumps(openapi_contract))
+from spojky_contract import normalize_spojky_calendar
+normalize_spojky_calendar(openapi_contract)
 from duration_contract import normalize_disconnect_durations
 normalize_disconnect_durations(openapi_contract)
 from tajenka_calendar_contract import normalize_tajenka_calendar
 normalize_tajenka_calendar(openapi_contract)
-from spojky_contract import normalize_spojky_calendar
-normalize_spojky_calendar(openapi_contract)
 # Dedicated isolated QA control is additive, authenticated and not part of the historical public API.
 qa_operation = openapi_contract["paths"].pop("/api/qa/monthly-control")
 assert set(qa_operation) == {"post"}
