@@ -175,6 +175,10 @@
         "runner": "python"
       },
       {
+        "path": "tests/current/test_discovery_input_integration.js",
+        "runner": "node"
+      },
+      {
         "path": "tests/current/test_discovery_unlimited.cjs",
         "runner": "node"
       },
