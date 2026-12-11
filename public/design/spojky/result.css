@@ -8,7 +8,6 @@
   border-top: 5px solid var(--sj-brass);
   padding: clamp(1rem, 4.7cqi, 2.2rem);
   background: var(--sj-paper);
-  box-shadow: 0 3px 0 var(--sj-shadow), 0 12px 30px #322b2010;
 }
 html[data-theme=dark] .sj-game .sj-scorecard {
   --sj-paper: #292e30;
@@ -33,7 +32,6 @@ html[data-theme=dark] .sj-game .sj-scorecard {
 .sj-scorecard .sj-seal-paper {
   display: grid; place-items: center; position: relative; width: 3.9rem; height: 3.3rem; transform: rotate(-5deg);
   border: 1px solid #c1ac80; border-radius: 2px 3px 2px 1px; background: #faefd4;
-  box-shadow: 1px 2px 0 #af9c76, 2px 4px 5px #271e181c;
 }
 .sj-seal-paper::before { content: ''; position: absolute; inset: 3px; border: 1px dashed #c9b48d; }
 .sj-scorecard .sj-result-mark { display: block; grid-area: 1 / 1; width: 88%; height: auto; }
@@ -46,7 +44,7 @@ html[data-theme=dark] .sj-game .sj-scorecard {
 .sj-score-reward:empty { display: none; }
 .sj-scorecard .sj-score-reward .xp-sticker {
   display: inline-block; padding: .18rem .46rem; border: 1px solid #f6d280; border-radius: .28rem;
-  background: #ffcd55; box-shadow: 0 2px 0 #a96a24; color: #4a2d0c; transform: rotate(-3deg);
+  background: #ffcd55; color: #4a2d0c; transform: rotate(-3deg);
   font: 750 .88rem/1.2 Outfit, sans-serif; white-space: nowrap;
 }
 .sj-scorecard .sj-result-receipt { color: var(--sj-strong); font-size: .9rem; font-weight: 640; }

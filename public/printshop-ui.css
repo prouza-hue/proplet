@@ -28,7 +28,7 @@ html.tiskarna-ui #screen-profile :is(.level-step.current .level-num,.achievement
 html.tiskarna-ui #screen-profile .achievement-summary{background:var(--td-mint)!important;border-color:var(--td-line)!important;border-radius:8px!important}
 html.tiskarna-ui #screen-profile .achievement-peek{background:none!important;border:0!important;border-radius:0!important}
 html.tiskarna-ui #screen-profile .profile-badge{border-radius:8px!important;background:var(--td-paper)!important;border-color:var(--td-line)!important}
-html.tiskarna-ui :is(.screen:where(:not(#screen-game)),#winModal) .primary-btn{background:#235BCC!important;color:#FFF8E9!important;box-shadow:0 3px 0 #193F8B!important;border-radius:9px!important;border:0!important}
+html.tiskarna-ui :is(.screen:where(:not(#screen-game)),#winModal) .primary-btn{background:#235BCC!important;color:#FFF8E9!important;box-shadow:none!important;border-radius:9px!important;border:0!important}
 html.tiskarna-ui :is(.screen:where(:not(#screen-game)),#winModal) .secondary-btn{box-shadow:none!important;border-radius:9px!important;border-color:var(--td-line)!important}
 html.tiskarna-ui .bottom-nav{background:var(--td-paper)!important;border:1px solid var(--td-line)!important;box-shadow:none!important;border-radius:12px!important}
 html.tiskarna-ui .bottom-nav button.active{background:var(--td-tint)!important;color:var(--td-blue)!important;border-radius:7px!important}
@@ -285,7 +285,7 @@ html.tiskarna-ui #screen-game .game-actions{grid-column:1!important;width:100%}
  html.tiskarna-ui #screen-game :is(#hintBtn,#calmRunBtn)::after{font-size:15px!important;line-height:1.35!important}
  html.tiskarna-ui #screen-game #magnifierQuickBtn{width:48px!important;min-width:48px!important;order:3}
 }
-/* The magnifier overlays the upper HUD only during a drag; it never reserves board space. */
+/* Center the lens inside its dock only during a drag. */
 html.tiskarna-ui #magnifierDock>.touch-magnifier{position:absolute!important;display:block!important;width:84px!important;height:84px!important;padding:4px!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;pointer-events:none!important}
 html.tiskarna-ui #magnifierDock>.touch-magnifier.hidden{display:none!important}
 html.tiskarna-ui #winModal #winBadge{display:none!important}

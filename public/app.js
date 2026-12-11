@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.12.2-weekly-press1';
+const APP_PREVIEW_RELEASE='proplet-v4.12.4-press-ui4124r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1456,7 +1456,11 @@ function renderGameHUD(){
  const g=currentGame,p=g.puzzle;$('#moves').textContent=countCz(g.moves,'tah','tahy','tahů');$('#gameProgress').textContent=`${g.found.length}/${p.answers.length}`;
  const remaining=p.answers.map((a,i)=>({len:a.word.length,i})).filter(x=>!g.found.some(f=>f.answerIndex===x.i)).sort((a,b)=>a.len-b.len||a.i-b.i);
  $('#lengths').innerHTML=remaining.length?remaining.map(x=>`<span class="length-pill ${g.mode==='starter'&&x.i===p.answers.findIndex((a,i)=>!g.found.some(f=>f.answerIndex===i))?'starter-target':''}" title="${countCz(x.len,'písmeno','písmena','písmen')}">${x.len}</span>`).join(''):'<span class="all-found">✓ nic</span>';
- $('#foundWords').innerHTML=g.found.length?g.found.map(f=>`<span class="found-word-chip" style="--word-color:${COLORS[f.colorIndex%COLORS.length]};background:color-mix(in srgb,var(--word-color) 58%,white)">${esc(f.word)}</span>`).join(''):'<span class="empty-found">zatím nic</span>';
+ const foundList=$('#foundWords');
+ const newFind=!g.finished&&g.found.length&&g.found.at(-1).word!==foundList.lastElementChild?.textContent;
+ foundList.innerHTML=g.found.length?g.found.map(f=>`<span class="found-word-chip" style="--word-color:${COLORS[f.colorIndex%COLORS.length]};background:color-mix(in srgb,var(--word-color) 58%,white)">${esc(f.word)}</span>`).join(''):'<span class="empty-found">zatím nic</span>';
+ // Keep the latest accepted word in view, without moving the page or the rail.
+ if(newFind)requestAnimationFrame(()=>{foundList.scrollLeft=foundList.scrollWidth});
  const modeStatus=$('#cleanStatus');
  let status='';
  if(g.mode==='otisky')status=g.isReplay?'Opakování':'300 osobních XP';

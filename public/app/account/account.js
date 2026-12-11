@@ -68,7 +68,7 @@
         try {
           if (!document.querySelector('link[href^="/profile-statistics.css"]')) {
             const style = document.createElement('link');
-            style.rel = 'stylesheet'; style.href = '/profile-statistics.css?v=ui-refinement5';
+            style.rel = 'stylesheet'; style.href = '/profile-statistics.css?v=press-ui4124r1';
             document.head.appendChild(style);
           }
           document.head.appendChild(script);

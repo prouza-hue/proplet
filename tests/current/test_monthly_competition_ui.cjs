@@ -142,7 +142,7 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
     me:{rank:8,points:1589,editionPoints:90,stampPoints:20,featurePoints:0,decemberRounds:[{round:1,stampedModes:['tajenka','spojky'],pendingFeaturePoints:6,bestRank:2,fieldSize:7}]}};
   editions.pending[0].resolve(receipt);await tick();
   assert.match(editions.nodes.get('#editionStats').innerHTML,/1.589/);
-  assert.match(editions.content(),/Předběžně · \+6 bodů/);
+  assert.match(editions.content(),/Předběžně \+6 bodů/);
   assert.equal((editions.content().match(/edition-stamp stamped/g)||[]).length,2);
   assert.match(editions.content(),/Pečeti a Hra týdne<\/dt><dd>20 /,'personal pending placement does not inflate credited points');
   editions.clickData({monthlyPanel:'awards'});await tick();
@@ -151,7 +151,7 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
   editions.context.window.PropletMonthlyCompetition.open('2026-12','standings');await tick();
   assert.match(editions.content(),/Dvě ze tří/);
   editions.click('data-retry');editions.pending.at(-1).resolve({...receipt,competitionDate:'2026-12-10',me:null});await tick();
-  assert.match(editions.content(),/Od 14. prosince/);assert.doesNotMatch(editions.content(),/data-open-today|Předběžně ·/);
+  assert.match(editions.content(),/Od 14. prosince/);assert.doesNotMatch(editions.content(),/data-open-today|Předběžně \+/);
   const archiveLink=fixture('?open=monthly&month=2026-11',true,'2026-12-11T12:00:00Z');
   archiveLink.ready();
   assert.match(archiveLink.calls.at(-1).url,/month=2026-11/,'an archive link loads the selected standings directly');

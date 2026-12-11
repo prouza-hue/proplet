@@ -53,9 +53,7 @@ html[data-theme=dark] #oneScreenToday {
   background: var(--card-paper, var(--td-paper));
   color: var(--card-ink, var(--td-ink));
   border-color: color-mix(in srgb, currentColor 24%, var(--card-paper, var(--td-paper)));
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--card-paper, var(--td-paper)) 78%, #15191c);
 }
-#oneScreenToday :is(.os-tile, .os-feature):active:not(:disabled) { box-shadow: none; }
 #oneScreenToday :is(.os-detail, .os-metrics, .os-tile > .os-arrow, .os-special > .os-arrow) {
   color: inherit;
 }
@@ -67,5 +65,4 @@ html[data-theme=dark] #oneScreenToday {
   background: var(--day-highlight);
   color: #283448;
   border-color: #c78b23;
-  box-shadow: inset 0 -2px 0 #c78b23;
 }

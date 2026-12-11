@@ -84,8 +84,8 @@
     setClass(modal,'result-metrics-in-ranking',!protectedFlow&&ownRowRepresentsResult(box,game));
   }
 
-  // Keep the header stable while rankings load. Native result facts remain
-  // accessible in the existing disclosure, including offline or failed rankings.
+  // Time and moves stay above the actions even when the ranking loads.
+  // Only the optional breakdown belongs inside the disclosure.
   function syncPerformanceDetails(modal,summary){
     const game=typeof currentGame==='undefined'?null:currentGame;
     const recap=modal.classList.contains('tajenka-daily-result');
@@ -93,8 +93,8 @@
     const standard=!protectedFlow&&(recap||['daily','daily_special','free','tajenka'].includes(game?.mode));
     const details=$('#winDetails'),text=$('#winText'),clean=$('#winClean'),chips=summary.querySelector('.win-summary-chips');
     let performance=modal.querySelector('.win-performance-detail');
+    if(text&&text.parentElement!==summary)summary.prepend(text);
     if(!standard||!details){
-      if(text&&text.parentElement!==summary)summary.prepend(text);
       if(clean&&chips&&clean.parentElement!==chips)chips.append(clean);
       performance?.remove();return;
     }
@@ -102,7 +102,6 @@
       performance=document.createElement('div');performance.className='win-performance-detail';
       const heading=details.querySelector('summary');if(heading)heading.after(performance);else details.prepend(performance);
     }
-    if(text&&text.parentElement!==performance)performance.append(text);
     if(clean&&clean.parentElement!==performance)performance.append(clean);
     // Tajenka's source and exceptional timing/reward notices are not result metrics.
     const source=modal.querySelector('.tajenka-result-source');

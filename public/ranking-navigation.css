@@ -1,9 +1,9 @@
 /* A compact overview with explicit expansion; list changes keep controls stable. */
 .ranking-view-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 10px;align-items:stretch}
-.ranking-view-tabs button{min-width:0;min-height:44px;padding:7px 8px;border:1px solid var(--td-line,var(--line));border-radius:11px;background:var(--td-paper,var(--paper));box-shadow:0 2px 0 color-mix(in srgb,var(--td-ink,var(--ink)) 12%,transparent);color:var(--td-ink,var(--ink));font:600 14px/1.25 Outfit,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.ranking-view-tabs button.active{background:var(--td-blue,var(--blue));border-color:var(--td-blue,var(--blue));color:var(--td-paper,var(--paper));box-shadow:inset 0 -2px 0 #0002;font-weight:700}
+.ranking-view-tabs button{min-width:0;min-height:44px;padding:7px 8px;border:1px solid var(--td-line,var(--line));border-radius:11px;background:var(--td-paper,var(--paper));color:var(--td-ink,var(--ink));font:600 14px/1.25 Outfit,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.ranking-view-tabs button.active{background:var(--td-blue,var(--blue));border-color:var(--td-blue,var(--blue));color:var(--td-paper,var(--paper));font-weight:700}
 .ranking-view-tabs button:not(.active):hover{border-color:var(--td-blue,var(--blue));background:color-mix(in srgb,var(--td-blue,var(--blue)) 8%,var(--td-paper,var(--paper)))}
-.ranking-view-tabs button:active{box-shadow:none}
+.ranking-view-tabs button:active{filter:brightness(.95)}
 .ranking-view-tabs button:focus-visible{outline:3px solid var(--td-blue,var(--blue));outline-offset:3px}
 @media(max-width:540px){.ranking-view-tabs{gap:6px}.ranking-view-tabs button{font-size:13px;padding:5px 4px;min-height:44px}}
 @media(max-width:360px){.ranking-view-tabs{gap:5px}.ranking-view-tabs button{font-size:13px;padding-inline:3px}}
@@ -20,8 +20,8 @@ html.tiskarna-ui #screen-leaderboard.ranking-single-view .ranking-row.me{backgro
 #screen-leaderboard.ranking-single-view .leader-name strong{overflow-wrap:anywhere}
 #screen-leaderboard.ranking-single-view .leader-score{white-space:nowrap}
 html.tiskarna-ui #screen-leaderboard.ranking-single-view .leader-name strong,html.tiskarna-ui #screen-leaderboard.ranking-single-view .leader-score strong{font-size:16px!important;line-height:1.35!important}
-html.tiskarna-ui #screen-leaderboard.ranking-single-view .leader-name small{font-size:14px!important}
-html.tiskarna-ui #screen-leaderboard.ranking-single-view .ranking-segment{background:transparent!important;border:0!important;border-bottom:1px solid var(--td-line)!important;border-radius:0!important;box-shadow:none!important;padding:0!important;gap:18px}
+html.tiskarna-ui #screen-leaderboard.ranking-single-view :is(.leader-name,.leader-score) small{font-size:14px!important;color:var(--td-muted)}
+html.tiskarna-ui body #screen-leaderboard.ranking-single-view .ranking-section .ranking-segment{background:transparent!important;border:0!important;border-bottom:1px solid var(--td-line)!important;border-radius:0!important;box-shadow:none!important;padding:0!important;gap:18px}
 html.tiskarna-ui #screen-leaderboard.ranking-single-view .ranking-segment button{border:0!important;border-bottom:3px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--td-muted)!important;min-height:44px;font:600 15px/1.35 Outfit,system-ui,sans-serif!important;padding:8px 1px!important}
 html.tiskarna-ui #screen-leaderboard.ranking-single-view .ranking-segment button.active{color:var(--td-ink)!important;border-bottom-color:var(--td-blue)!important;background:transparent!important;box-shadow:none!important}
 #screen-leaderboard.ranking-single-view #rankingPrivacyNote{border:0!important;background:transparent!important;box-shadow:none!important;padding:0 0 14px!important;margin:0!important;font-size:14px}

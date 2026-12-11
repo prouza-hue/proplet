@@ -67,12 +67,6 @@ html.tiskarna-ui #winModal.tajenka-result-mode .tajenka-board-note{display:block
 @media(max-width:539px){
  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column{grid-template-rows:auto auto auto minmax(0,1fr)!important;gap:3px!important}
  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.game-info{min-height:0!important;height:auto!important;margin:0!important;padding:3px 7px!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word{min-height:34px!important;height:auto!important;max-height:58px!important;margin:0!important;padding:3px 7px!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;gap:1px 7px!important;align-items:center!important;align-self:start!important;overflow:hidden!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word>div{grid-column:1!important;grid-row:1!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word strong{min-height:0!important;margin:0!important;font-size:15px!important;line-height:1.05!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word .clean-status{grid-column:2!important;grid-row:1!important;margin:0!important;padding:3px 5px!important;font-size:8px!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word #gameMessage{grid-column:1/-1!important;grid-row:2!important;min-height:0!important;margin:0!important;padding:1px 0 0!important;font-size:9px!important;line-height:1.15!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
- html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word #gameMessage:empty{display:none!important}
  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.tajenka-phrase{min-height:0!important;margin:0!important;padding:4px 7px!important;gap:2px!important}
  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.board-stage{min-height:0!important;height:100%!important;margin:0!important;padding:3px!important}
 }

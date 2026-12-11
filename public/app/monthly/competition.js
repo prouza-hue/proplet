@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const host=document.createElement('section');host.id='screen-monthly';host.className='screen';host.setAttribute('aria-label','Měsíční soutěž');document.querySelector('.app-footer').before(host);
 const root=host.attachShadow({mode:'open'});
-root.innerHTML='<link rel="stylesheet" href="/ranking-navigation.css?v=competition-ui1"><link rel="stylesheet" href="/monthly-competition.css?v=weekly-press1"><div class="wrap"><div id="navigation"></div><p id="scenarioNotice" class="notice" hidden></p><div class="month-toolbar"><div class="month-head"><div class="month-cover"><div class="month-copy"><h2 id="monthLabel">Měsíční soutěž</h2><p class="edition-only season-name">Měsíční soutěž jednotlivců</p><div id="editionStats" class="edition-only"></div><span class="status" id="status"></span></div><button type="button" id="monthCrown" class="edition-only month-crown" data-award-rank="1"></button></div><div class="month-nav"><button type="button" id="previousMonth" aria-label="Předchozí měsíc">‹</button><button type="button" id="nextMonth" aria-label="Následující měsíc">›</button></div></div><nav class="monthly-panels" aria-label="Měsíční soutěž"><button type="button" data-monthly-panel="standings" aria-pressed="true">Pořadí</button><button type="button" class="edition-only jump-round" data-jump-round>Toto kolo</button><button type="button" data-monthly-panel="awards" aria-pressed="false">Odměny</button></nav></div><div id="content" aria-live="polite" aria-busy="false"></div></div><dialog id="awardDetail" aria-labelledby="awardDetailTitle"><button type="button" id="awardDetailClose" data-close-award aria-label="Zavřít detail odznaku">×</button><div id="awardDetailBody"></div></dialog>';
+root.innerHTML='<link rel="stylesheet" href="/ranking-navigation.css?v=press-ui4124r1"><link rel="stylesheet" href="/monthly-competition.css?v=weekly-press1"><div class="wrap"><div id="navigation"></div><p id="scenarioNotice" class="notice" hidden></p><div class="month-toolbar"><div class="month-head"><div class="month-cover"><div class="month-copy"><h2 id="monthLabel">Měsíční soutěž</h2><p class="edition-only season-name">Měsíční soutěž jednotlivců</p><div id="editionStats" class="edition-only"></div><span class="status" id="status"></span></div><button type="button" id="monthCrown" class="edition-only month-crown" data-award-rank="1"></button></div><div class="month-nav"><button type="button" id="previousMonth" aria-label="Předchozí měsíc">‹</button><button type="button" id="nextMonth" aria-label="Následující měsíc">›</button></div></div><nav class="monthly-panels" aria-label="Měsíční soutěž"><button type="button" data-monthly-panel="standings" aria-pressed="true">Pořadí</button><button type="button" class="edition-only jump-round" data-jump-round>Toto kolo</button><button type="button" data-monthly-panel="awards" aria-pressed="false">Odměny</button></nav></div><div id="content" aria-live="polite" aria-busy="false"></div></div><dialog id="awardDetail" aria-labelledby="awardDetailTitle"><button type="button" id="awardDetailClose" data-close-award aria-label="Zavřít detail odznaku">×</button><div id="awardDetailBody"></div></dialog>';
 const $=s=>root.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Math.max(0,Number(v)||0),fmt=v=>num(v).toLocaleString('cs-CZ',{maximumFractionDigits:1});
 const tieCopy={dailyPoints:'Rozhodly body z Denních výzev',cleanCount:'Rozhodl počet čistých řešení',hintCount:'Rozhodl nižší počet nápověd',verifiedTime:'Rozhodl ověřený čas',draw:'Rozhodl závěrečný los',pendingDraw:'Shoda, čeká na závěrečný los'};
@@ -140,21 +140,21 @@ function editionRow(player,mine,archive=false){
  const badge=archive&&!pending&&awardFor(month,player.rank);
  const place=badge?`<button type="button" class="award-thumb archive-place" data-award-month="${month}" data-award-rank="${num(player.rank)}" aria-label="${rankLabel}, zobrazit odznak">${rankNumber}<img src="${esc(badge.asset)}" alt=""></button>`:rankNumber;
  const detail=[['Denní výzvy',player.dailyPoints],['Další hraní',player.otherPoints],['Nová vydání',player.editionPoints],['Pečeti a Hra týdne',num(player.stampPoints)+num(player.featurePoints)]];
- return `<li class="edition-row${mine?' mine':''}">${place}<span class="edition-avatar" aria-hidden="true">${avatar}</span><span class="player-name">${esc(player.name||'Propletač')}${mine?'<small>Ty</small>':''}</span><span class="points" aria-label="${pointLabel(player.points)}">${fmt(player.points)}</span><div class="player-meta"${showBreakdown?'':' hidden'}>${archive?rowMeta(player):detail.map(([label,points])=>`<span>${label} · ${pointLabel(points)}</span>`).join('')}</div>${reason?`<span class="tie-reason">${esc(reason)}</span>`:''}</li>`;
+ return `<li class="edition-row${mine?' mine':''}">${place}<span class="edition-avatar" aria-hidden="true">${avatar}</span><span class="player-name">${esc(player.name||'Propletač')}${mine?'<small>Ty</small>':''}</span><span class="points" aria-label="${pointLabel(player.points)}">${fmt(player.points)}</span><div class="player-meta"${showBreakdown?'':' hidden'}>${archive?rowMeta(player):detail.map(([label,points])=>`<span>${label} <b>${pointLabel(points)}</b></span>`).join('')}</div>${reason?`<span class="tie-reason">${esc(reason)}</span>`:''}</li>`;
 }
 function roundProgress(me,round){
  return me?.decemberRounds?.find(entry=>entry.round===round);
 }
 function featureResult(progress){
- if(num(progress?.featurePoints))return `<strong>Potvrzeno · +${pointLabel(progress.featurePoints)}</strong>`;
- if(num(progress?.pendingFeaturePoints))return `<strong>Předběžně · +${pointLabel(progress.pendingFeaturePoints)}</strong><small>Do pořadí se bonus přičte po uzávěrce kola.</small>`;
+ if(num(progress?.featurePoints))return `<strong>Potvrzeno +${pointLabel(progress.featurePoints)}</strong>`;
+ if(num(progress?.pendingFeaturePoints))return `<strong>Předběžně +${pointLabel(progress.pendingFeaturePoints)}</strong><small>Do pořadí se bonus přičte po uzávěrce kola.</small>`;
  return '';
 }
 function roundList(me){
  return `<details class="details edition-schedule"><summary>Prosincová kola</summary><ol>${decemberSchedule.map(week=>{
    const progress=roundProgress(me,week.round);
    const names=(progress?.stampedModes||[]).map(key=>editionModes[key]?.name).filter(Boolean);
-   const seals=names.length?`<small>Pečeti +${fmt(progress.stampPoints)} · ${names.join(', ')}</small>`:'';
+   const seals=names.length?`<small>Pečeti +${fmt(progress.stampPoints)} (${names.join(', ')})</small>`:'';
    const result=seals+featureResult(progress);
    return `<li><span>${week.dates}</span><b>${editionModes[week.mode].name}</b>${result?`<div class="feature-result">${result}</div>`:''}</li>`;
  }).join('')}</ol></details>`;
@@ -185,7 +185,7 @@ function editionReceipts(me){
  if(!num(me?.editionPoints)||!Array.isArray(rounds))return '';
  const counts=Object.entries(editionModes).map(([key,mode])=>{
    const count=rounds.reduce((sum,week)=>sum+num(week.editionCounts?.[key]),0);
-   return count?`<li><span>${mode.name} · ${fmt(count)} × ${mode.points}</span><b>${pointLabel(count*mode.points)}</b></li>`:'';
+   return count?`<li><span>${mode.name} (${fmt(count)} × ${mode.points})</span><b>${pointLabel(count*mode.points)}</b></li>`:'';
  }).join('');
  return counts?`<details class="details"><summary>Moje dohraná vydání</summary><ul class="days">${counts}</ul></details>`:'';
 }
