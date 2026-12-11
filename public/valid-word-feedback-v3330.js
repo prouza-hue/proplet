@@ -52,10 +52,10 @@
   };
 
   const currentDiscoveryXp=()=>{
-    const store=readDiscoveryStore();
-    const entries=Object.values(store.entries||{});
-    if(!profile()?.token)return entries.filter(row=>row?.status==='local').length;
-    return Math.max(0,Number(discoveryServerXp||store.serverTotalXp||0));
+    if(profile()?.token){
+      return Math.max(0,Number(discoveryServerXp||readDiscoveryStore().serverTotalXp||0));
+    }
+    return Object.values(readDiscoveryStore().entries).filter(row=>row?.status==='local').length;
   };
 
   const localDay=()=>{try{return typeof pragueDateISO==='function'?pragueDateISO():new Date().toISOString().slice(0,10)}catch{return new Date().toISOString().slice(0,10)}};
