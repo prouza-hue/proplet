@@ -190,3 +190,34 @@ test('switching account or logging out in archive resets to current week even if
   assert.equal(f.get('.week-nav').hidden,false,'retry restores history navigation from current week');
  }
 });
+
+test('team result shown in the cover belongs to the selected week and signed-in team', async () => {
+ const f=fixture();
+ f.setProfile({id:'mine',token:'session',familyCode:'A'});
+ f.open();
+ for(const request of f.pending){
+  if(request.url.startsWith('/api/rankings/xp')){
+   request.resolve({teams:[
+    {name:'Vedoucí',rank:1,xp:990,isMine:false},
+    {name:'Můj tým',rank:2,xp:760,isMine:true}
+   ]});
+  }else f.respond([request]);
+ }
+ await tick();
+ const ownScore=()=>f.get('#coverStats').innerHTML;
+ assert.match(ownScore(),/760/);
+ assert.doesNotMatch(ownScore(),/990/);
+ const start=f.pending.length;
+ f.get('#previousWeek').onclick();
+ f.respond(f.pending.slice(start),{enabled:true,selectedWeek:weeks[0],teams:[
+  {name:'Historický název',rank:1,xp:883,isMine:true}
+ ]});
+ await tick();
+ assert.match(ownScore(),/883/);
+ assert.doesNotMatch(ownScore(),/760/);
+ const guest=f.pending.length;
+ f.setProfile(null);
+ f.respond(f.pending.slice(guest),{...metadata,goldTeams:[]},'Veřejný výsledek');
+ await tick();
+ assert.doesNotMatch(ownScore(),/883|760/);
+});

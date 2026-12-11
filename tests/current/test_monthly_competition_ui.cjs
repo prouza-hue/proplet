@@ -39,7 +39,7 @@ for(const change of [{branch:'codex/today-one-screen'},{databaseRef:'iopyhluayfs
  assert.equal(coldClock(record).resultCompletedAt(),new DeviceDate().toISOString(),'invalid or stale stored QA clock is ignored');
 }
 const productionClock=coldClock();productionClock.acceptMonthlyPreviewClock({environment:'production'});assert.equal(persistedClock.size,0,'fresh production metadata clears stored QA time');
-function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
+function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',catalog=approvedCatalog){
   const documentEvents=new Map(),windowEvents=new Map(),rootEvents=new Map(),pending=[],calls=[],nodes=new Map();
   const element=()=>({innerHTML:'',textContent:'',disabled:false,open:false,isConnected:true,attrs:{},listeners:new Map(),addEventListener(n,f){this.listeners.set(n,f);},setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;},showModal(){this.open=true;},close(){this.open=false;this.listeners.get('close')?.();}});
   for(const key of ['.month-nav','#monthLabel','#monthCrown','#editionStats','#status','#content','#previousMonth','#nextMonth','#navigation','#scenarioNotice','#content [data-expand]','#awardDetail','#awardDetailBody','#awardDetailClose','#awardDetailOwnership'])nodes.set(key,element());
@@ -48,16 +48,16 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
   const panelButtons=['standings','awards'].map(value=>({...element(),dataset:{monthlyPanel:value}}));
   const root={innerHTML:'',querySelector:s=>nodes.get(s),querySelectorAll:s=>s==='[data-monthly-panel]'?panelButtons:[],addEventListener:(n,f)=>rootEvents.set(n,f)};
   const host={setAttribute(){},attachShadow:()=>root};
-  let profile=null;
+  let profile=null,clock=now;
   const navs=[],location=new URL('https://hrajproplet.cz/'+search),history={state:{proplet:true,screen:'daily'},replaceState(state,title,url){this.state=state;location.href=new URL(url,location).href;}};
-  const context={console,Intl,URL,URLSearchParams,location,history,navigator:{onLine:true},monthlyPreviewNow:()=>new Date(now),Date,ROUTE_SCREENS:new Set(),currentScreen:'daily',getProfile:()=>profile,fetch:async()=>{if(!catalogAvailable)throw new Error('unavailable');return {ok:true,json:async()=>approvedCatalog};},
+  const context={console,Intl,URL,URLSearchParams,location,history,navigator:{onLine:true},monthlyPreviewNow:()=>new Date(clock),Date,ROUTE_SCREENS:new Set(),currentScreen:'daily',getProfile:()=>profile,fetch:async()=>{if(!catalogAvailable)throw new Error('unavailable');return {ok:true,json:async()=>catalog};},
     api:(url,options)=>{calls.push({url,options});return new Promise((resolve,reject)=>pending.push({resolve,reject}));},
     nav:s=>{context.currentScreen=s;navs.push(s);documentEvents.get('proplet:screen-changed')?.({detail:{screen:s}});},
     rankingsOrchestration:()=>({openView:v=>navs.push(v)}),openProfileModal:()=>{},
     document:{createElement:()=>host,querySelector:s=>s==='.app-footer'?{before(){}}:{classList:{add(){}}},addEventListener:(n,f)=>documentEvents.set(n,f)},
-    window:{PropletRankings:{mountViewNavigation(){}},addEventListener:(n,f)=>windowEvents.set(n,f)}};
+    window:{setTimeout:()=>1,clearTimeout(){},PropletRankings:{mountViewNavigation(){}},addEventListener:(n,f)=>windowEvents.set(n,f)}};
   vm.runInNewContext(source,context);
-  return {context,root,nodes,pending,calls,navs,detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),ready:()=>documentEvents.get('proplet:ready')?.(),setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
+  return {context,root,nodes,pending,calls,navs,detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),ready:()=>documentEvents.get('proplet:ready')?.(),resumeAt:when=>{clock=when;documentEvents.get('visibilitychange')?.();},setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
 }
 (async()=>{
   // Browsing competition views must not leave a launch instruction behind for refresh.
@@ -167,6 +167,47 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
   editions.clickData({monthlyPanel:'awards'});await tick();
   assert.match(editions.content(),/Král listopadu/);
   assert.doesNotMatch(editions.content(),/Král prosince/);
+  // Publication and the Prague month boundary independently control which artwork is available.
+  const januaryDate='2026-12-31T23:01:00Z';
+  const januaryState={enabled:true,status:'open',month:'2027-01',scoringVersion:3,me:null,previousPodium:[],badges:[],
+    standings:[{name:'Šípkový čaj',rank:1,points:80,dailyPoints:80,otherPoints:0,countedDays:1}]};
+  const januaryGallery='?open=monthly&panel=awards&collection=2027-01';
+  const throughDecember={...approvedCatalog,collections:Object.fromEntries(
+    Object.entries(approvedCatalog.collections).filter(([month])=>month<='2026-12'))};
+  const unpublished=fixture('',true,januaryDate,throughDecember);
+  unpublished.open();assert.match(unpublished.calls[0].url,/month=2027-01/);
+  unpublished.pending[0].resolve(januaryState);await tick();
+  assert.match(unpublished.content(),/Šípkový čaj/,'the standings work before the new artwork is published');
+  assert.doesNotMatch(unpublished.content(),/Dvě ze tří|Hra týdne/);
+  unpublished.clickData({monthlyPanel:'awards'});await tick();
+  assert.doesNotMatch(unpublished.content(),/data-award-rank|Král prosince/,'without a collection the gallery must not borrow a different month’s medals');
+  unpublished.nodes.get('#previousMonth').onclick();await tick();
+  assert.match(unpublished.content(),/Král prosince/,'previously published collections stay accessible');
+  const januaryAwards=[2,1,3].map(rank=>({
+    rank,role:['king','knight','prince'][rank-1],title:['Lednový vladař','Lednový rytíř','Lednový kníže'][rank-1],
+    quote:'Ukázková hláška',character:'Ukázkový odznak',asset:'/rewards/monthly/2027-01/custom-'+rank+'.webp'
+  }));
+  const withJanuary={...throughDecember,collections:{...throughDecember.collections,
+    '2027-01':{label:'Leden 2027',edition:'I 2027',awards:januaryAwards}
+  }};
+  const beforeMidnight=fixture(januaryGallery,true,'2026-12-31T22:59:00Z',withJanuary);
+  beforeMidnight.open();await tick();
+  assert.doesNotMatch(beforeMidnight.content(),/Lednový vladař|custom-1/,'a future collection cannot be opened before midnight in Prague');
+  // Returning to a warm app crosses into the new month only for the automatic selection.
+  const warm=fixture('',true,'2026-12-31T22:59:00Z',withJanuary);
+  warm.open();warm.pending[0].resolve(receipt);await tick();
+  warm.resumeAt(januaryDate);assert.match(warm.calls.at(-1).url,/month=2027-01/);
+  warm.pending.at(-1).resolve(januaryState);await tick();
+  assert.match(warm.nodes.get('#monthCrown').innerHTML,/custom-1\.webp/);
+  warm.nodes.get('#previousMonth').onclick();warm.pending.at(-1).resolve(receipt);await tick();
+  warm.resumeAt('2027-02-01T10:00:00Z');assert.match(warm.calls.at(-1).url,/month=2026-12/,'an explicitly chosen archive survives a later calendar rollover');
+  const published=fixture('',true,januaryDate,withJanuary);
+  published.open();published.pending[0].resolve(januaryState);await tick();
+  assert.match(published.nodes.get('#monthCrown').innerHTML,/custom-1\.webp/,'the cover uses the published first-place illustration regardless of its filename and array order');
+  published.clickData({monthlyPanel:'awards'});await tick();
+  assert.match(published.content(),/Lednový vladař/);
+  published.clickData({awardMonth:'2027-01',awardRank:'1'});await tick();
+  assert.match(published.nodes.get('#awardDetailBody').innerHTML,/custom-1\.webp/);
   const unknownTime=fixture();unknownTime.setProfile({id:'studio-review',token:'fixture-only'});unknownTime.open();const unknown=monthlyV2.response();unknown.me.days[0].verifiedTimeMs=null;unknown.me.days[0].speedPoints=0;unknownTime.pending[0].resolve(unknown);await tick();assert(unknownTime.content().includes('čas neověřen'),'missing verified timing is explicitly visible');
   const unavailable=fixture('',false);unavailable.setProfile({id:'mine',token:'session'});unavailable.open();unavailable.pending[0].resolve(state);await tick();assert(unavailable.content().includes('personal-score'),'catalog failure leaves scores functional');unavailable.clickData({monthlyPanel:'awards'});assert(unavailable.content().includes('Odznaky se nepodařilo načíst'));
   console.log('PASS monthly UI: server-only data, first season, own distant rank, best20 details, escaping, account races, offline and disabled backend');

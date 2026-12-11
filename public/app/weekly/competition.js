@@ -3,7 +3,49 @@
 
 const host=document.createElement('section');host.id='screen-weekly';host.className='screen';host.setAttribute('aria-label','Týdenní soutěž');document.querySelector('.app-footer').before(host);
 const root=host.attachShadow({mode:'open'});
-root.innerHTML="<style>\n:host{display:block;max-width:760px;width:100%;margin-inline:auto;--paper:var(--td-paper,#fffcf5);--ink:var(--td-ink,#28362d);--muted:var(--td-muted,#687269);--line:var(--td-line,#d9d5c7);--blue:var(--td-blue,#315da8);--soft:var(--td-mint,#e9efe4);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif}\n*{box-sizing:border-box}[hidden]{display:none!important}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600}h2{font-size:23px;line-height:1.25}h3{font-size:19px}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}button:disabled{opacity:.4;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:3px}small{font-size:14px;color:var(--muted)}.wrap{padding-bottom:24px}.hero{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%)}\n.period{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px}.period h2{font-size:23px}.week-nav{display:flex;gap:6px;flex-shrink:0}.week-nav button{width:44px;height:44px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:24px}\n.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:0 0 18px}.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;padding:8px 1px;min-height:44px;color:var(--muted);font-size:15px;font-weight:600}.tabs button[aria-selected=true]{border-bottom-color:var(--blue);color:var(--ink)}\n.card{border:1px solid var(--line);border-radius:14px;background:var(--paper);padding:18px 20px;margin-bottom:20px}.team-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.team-top h2{font:600 17px/1.35 Outfit,system-ui,sans-serif}.team-badge{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px}.team-badge img{width:21px;height:28px}.score{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:10px}.score strong{font-size:28px}.score b{font-size:22px}.team p{font-size:15px;color:var(--muted);margin-top:6px}.actions{display:flex;gap:10px;margin-top:12px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:9px;background:var(--paper);padding:8px 14px;font-weight:600}.btn.primary{background:var(--blue);border-color:var(--blue);color:var(--paper)}\n.section-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}.section-head h2{font-size:20px}.section-head small{white-space:nowrap}.rank-list{list-style:none;padding:0;margin:0}.rank-list li{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid var(--line)}.rank-list li.mine{background:var(--soft);border-left:3px solid var(--blue);padding-left:5px}.rank-list .pos{font-size:17px;font-weight:600;text-align:center;color:var(--muted)}.pos img{width:26px;height:34px}.rank-list strong{display:block;font-size:16px;overflow-wrap:anywhere}.rank-list small{display:block}.rank-list .xp{font-size:17px;font-weight:600;white-space:nowrap;text-align:right}.xp small{font-size:13px;font-weight:400}.mine-label{font-size:13px;font-weight:400;color:var(--blue);margin-left:6px}.gold-icon{width:23px;height:30px;vertical-align:middle;margin-right:5px}\n.rules{border-top:1px solid var(--line);padding-top:14px;margin-top:20px}.rules summary{font-size:15px;font-weight:600;cursor:pointer;min-height:32px}.rules p{font-size:15px;color:var(--muted);margin-top:10px}.empty img{float:right;width:60px;height:70px;object-fit:contain;margin-left:12px}.empty h2{font-size:20px}.empty p{font-size:15px;color:var(--muted)}\n.cabinet-lead{display:flex;align-items:center;gap:16px;margin-bottom:20px}.cabinet-lead img{width:50px;height:65px}.cabinet-lead strong{display:block;font-size:24px}.cabinet-lead p{font-size:15px;color:var(--muted)}.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 24px}.trophy{min-width:0;border:0;border-radius:12px;padding:12px 4px;background:transparent;text-align:center}.trophy:hover{background:var(--soft)}.trophy img{display:block;width:100%;height:110px;object-fit:contain;margin-bottom:10px}.trophy.locked img{filter:grayscale(.7);opacity:.65}.trophy strong{display:block;font-size:16px;line-height:1.3}.trophy small{display:block;margin-top:6px}.earned{color:var(--blue)}.goal{display:grid;grid-template-columns:60px 1fr;gap:14px;align-items:center}.goal img{width:60px;height:72px}.goal p{font-size:15px;color:var(--muted);margin-top:6px}.track{height:7px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:10px}.track i{display:block;height:100%;background:var(--blue)}.history{list-style:none;padding:0;margin:0}.history li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.history b{white-space:nowrap;font-size:14px;font-weight:500}\ndialog{position:fixed;border:1px solid var(--line);border-radius:18px;padding:24px;background:var(--paper);color:var(--ink);width:min(440px,calc(100% - 28px));max-height:90dvh;overflow:auto;box-shadow:0 20px 90px #0005}dialog::backdrop{background:#132334aa;backdrop-filter:blur(3px)}dialog .close{position:absolute;right:8px;top:7px;width:44px;height:44px;border:0;background:transparent;font-size:28px}.art{display:block;width:150px;height:165px;object-fit:contain;margin:12px auto}dialog h2,dialog p{text-align:center;margin-bottom:12px}dialog p{font-size:15px;color:var(--muted)}dialog .btn{width:100%}\n@media(max-width:540px){.period h2{font-size:21px}.card{padding:16px}.rank-list li{gap:8px;padding-inline:5px}.rank-list li.mine{padding-left:2px}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}.trophy img{height:140px}.section-head h2{font-size:19px}.period{gap:8px}.score strong{font-size:26px}}\n@media(max-width:360px){.period h2{font-size:19px}.tabs{gap:16px}.tabs button{font-size:14px}.week-nav{gap:3px}.rank-list strong{font-size:15px}.rank-list .xp{font-size:15px}}\n</style><div class=\"weekly-body\"><div class=\"wrap\"><main id=\"competition\"><header class=\"hero\"><h1>Soutěže</h1></header><div class=\"period\"><h2 id=\"weekLabel\"></h2><div class=\"week-nav\"><button type=\"button\" id=\"previousWeek\" aria-label=\"Předchozí týden\">‹</button><button type=\"button\" id=\"nextWeek\" aria-label=\"Následující týden\">›</button></div></div><nav class=\"tabs\" role=\"tablist\" aria-label=\"Týdenní soutěž\"><button role=\"tab\" aria-selected=\"true\" aria-controls=\"week\" id=\"weekTab\">Pořadí</button><button role=\"tab\" aria-selected=\"false\" aria-controls=\"medals\" id=\"medalsTab\">Celková zlata</button><button role=\"tab\" aria-selected=\"false\" aria-controls=\"cabinet\" id=\"cabinetTab\">Trofeje</button></nav>\n<section class=\"panel\" role=\"tabpanel\" id=\"week\" aria-labelledby=\"weekTab\"><div id=\"teamCard\"></div><div class=\"section-head\"><h2>Pořadí týmů</h2><small>Týmové XP</small></div><ol class=\"rank-list\"></ol><details class=\"rules\"><summary>Jak se soutěží</summary><p>Rozhoduje součet týmových XP od pondělí do neděle podle českého času. Počítají se XP získané během členství v týmu; bonus za pozvání kamaráda do soutěže nevstupuje.</p><p>Zlato získá první tým. Při shodě na prvním místě ho získají všechny vítězné týmy. Za druhé a třetí místo se trofej neuděluje.</p><p>Soutěží veřejné týmy. Odměna se připíše automaticky po uzavření týdne a nepřidává další XP.</p></details></section>\n<section class=\"panel\" role=\"tabpanel\" id=\"medals\" aria-labelledby=\"medalsTab\" hidden><div class=\"section-head\"><h2>Získaná zlata</h2><small>Vyhrané týdny</small></div><ol id=\"medalList\" class=\"rank-list\"></ol></section><section class=\"panel\" role=\"tabpanel\" id=\"cabinet\" aria-labelledby=\"cabinetTab\" hidden><div id=\"cabinetIntro\"></div><div class=\"shelf\" id=\"shelf\"></div><div id=\"goal\"></div><div id=\"history\"></div></section>\n</main></div><dialog id=\"detail\"><button class=\"close\" aria-label=\"Zavřít detail\">×</button><div id=\"detailBody\"></div></dialog></div>";
+root.innerHTML=`
+<link rel="stylesheet" href="/weekly-competition.css?v=weekly-press1">
+<main class="wrap" id="competition">
+  <header class="week-cover">
+    <div class="cover-copy">
+      <h1><span id="weekLabel"></span><span id="coverTitle" hidden></span></h1>
+      <p id="coverSub">Týdenní soutěž týmů</p>
+      <div id="coverStats" class="cover-stats"></div>
+    </div>
+    <div class="cover-art" aria-hidden="true"><img src="/assets/navigation/competitions-v1.webp" alt="" width="512" height="512" loading="lazy"></div>
+  </header>
+  <div class="toolbar">
+    <nav class="tabs" role="tablist" aria-label="Týdenní soutěž">
+      <button role="tab" aria-selected="true" aria-controls="week" id="weekTab">Pořadí</button>
+      <button role="tab" aria-selected="false" aria-controls="medals" id="medalsTab">Celková zlata</button>
+      <button role="tab" aria-selected="false" aria-controls="cabinet" id="cabinetTab">Trofeje</button>
+    </nav>
+    <div class="period"><div class="week-nav">
+      <button type="button" id="previousWeek" aria-label="Předchozí týden">‹</button>
+      <button type="button" id="nextWeek" aria-label="Následující týden">›</button>
+    </div></div>
+  </div>
+  <section class="panel" role="tabpanel" id="week" aria-labelledby="weekTab">
+    <div class="week-layout">
+      <section class="sheet standings"><div class="section-head"><h2>Pořadí týmů</h2><small>Týmové XP</small></div><ol class="rank-list"></ol></section>
+      <div id="teamCard"></div>
+    </div>
+    <details class="rules"><summary>Jak se soutěží</summary>
+      <p>Rozhoduje součet týmových XP od pondělí do neděle podle českého času. Počítají se XP získané během členství v týmu. Bonus za pozvání kamaráda do soutěže nevstupuje.</p>
+      <p>Zlato získá první tým. Při shodě na prvním místě ho získají všechny vítězné týmy. Za druhé a třetí místo se trofej neuděluje.</p>
+      <p>Soutěží veřejné týmy. Odměna se připíše automaticky po uzavření týdne a nepřidává další XP.</p>
+    </details>
+  </section>
+  <section class="panel sheet" role="tabpanel" id="medals" aria-labelledby="medalsTab" hidden>
+    <div class="section-head"><h2>Pořadí týmů</h2><small>Vyhrané týdny</small></div>
+    <ol id="medalList" class="rank-list"></ol>
+  </section>
+  <section class="panel" role="tabpanel" id="cabinet" aria-labelledby="cabinetTab" hidden>
+    <div class="shelf-sheet"><div id="cabinetIntro"></div><div class="shelf" id="shelf"></div></div>
+    <div class="cabinet-notes"><div id="goal"></div><div id="history"></div></div>
+  </section>
+</main>
+<dialog id="detail" aria-labelledby="weeklyDetailTitle"><button class="close" aria-label="Zavřít detail">×</button><div id="detailBody"></div></dialog>`;
 
 const $=s=>root.querySelector(s),assets=['/rewards/team-victories/first-imprint.webp','/rewards/team-victories/golden-party.webp','/rewards/team-victories/workshop-masters.webp','/rewards/team-victories/proplet-legend.webp'],names=['První otisk','Zlatá parta','Mistři dílny','Legendy Propletu'],thresholds=[1,3,10,25];let active='week';
 function tab(id){active=id;$('.period').hidden=id!=='week';for(const x of ['week','medals','cabinet']){$('#'+x).hidden=x!==id;$('#'+x+'Tab').setAttribute('aria-selected',String(x===id));$('#'+x+'Tab').tabIndex=x===id?0:-1;}}
@@ -37,14 +79,47 @@ function readResource(url,p,{force=false}={}){
 function dayString(d){return d.toISOString().slice(0,10);}
 function pragueMidnight(day){const wall=Date.parse(day+'T00:00:00Z');let t=wall;for(let i=0;i<3;i++){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const local=Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second);t+=wall-local;}return t;}
 function round(now=Date.now()){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));const d=new Date(Date.UTC(+p.year,+p.month-1,+p.day));d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);const start=dayString(d);d.setUTCDate(d.getUTCDate()+7);return {start,end:dayString(d)};}
-function dateLabel(day){return new Date(day+'T12:00:00Z').toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',timeZone:'Europe/Prague'});}
-function weekLabel(w){const end=new Date(w.end+'T12:00:00Z');end.setUTCDate(end.getUTCDate()-1);return dateLabel(w.start)+' – '+dateLabel(dayString(end));}
+function weekLabel(w){
+ const start=new Date(w.start+'T12:00:00Z'),end=new Date(w.end+'T12:00:00Z');
+ end.setUTCDate(end.getUTCDate()-1);
+ const crossesYear=start.getUTCFullYear()!==end.getUTCFullYear();
+ const includeYear=crossesYear||end.getUTCFullYear()!==Number(round().start.slice(0,4));
+ const monthDay=new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'long',timeZone:'Europe/Prague'});
+ const fullDate=includeYear?new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Prague'}):monthDay;
+ if(!crossesYear&&start.getUTCMonth()===end.getUTCMonth())return start.getUTCDate()+'.–'+fullDate.format(end);
+ return (crossesYear?fullDate:monthDay).format(start)+' – '+fullDate.format(end);
+}
 function updateCountdown(){
- const w=selectedWeek||round();$('#weekLabel').textContent=weekLabel(w);
+ const w=selectedWeek||round();
+ $('#weekLabel').textContent=weekLabel(w);
+ $('#weekLabel').hidden=active!=='week';
+ $('#coverTitle').hidden=active==='week';
+ $('#coverTitle').textContent=active==='medals'?'Celková zlata':'Týmová vitrína';
+ $('#coverSub').textContent=active==='week'?(selectedWeek?'Konečné pořadí týmů':'Týdenní soutěž týmů'):active==='medals'?'Vítězství napříč týdny':'Trofeje za vyhrané týdny';
  const weeks=[round(),...availableWeeks.filter(w=>w.start<round().start)];
  const index=weeks.findIndex(item=>item.start===w.start);
  $('#previousWeek').disabled=index<0||index>=weeks.length-1;$('#nextWeek').disabled=index<=0;
  $('.week-nav').hidden=weeks.length<2;
+ const {rankings,victories,competition}=data||{};
+ const team=victories?.enabled?victories.team:null;
+ const teamRanking=active==='medals'?competition?.goldTeams:rankings?.teams;
+ const myResult=teamRanking?.find(row=>row.isMine);
+ let stats='';
+ if(active==='cabinet' && team){
+   const gold=num(team.totalGold);
+   $('#coverSub').textContent=team.name;
+   stats=`<span><b>${fmt(gold)}</b> ${wonWeeksLabel(gold)}</span>`;
+ }else if(active!=='cabinet' && myResult){
+   $('#coverSub').textContent=selectedWeek&&active==='week'?myResult.name+' (konečné pořadí)':myResult.name;
+   const score=active==='medals'?num(myResult.gold):num(myResult.xp);
+   const unit=active==='medals'?wonWeeksLabel(score):'XP';
+   stats=`<span><b>${fmt(myResult.rank)}.</b> místo</span><span><b>${fmt(score)}</b> ${unit}</span>`;
+ }
+ $('#coverStats').innerHTML=stats;
+}
+function wonWeeksLabel(count){
+ if(count===1)return 'vyhraný týden';
+ return count>=2&&count<=4?'vyhrané týdny':'vyhraných týdnů';
 }
 function selectWeek(delta){const weeks=[round(),...availableWeeks.filter(w=>w.start<round().start)],index=weeks.findIndex(w=>w.start===(selectedWeek||round()).start),next=weeks[index+delta];if(!next)return;selectedWeek=next.start===round().start?null:next;load();}
 $('#previousWeek').onclick=()=>selectWeek(1);$('#nextWeek').onclick=()=>selectWeek(-1);
@@ -55,7 +130,7 @@ async function load(force=false){
  loadedIdentity=owner;
  if(!force&&inflight?.key===key)return inflight.promise;
  // Resource TTL is checked even when changing internal tabs or revisiting a week.
- const request=++sequence;loading();data=null;
+ const request=++sequence;data=null;loading();
  const summaryUrl='/api/team-victories/competition',victoryUrl='/api/team-victories';
  const resourceKey=url=>owner+':'+round().start+':'+url;
  const promise=(async()=>{
@@ -78,25 +153,41 @@ async function load(force=false){
 }
 function render(){if(!data)return;updateCountdown();const {profile:p,rankings:r,victories:v}=data,team=v?.enabled?v.team:null,mine=r?.teams.find(t=>t.isMine),gold=num(team?.totalGold),privateTeam=team?.competitionEligible===false;
 $('#cabinetTab').textContent=team?'Vitrína týmu':'Trofeje';
-$('.rank-list').innerHTML=r?(r.teams.length?r.teams.map(t=>`<li class="${t.isMine?'mine':''}"><span class="pos">${num(t.rank)===1?'<img src="/rewards/team-victories/weekly-gold.svg" alt="1. místo">':fmt(t.rank)+'.'}</span><div><strong>${esc(t.name)}${t.isMine?'<span class="mine-label">váš tým</span>':''}</strong>${Number.isFinite(t.memberCount)?`<small>${window.PropletRankings.teamMemberCount(t.memberCount)}</small>`:''}</div><span class="xp">${fmt(t.xp)} <small>XP</small></span></li>`).join(''):'<li>Zatím nejsou žádné týmové výsledky.</li>'):`<li><div>Pořadí se nepodařilo načíst.<br>${retry}</div></li>`;
-if(team){$('#teamCard').innerHTML=`<article class="card team"><div class="team-top"><div><h2>${esc(team.name)}</h2></div><span class="team-badge"><img src="/rewards/team-victories/weekly-gold.svg" alt="">Zlata: ${fmt(gold)}</span></div>${privateTeam?'<div class="empty"><p>Tým je soukromý. Do veřejné soutěže se zatím nezapojuje.</p></div>':mine?`<div class="score"><strong>${fmt(mine.rank)}. místo</strong><b>${fmt(mine.xp)} XP</b></div>`:`<p>${r?'Tým zatím nemá v tomto kole zaznamenané skóre.':'Týmové skóre se teď nepodařilo načíst.'}</p>`}<div class="actions"><button class="btn primary" ${privateTeam?'data-settings':'data-play'}>${privateTeam?'Nastavení týmu':'Hrát za tým'} →</button></div></article>`;
-}else if(p&&v?.enabled!==true){$('#teamCard').innerHTML=`<article class="card team"><h2>Týmová vitrína není dostupná</h2><p>${v?.reason==='non-production'?'V tomto náhledu se skutečné týmové trofeje nenačítají.':'Údaje týmu se nepodařilo načíst. Zkus to prosím znovu.'}</p>${retry}</article>`;
-}else{$('#teamCard').innerHTML=`<article class="card team empty"><img src="${assets[0]}" alt=""><h2>Týmová soutěž</h2><p>Za vítězný týden získá tým zlato.</p><div class="actions"><button class="btn primary" ${p?'data-join':'data-account'}>${p?'Přidat se k týmu':'Vytvořit účet'} →</button></div></article>`;}
-$('#teamCard').hidden=!!selectedWeek;
 const goldRows=data.competition?.goldTeams;
-$('#medalList').innerHTML=goldRows?(goldRows.length?goldRows.map(t=>`<li class="${t.isMine?'mine':''}"><span class="pos">${fmt(t.rank)}.</span><div><strong>${esc(t.name)}${t.isMine?'<span class="mine-label">váš tým</span>':''}</strong></div><span class="xp"><img class="gold-icon" src="/rewards/team-victories/weekly-gold.svg" alt="Zlata"> ${fmt(t.gold)}</span></li>`).join(''):'<li>Zatím nebylo uděleno žádné zlato.</li>'):`<li><div>Celkové pořadí se nepodařilo načíst.<br>${retry}</div></li>`;
-$('#cabinetIntro').innerHTML=team?`<div class="cabinet-lead"><img src="/rewards/team-victories/weekly-gold.svg" alt=""><div><h2>${esc(team.name)}</h2><strong>Společná zlata: ${fmt(gold)}</strong><p>${gold?'Vyhrané týdny zůstávají ve vaší vitríně.':'První společné vítězství otevře vitrínu.'}</p></div></div>`:p&&v?.enabled!==true?`<p>Týmovou vitrínu se nepodařilo načíst. Získané trofeje se teď nezobrazují.</p>${retry}`:'<h2>Trofeje týdenní soutěže</h2><p style="margin-top:10px;color:var(--muted)">Získáte je za vítězství svého týmu.</p>';
+$('.rank-list').innerHTML=r?(r.teams.length?rankRows(r.teams,false):'<li class="message">Zatím nejsou žádné týmové výsledky.</li>'):`<li class="message">Pořadí se nepodařilo načíst. ${retry}</li>`;
+if(team){
+ const description=privateTeam?'Tým je soukromý. Do veřejné soutěže se zatím nezapojuje.':!mine?(r?'Tým zatím nemá v tomto kole zaznamenané skóre.':'Týmové skóre se teď nepodařilo načíst.'):'';
+ $('#teamCard').innerHTML=`<article class="card team member"><h2>${esc(team.name)}</h2><p class="team-gold"><img src="/rewards/team-victories/weekly-gold.svg" alt=""> Získaná zlata <b>${fmt(gold)}</b></p>${description?`<p>${description}</p>`:''}<div class="actions"><button class="btn primary" ${privateTeam?'data-settings':'data-play'}>${privateTeam?'Nastavení týmu':'Hrát za tým'} →</button></div></article>`;
+}else if(p&&v?.enabled!==true){
+ $('#teamCard').innerHTML=`<article class="card team"><h2>Týmová vitrína není dostupná</h2><p>${v?.reason==='non-production'?'V tomto náhledu se skutečné týmové trofeje nenačítají.':'Údaje týmu se nepodařilo načíst. Zkus to prosím znovu.'}</p>${retry}</article>`;
+}else{
+ $('#teamCard').innerHTML=`<article class="card team join"><div><h2>Hrát za tým</h2><p>Za vítězný týden získá tým zlato.</p></div><button class="btn primary" ${p?'data-join':'data-account'}>${p?'Přidat se k týmu':'Vytvořit účet'} →</button></article>`;
+}
+$('#teamCard').hidden=!!selectedWeek;
+$('#medalList').innerHTML=goldRows?(goldRows.length?rankRows(goldRows,true):'<li class="message">Zatím nebylo uděleno žádné zlato.</li>'):`<li class="message">Celkové pořadí se nepodařilo načíst. ${retry}</li>`;
+$('#cabinetIntro').innerHTML=team?`<h2 class="visually-hidden">Trofeje týmu ${esc(team.name)}</h2>`:p&&v?.enabled!==true?`<p>Týmovou vitrínu se nepodařilo načíst. Získané trofeje se teď nezobrazují.</p>${retry}`:'';
 $('#shelf').innerHTML=p&&v?.enabled!==true?'':names.map((n,i)=>`<button class="trophy ${team&&gold<thresholds[i]?'locked':''}" data-trophy="${i}"><img src="${assets[i]}" alt=""><strong>${n}</strong><small class="${gold>=thresholds[i]?'earned':''}">${gold>=thresholds[i]?'✓ Získáno':thresholds[i]+' vítězství'}</small></button>`).join('');
 const goal=team?.nextMilestone;
 $('#goal').innerHTML=goal?`<article class="card goal"><img src="${assets[thresholds.indexOf(num(goal.threshold))]||assets[3]}" alt=""><div><h3>Další trofej: ${esc(goal.name)}</h3><p>Máte ${fmt(gold)} z ${fmt(goal.threshold)} týmových vítězství.</p><div class="track" role="progressbar" aria-label="${esc(goal.name)}" aria-valuenow="${gold}" aria-valuemin="0" aria-valuemax="${num(goal.threshold)}"><i style="width:${Math.min(100,gold/Math.max(1,num(goal.threshold))*100)}%"></i></div></div></article>`:'';
-$('#history').innerHTML=team?'<div class="section-head" style="margin-top:28px"><h2>Vyhrané týdny</h2></div>'+(v.history?.length?'<ul class="history">'+v.history.map(a=>`<li><span>${esc(weekLabel({start:a.weekStart,end:a.weekEnd}))}<br><small>${fmt(a.xp)} týmových XP</small></span><b>${a.sharedFirst?'Sdílené ':''}1. místo</b></li>`).join('')+'</ul>':'<p>První vítězný týden teprve přijde.</p>'):'';
+$('#history').innerHTML=team?'<div class="section-head"><h2>Vyhrané týdny</h2></div>'+(v.history?.length?'<ul class="history">'+v.history.map(a=>`<li><span>${esc(weekLabel({start:a.weekStart,end:a.weekEnd}))}<br><small>${fmt(a.xp)} týmových XP</small></span><b>${a.sharedFirst?'Sdílené ':''}1. místo</b></li>`).join('')+'</ul>':'<p>První vítězný týden teprve přijde.</p>'):'';
 }
-root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close'))$('#detail').close();if(b.dataset.tab)tab(b.dataset.tab);if(b.hasAttribute('data-retry'))load(true);if(b.hasAttribute('data-trophy')){const i=Number(b.dataset.trophy),earned=num(data?.victories?.team?.totalGold)>=thresholds[i];show(`<img class="art" src="${assets[i]}" alt=""><h2>${names[i]}</h2><p>${['První společná výhra zanechá stopu.','Třikrát první. To už se parta nezapře.','Deset vítězných týdnů. V dílně to šlape.','Pětadvacetkrát na vrcholu. Tohle už se jen tak nezapomene.'][i]}</p><p><strong>${earned?'✓ Získáno. ':''}Za ${thresholds[i]} týmových vítězství.</strong></p><button class="btn" data-close>Zpět do vitríny</button>`);}if(b.hasAttribute('data-play'))show('<h2>Na co máš chuť?</h2><p>XP z odehraných desek pomáhají týmu.</p><button class="btn primary" data-route="daily">Denní výzva →</button><button class="btn" style="margin-top:10px" data-route="free">Volná hra →</button>');if(b.dataset.route){$('#detail').close();nav(b.dataset.route);}if(b.hasAttribute('data-account'))openProfileModal('create');if(b.hasAttribute('data-join'))openTeamMembershipModal();if(b.hasAttribute('data-settings'))openFamilyLeagueModal();});
+function rankRows(teams,medals){
+ const top=teams.reduce((max,t)=>Math.max(max,num(medals?t.gold:t.xp)),0);
+ return teams.map(t=>{
+   const value=num(medals?t.gold:t.xp),first=num(t.rank)===1;
+   const place=first&&!medals?'<img src="/rewards/team-victories/weekly-gold.svg" alt="1. místo">':fmt(t.rank)+'.';
+   const members=!medals&&Number.isFinite(t.memberCount)?`<small>${window.PropletRankings.teamMemberCount(t.memberCount)}</small>`:'';
+   const measure=medals?`<img class="gold-icon" src="/rewards/team-victories/weekly-gold.svg" alt="Zlata"> ${fmt(value)}`:`${fmt(value)} <small>XP</small>`;
+   return `<li class="${t.isMine?'mine':''}" data-rank="${num(t.rank)}"><span class="pos">${place}</span><div class="team-name"><strong>${esc(t.name)}</strong>${t.isMine?'<span class="mine-label">váš tým</span>':''}${members}</div><span class="xp">${measure}<span class="score-rule" aria-hidden="true"><i style="width:${top?100*value/top:0}%"></i></span></span></li>`;
+ }).join('');
+}
+
+root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-close'))$('#detail').close();if(b.dataset.tab)tab(b.dataset.tab);if(b.hasAttribute('data-retry'))load(true);if(b.hasAttribute('data-trophy')){const i=Number(b.dataset.trophy),earned=num(data?.victories?.team?.totalGold)>=thresholds[i];show(`<img class="art" src="${assets[i]}" alt=""><h2 id="weeklyDetailTitle">${names[i]}</h2><p>${['První společná výhra zanechá stopu.','Třikrát první. To už se parta nezapře.','Deset vítězných týdnů. V dílně to šlape.','Pětadvacetkrát na vrcholu. Tohle už se jen tak nezapomene.'][i]}</p><p><strong>${earned?'✓ Získáno. ':''}Za ${thresholds[i]===1?'první týmové vítězství':thresholds[i]===3?'tři týmová vítězství':thresholds[i]+' týmových vítězství'}.</strong></p><button class="btn" data-close>Zpět do vitríny</button>`);}if(b.hasAttribute('data-play'))show('<h2 id="weeklyDetailTitle">Na co máš chuť?</h2><p>XP z odehraných desek pomáhají týmu.</p><button class="btn primary" data-route="daily">Denní výzva →</button><button class="btn" style="margin-top:10px" data-route="free">Volná hra →</button>');if(b.dataset.route){$('#detail').close();nav(b.dataset.route);}if(b.hasAttribute('data-account'))openProfileModal('create');if(b.hasAttribute('data-join'))openTeamMembershipModal();if(b.hasAttribute('data-settings'))openFamilyLeagueModal();});
 tab('week');ROUTE_SCREENS.add('weekly');
 function openWeekly(panel='week'){tab(['week','cabinet','medals'].includes(panel)?panel:'week');nav('weekly');}
 // Same four-view navigation as Pořadí; the weekly data/render owner stays here.
 const navigationCss=document.createElement('link');navigationCss.rel='stylesheet';navigationCss.href='/ranking-navigation.css?v=competition-ui1';root.prepend(navigationCss);
-function mountRankingNavigation(){window.PropletRankings?.mountViewNavigation($('#competition'),{selected:'weekly',onSelect:view=>{if(view==='weekly'){tab('week');return;}rankingsOrchestration().openView(view);}});}
+function mountRankingNavigation(){window.PropletRankings?.mountViewNavigation($('#competition'),{selected:'weekly',onSelect:view=>{if(view==='weekly'){if(active!=='week'){tab('week');load();}return;}rankingsOrchestration().openView(view);}});}
 mountRankingNavigation();
 
 document.addEventListener('proplet:screen-changed',e=>{if(e.detail.screen==='weekly'){document.querySelector('.bottom-nav [data-nav="leaderboard"]')?.classList.add('active');mountRankingNavigation();updateCountdown();load();}else if($('#detail').open)$('#detail').close();});
