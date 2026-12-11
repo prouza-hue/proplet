@@ -50,8 +50,9 @@ const word=n=>({puzzleId:'board',mode:'free',difficulty:'easy',word:'word'+n,pat
  session.accept(bob);
  assert.equal(isolated.effectiveStats().points,15,'before the first snapshot, B must not display A’s XP');
  const ledger='proplet-v4-word-discovery-v1:a';
- storage.set(ledger,JSON.stringify({entries:{pending:{status:'pending'}}}));
  for(const delayed of ['status','claim']){
+  const entries={first:{status:'pending',puzzleId:'old1'},second:{status:'pending',puzzleId:'old2'}};
+  storage.set(ledger,JSON.stringify({entries}));
   session.accept(alice);
   let deliver;
   const attempts=[];
@@ -67,11 +68,11 @@ const word=n=>({puzzleId:'board',mode:'free',difficulty:'easy',word:'word'+n,pat
   session.clear();session.accept(bob);
   await discovery.sync();
   assert.equal(discovery.xp(),3,'B can sync while A is awaiting a reply');
-  deliver({totalDiscoveryXp:28,rewardKeys:['pending']});
+  deliver({totalDiscoveryXp:28,rewardKeys:[]});
   await old;
   assert.equal(discovery.xp(),3,'ignore late '+delayed);
   assert.deepEqual(attempts,delayed==='claim'?['a']:[]);
-  assert.equal(JSON.parse(storage.get(ledger)).entries.pending.status,'pending');
+  assert.deepEqual(JSON.parse(storage.get(ledger)).entries,entries);
  }
  console.log('PASS guest/server >50 XP, exact deduplication, offline pending, former cap rediscovery and account isolation');
 })().catch(e=>{console.error(e);process.exitCode=1});
