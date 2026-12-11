@@ -42,7 +42,7 @@ const productionClock=coldClock();productionClock.acceptMonthlyPreviewClock({env
 function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
   const documentEvents=new Map(),windowEvents=new Map(),rootEvents=new Map(),pending=[],calls=[],nodes=new Map();
   const element=()=>({innerHTML:'',textContent:'',disabled:false,open:false,isConnected:true,attrs:{},listeners:new Map(),addEventListener(n,f){this.listeners.set(n,f);},setAttribute(k,v){this.attrs[k]=v;},focus(){this.focused=true;},showModal(){this.open=true;},close(){this.open=false;this.listeners.get('close')?.();}});
-  for(const key of ['.month-nav','#monthLabel','#editionStats','#status','#content','#previousMonth','#nextMonth','#navigation','#scenarioNotice','#content [data-expand]','#awardDetail','#awardDetailBody','#awardDetailClose','#awardDetailOwnership'])nodes.set(key,element());
+  for(const key of ['.month-nav','#monthLabel','#monthCrown','#editionStats','#status','#content','#previousMonth','#nextMonth','#navigation','#scenarioNotice','#content [data-expand]','#awardDetail','#awardDetailBody','#awardDetailClose','#awardDetailOwnership'])nodes.set(key,element());
   let detailWrites=0,detailHtml='';
   Object.defineProperty(nodes.get('#awardDetailBody'),'innerHTML',{get:()=>detailHtml,set:html=>{detailWrites++;detailHtml=html;nodes.get('#awardDetailOwnership').textContent=html.match(/id="awardDetailOwnership"[^>]*>([^<]*)/)?.[1]||'';}});
   const panelButtons=['standings','awards'].map(value=>({...element(),dataset:{monthlyPanel:value}}));
@@ -57,7 +57,7 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
     document:{createElement:()=>host,querySelector:s=>s==='.app-footer'?{before(){}}:{classList:{add(){}}},addEventListener:(n,f)=>documentEvents.set(n,f)},
     window:{PropletRankings:{mountViewNavigation(){}},addEventListener:(n,f)=>windowEvents.set(n,f)}};
   vm.runInNewContext(source,context);
-  return {context,root,nodes,pending,calls,navs,detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
+  return {context,root,nodes,pending,calls,navs,detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),ready:()=>documentEvents.get('proplet:ready')?.(),setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
 }
 (async()=>{
   // Browsing competition views must not leave a launch instruction behind for refresh.
@@ -152,6 +152,21 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z'){
   assert.match(editions.content(),/Dvě ze tří/);
   editions.click('data-retry');editions.pending.at(-1).resolve({...receipt,competitionDate:'2026-12-10',me:null});await tick();
   assert.match(editions.content(),/Od 14. prosince/);assert.doesNotMatch(editions.content(),/data-open-today|Předběžně ·/);
+  const archiveLink=fixture('?open=monthly&month=2026-11',true,'2026-12-11T12:00:00Z');
+  archiveLink.ready();
+  assert.match(archiveLink.calls.at(-1).url,/month=2026-11/,'an archive link loads the selected standings directly');
+  // Moving between live and archived results must also switch the accessible awards and rules.
+  editions.nodes.get('#previousMonth').onclick();
+  assert.match(editions.calls.at(-1).url,/month=2026-11/);
+  const sealedNovember=monthlyV2.response('closed');
+  editions.pending.at(-1).resolve(sealedNovember);await tick();
+  assert.equal(editions.nodes.get('#monthCrown').attrs['data-award-month'],'2026-11');
+  assert.match(editions.content(),/data-award-month="2026-11"/,'archived podium awards remain available from the leaderboard');
+  assert.match(editions.content(),/20 s jednou/,'the sealed November rule curve is retained');
+  assert.doesNotMatch(editions.content(),/Dvě ze tří|Hra týdne|Pravidla prosincové soutěže/);
+  editions.clickData({monthlyPanel:'awards'});await tick();
+  assert.match(editions.content(),/Král listopadu/);
+  assert.doesNotMatch(editions.content(),/Král prosince/);
   const unknownTime=fixture();unknownTime.setProfile({id:'studio-review',token:'fixture-only'});unknownTime.open();const unknown=monthlyV2.response();unknown.me.days[0].verifiedTimeMs=null;unknown.me.days[0].speedPoints=0;unknownTime.pending[0].resolve(unknown);await tick();assert(unknownTime.content().includes('čas neověřen'),'missing verified timing is explicitly visible');
   const unavailable=fixture('',false);unavailable.setProfile({id:'mine',token:'session'});unavailable.open();unavailable.pending[0].resolve(state);await tick();assert(unavailable.content().includes('personal-score'),'catalog failure leaves scores functional');unavailable.clickData({monthlyPanel:'awards'});assert(unavailable.content().includes('Odznaky se nepodařilo načíst'));
   console.log('PASS monthly UI: server-only data, first season, own distant rank, best20 details, escaping, account races, offline and disabled backend');
