@@ -3368,6 +3368,11 @@ async function boot(){
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
  if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
+ // Direct entrants already need a real Free board. Share the in-flight
+ // download with startGame, which still validates the full bank before play.
+ if(puzzleDB.bootstrapSchema===1&&navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial&&window.PropletFirstSteps?.directEntryPending()){
+  window.__PROPLET_FETCH_FULL_PUZZLE_DATA?.().catch(()=>{});
+ }
  const requestedOpen=entryParams.get('open');
  // The installed game's ordinary launch can render the saved bank and account
  // history immediately. Explicit connected entry links keep their published content gates.
