@@ -47,6 +47,10 @@ const word=n=>({puzzleId:'board',mode:'free',difficulty:'easy',word:'word'+n,pat
  assert.equal(discovery.xp(),27);
  session.clear();
  assert.equal(discovery.xp(),0);
+ const guestLedger='proplet-v4-word-discovery-v1:guest';
+ storage.set(guestLedger,JSON.stringify({entries:{valid:{status:'local'},invalid:{status:'rejected'},limited:{status:'capped'}}}));
+ assert.equal(discovery.xp(),1,'rejected and capped discoveries must not inflate guest XP');
+ storage.delete(guestLedger);
  session.accept(bob);
  assert.equal(isolated.effectiveStats().points,15,'before the first snapshot, B must not display A’s XP');
  const ledger='proplet-v4-word-discovery-v1:a';
