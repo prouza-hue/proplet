@@ -250,7 +250,7 @@
     loadScript('/challenge-cta-v3333.js?v=daily-referral1','propletChallengeCtaV3333');
     await loadScript('/runtime-meta.js?v=perf4123','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
-    loadScript('/home-layout.js?v=gameplay-copy1','propletHomeLayout');
+    loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
     await loadScript('/account-auth.js?v=woodpecker1','propletAccountAuth',{wait:true});
     loadScript('/auth-recovery-guard-v3326.js?v=2','propletAuthRecoveryGuard');

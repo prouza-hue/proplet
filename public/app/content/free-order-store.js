@@ -75,24 +75,24 @@ function create(d){
   const r=record(diff);r.mode=mode;queue(diff,r);changed();
   if(d.profile()?.token)await sync();
  }
- function resume(diff){
+ function resume(diff,progress){
   if(!enabled||loadedIdentity!==identity(d.profile()))return null;
-  return d.bank(diff).find(p=>p.id===resumeIds[diff]&&!d.completed(diff).includes(p.id))||null;
+  return d.bank(diff).find(p=>p.id===resumeIds[diff]&&!d.completed(diff,progress).includes(p.id))||null;
  }
- function next(diff,fallback){
-  const remote=resume(diff);if(remote)return remote;
+ function next(diff,fallback,progress){
+  const remote=resume(diff,progress);if(remote)return remote;
   if(!enabled||!E.SUPPORTED.includes(diff))return fallback;
   const r=record(diff);
   if(r.mode!=='varied')return fallback;
   if(d.shared){
-   const bank=E.canonicalBank(d.bank(diff),diff),byId=new Map(bank.map(p=>[p.id,p])),done=new Set(d.completed(diff));
+   const bank=E.canonicalBank(d.bank(diff),diff),byId=new Map(bank.map(p=>[p.id,p])),done=new Set(d.completed(diff,progress));
    const ids=d.shared.routes[diff]||[],known=new Set(ids);
    return [...ids,...bank.filter(p=>!known.has(p.id)).map(p=>p.id)].map(id=>byId.get(id)).find(p=>p&&!done.has(p.id))||null;
   }
   if(!r.plan)return fallback;
   const stable=plan(diff,r);
   if(scope()==='guest'&&JSON.stringify(stable.ids)!==JSON.stringify(r.plan.ids))queue(diff,{...r,plan:stable});
-  return E.next({bank:d.bank(diff),difficulty:diff,completedIds:d.completed(diff),mode:r.mode,plan:stable}).puzzle;
+  return E.next({bank:d.bank(diff),difficulty:diff,completedIds:d.completed(diff,progress),mode:r.mode,plan:stable}).puzzle;
  }
  function adopt(profileId){
   const guest=read('guest'),target=read(profileId);

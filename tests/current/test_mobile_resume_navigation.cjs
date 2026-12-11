@@ -70,7 +70,7 @@ async function resume(){
   const before=JSON.stringify(saved);let started=null,syncCalls=0;
   const context={getState:()=>saved,allowAccountGameStart:()=>true,freeOrder:()=>({enabled:()=>true,ready:()=>true,sync:async()=>{syncCalls++;}}),getProfile:()=>({token:'fixture'}),navigator:{onLine:true},showToast:message=>{throw new Error(message)},startGame:(puzzle,mode,date)=>{started={puzzle,mode,date}}};
   vm.createContext(context);
-  vm.runInContext(extract('function resumableFreePuzzle(diff,list){','async function archivedFreePuzzle(')+extract('async function startFree(diff){','function showStarterDailyNudge(){'),context);
+  vm.runInContext(extract('function resumableFreePuzzle(','async function archivedFreePuzzle(')+extract('async function startFree(diff){','function showStarterDailyNudge(){'),context);
   assert.equal(context.resumableFreePuzzle('hard',[other,target]).id,target.id);
   context.freeProgress=diff=>({resume:context.resumableFreePuzzle(diff,[other,target]),nextUnsolved:other,list:[other,target]});
   await context.startFree('hard');assert.equal(syncCalls,1);assert.equal(started.puzzle.id,target.id);assert.equal(started.puzzle.meta.level,319);assert.equal(started.mode,'free');assert.equal(started.date,null);assert.equal(JSON.stringify(saved),before,'resume selection must preserve saved words and elapsed time');

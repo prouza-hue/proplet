@@ -42,8 +42,8 @@
     function dailyResultState(iso){const puzzle=dailyPuzzleFor(iso),stored=readState().completed?.[`daily:${iso}`]||null;return {puzzle,stored,active:stored?.puzzleId===puzzle.id?stored:null,legacy:stored&&stored.puzzleId!==puzzle.id?stored:null}}
     function dailySpecialResultState(iso){return deps.datedSpecial?.resultState(iso,readState())||{descriptor:null,puzzle:null,stored:null,active:null,progress:null}}
 
-    function freeProgress(diff){
-      const list=sortedFreeBank(diff),total=list.length,slots=localFreeSlotState(diff),done=slots.actual.size,resume=resumableFreePuzzle(diff,list),nextUnsolved=list.find(p=>!slots.actual.has(Number(p.meta?.level)))||null,pct=total?Math.round(done/total*100):0;
+    function freeProgress(diff,state=deps.getState?.()){
+      const list=sortedFreeBank(diff),total=list.length,slots=localFreeSlotState(diff,state,list),done=slots.actual.size,resume=resumableFreePuzzle(diff,list,state),nextUnsolved=list.find(p=>!slots.actual.has(Number(p.meta?.level)))||null,pct=total?Math.round(done/total*100):0;
       return {list,total,done,actual:slots.actual.size,transferred:slots.transferred.size,resume,nextUnsolved,pct,slots};
     }
 
