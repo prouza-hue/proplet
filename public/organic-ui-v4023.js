@@ -142,6 +142,8 @@ function decorateAvatarPickers(){
    btn.classList.toggle('selected',idx===current);
    btn.setAttribute('aria-label',`Avatar: ${AVATAR_NAMES[idx]}`);btn.title=AVATAR_NAMES[idx];
    const existing=btn.querySelector('.organic-avatar');
+   // The hidden profile list only supplies tokens for the separate avatar dialog.
+   if(btn.closest('#profileCard > .avatar-picker'))return;
    if(!existing||Number(existing.dataset.avatarIndex)!==idx)btn.replaceChildren(avatarNode(idx,AVATAR_NAMES[idx]));
  });
 }
