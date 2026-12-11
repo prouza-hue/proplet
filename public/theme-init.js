@@ -132,7 +132,7 @@
       :Promise.resolve(null);
     const coldBootstrapFetch=existingCanonical.then(existing=>{
       if(existing?.ok)return null;
-      return baseFetch('/puzzles-bootstrap.json',{cache:'no-store'}).then(async response=>{
+      return baseFetch('/puzzles-bootstrap.json',{cache:'no-cache'}).then(async response=>{
         if(!response?.ok)return null;
         try{
           const data=await response.clone().json();
@@ -148,7 +148,7 @@
     window.__PROPLET_COLD_BOOTSTRAP_PREFETCH=coldBootstrapFetch;
 
     const hydrator=document.createElement('script');
-    hydrator.src='/bootstrap-hydrator.js?v=game-feel2';
+    hydrator.src='/bootstrap-hydrator.js?v=perf4123';
     hydrator.async=false;
     hydrator.dataset.propletBootstrapHydrator='1';
     document.head.appendChild(hydrator);
@@ -166,7 +166,7 @@
             // contains Daily and every free-level descriptor used by the home.
             window.__PROPLET_FETCH_FULL_PUZZLE_DATA=()=>{
              if(!window.__PROPLET_FULL_PUZZLE_DATA_PROMISE){
-              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-store'}).then(fullResponse=>{
+              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-cache'}).then(fullResponse=>{
                 if(!fullResponse?.ok)throw new Error(`canonical-puzzle-db-${fullResponse?.status||'fetch'}`);
                 if('caches' in window){
                   try{const cachedResponse=fullResponse.clone();caches.open('proplet-data-v12-dated-daily').then(cache=>cache.put('/puzzles.json',cachedResponse)).catch(()=>{})}catch{}
