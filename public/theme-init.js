@@ -132,7 +132,7 @@
       :Promise.resolve(null);
     const coldBootstrapFetch=existingCanonical.then(existing=>{
       if(existing?.ok)return null;
-      return baseFetch('/puzzles-bootstrap.json',{cache:'no-store'}).then(async response=>{
+      return baseFetch('/puzzles-bootstrap.json',{cache:'no-cache'}).then(async response=>{
         if(!response?.ok)return null;
         try{
           const data=await response.clone().json();
@@ -148,7 +148,7 @@
     window.__PROPLET_COLD_BOOTSTRAP_PREFETCH=coldBootstrapFetch;
 
     const hydrator=document.createElement('script');
-    hydrator.src='/bootstrap-hydrator.js?v=game-feel2';
+    hydrator.src='/bootstrap-hydrator.js?v=perf4123';
     hydrator.async=false;
     hydrator.dataset.propletBootstrapHydrator='1';
     document.head.appendChild(hydrator);
@@ -166,7 +166,7 @@
             // contains Daily and every free-level descriptor used by the home.
             window.__PROPLET_FETCH_FULL_PUZZLE_DATA=()=>{
              if(!window.__PROPLET_FULL_PUZZLE_DATA_PROMISE){
-              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-store'}).then(fullResponse=>{
+              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-cache'}).then(fullResponse=>{
                 if(!fullResponse?.ok)throw new Error(`canonical-puzzle-db-${fullResponse?.status||'fetch'}`);
                 if('caches' in window){
                   try{const cachedResponse=fullResponse.clone();caches.open('proplet-data-v12-dated-daily').then(cache=>cache.put('/puzzles.json',cachedResponse)).catch(()=>{})}catch{}
@@ -248,9 +248,9 @@
 
   const loadExtras=async()=>{
     loadScript('/challenge-cta-v3333.js?v=daily-referral1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=weekly-press1','propletRuntimeMeta',{wait:true});
+    await loadScript('/runtime-meta.js?v=perf4123','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
-    loadScript('/home-layout.js?v=gameplay-copy1','propletHomeLayout');
+    loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
     await loadScript('/account-auth.js?v=woodpecker1','propletAccountAuth',{wait:true});
     loadScript('/auth-recovery-guard-v3326.js?v=2','propletAuthRecoveryGuard');
@@ -258,7 +258,7 @@
     await loadScript('/app/client-diagnostics.js?v=actor-context1','propletClientDiagnostics',{wait:true});
     loadScript('/gesture-guard-v3325.js?v=clienterrors2','propletGestureGuard');
     await loadScript('/recognition/lexicon.js?v=bonuscs1','propletBonusLexicon',{wait:true});
-    loadScript('/valid-word-feedback-v3330.js?v=game-feel1','propletValidWordFeedback');
+    loadScript('/valid-word-feedback-v3330.js?v=perf4123','propletValidWordFeedback');
     loadScript('/copy-density-v3327.js?v=gameplay-copy1','propletCopyDensity');
     loadScript('/push-retention-v3329.js?v=settingssimple1','propletPushRetention');
     loadScript('/account-team-v33210.js?v=3','propletAccountTeamIntegrity');

@@ -211,6 +211,13 @@
   if(!supported){card?.remove();return;}
   if(!card){const mark=document.createElement('i');mark.className='patron-avatar-card';mark.setAttribute('aria-hidden','true');mark.innerHTML=heart;avatar.append(mark);}
  }
+ // Comparing innerHTML to source never settles for SVG paths and boolean
+ // attributes. Keep the last input per live node, including recreated cards.
+ const rendered=new WeakMap();
+ function updateMarkup(node,html){
+  if(rendered.get(node)===html)return false;
+  node.innerHTML=html;rendered.set(node,html);return true;
+ }
  function decorate(){
   if(!model.enabled){
    close();model.thanksPending=false;model.badgeType=null;model.recurringStatus=null;model.contributions=[];model.intent=null;model.payment=null;model.pending=false;model.requestId=null;model.requestAmount=null;
@@ -223,7 +230,7 @@
   if(!model.authenticated||model.paid||model.offersDisabled||model.pending)$('#patronOffer')?.remove();
   for(const avatar of document.querySelectorAll('#profileChipAvatar,.profile-avatar-big'))decorateAvatar(avatar,model.authenticated&&model.paid,model.badgeType);
   const card=$('#profileCard');if(card&&!$('#patronProfileEntry')){const entry=document.createElement('button');entry.type='button';entry.id='patronProfileEntry';entry.className='patron-profile-entry';card.after(entry);}
-  const entry=$('#patronProfileEntry');if(entry){const html=`<span class="patron-entry-seal">${heart}</span><span><strong>${model.paid?'Díky, že jsi u toho.':'Baví tě Proplet?'}</strong><small>${model.paid?'Tvoje podpora a veřejná značka':'Podpoř jeho další příběh.'}</small></span><b aria-hidden="true">→</b>`;if(entry.innerHTML!==html)entry.innerHTML=html;}
+  const entry=$('#patronProfileEntry');if(entry){const html=`<span class="patron-entry-seal">${heart}</span><span><strong>${model.paid?'Díky, že jsi u toho.':'Baví tě Proplet?'}</strong><small>${model.paid?'Tvoje podpora a veřejná značka':'Podpoř jeho další příběh.'}</small></span><b aria-hidden="true">→</b>`;updateMarkup(entry,html);}
   const footer=document.querySelector('.app-footer');if(footer&&!$('#patronTodayLink')){const link=document.createElement('button');link.type='button';link.id='patronTodayLink';link.className='text-btn patron-today-link';link.setAttribute('aria-label','Podpořit Proplet');link.innerHTML='<span class="patron-support-stamps" aria-hidden="true"><i>'+heart+'</i><i class="patron-support-recurring">'+heart+'</i></span><span class="patron-support-title">Podpořit Proplet</span><span class="patron-support-arrow play-tile-action" aria-hidden="true"><span>→</span></span>';link.onclick=()=>open('offer',link);footer.before(link);}
   const todayLink=$('#patronTodayLink');if(todayLink)todayLink.hidden=typeof currentScreen==='string'&&currentScreen!=='daily';
   const settings=document.querySelector('#screen-profile #settingsHelpCard');
@@ -233,7 +240,10 @@
   if(!model.paid){visibility?.remove();}else if(settings){
    if(!visibility){visibility=document.createElement('label');visibility.id='patronBadgePreference';visibility.className='card settings-card patron-visibility';settings.after(visibility);}
    const preview='<input type="checkbox" '+(model.public?'checked':'')+'><span>Ukazovat mou značku ostatním<small class="patron-settings-preview'+badgeClass(model.badgeType)+'"><i aria-hidden="true">'+heart+'</i>'+badgeName(model.badgeType)+'</small><small>Částku ani platební historii ostatním neukazujeme.</small></span>';
-   if(visibility.innerHTML!==preview){visibility.innerHTML=preview;visibility.querySelector('input').onchange=e=>void preference({publicBadge:e.target.checked});}
+   if(updateMarkup(visibility,preview)){
+    const input=visibility.querySelector('input');
+    input.onchange=async()=>{await preference({publicBadge:input.checked});if(input.isConnected)input.checked=model.public;};
+   }
   }
 
   for(const row of document.querySelectorAll('.ranking-row,.result-player-row')){

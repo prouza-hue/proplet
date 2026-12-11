@@ -8,6 +8,7 @@ actual HTTP transport is isolated and directly characterizable.
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any, Callable, Optional
 
@@ -180,6 +181,14 @@ def db_select(
     player_history = table in {"results", "account_rewards", "streak_rescues"} and set(params) == {"select", "player_id"}
     board_reward_history = (table == "account_rewards" and set(params) == {"select", "player_id", "puzzle_id"}
                             and (columns == "*" or "id" in columns.split(",")))
+    if board_reward_history and isinstance(filters["puzzle_id"], tuple):
+        # Bound the URL and permit only plain PostgREST list members. Unknown
+        # historical IDs retain the full paginated read for this player.
+        ids = filters["puzzle_id"]
+        if 2 <= len(ids) <= 10 and all(isinstance(v, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,80}", v) for v in ids):
+            params["puzzle_id"] = "in.(" + ",".join(ids) + ")"
+        else:
+            del params["puzzle_id"]
     if player_history or board_reward_history:
         params.update({"order": "id.asc", "limit": "1000"})
         rows = []

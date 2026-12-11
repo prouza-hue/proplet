@@ -21,7 +21,7 @@
   let discoveryServerXp=0;
   let discoveryKnownKeys=new Set();
   let activeAccountScope=null;
-  let discoverySyncInFlight=false;
+  let discoverySyncInFlight=null;
 
   const normalize=word=>String(word||'').normalize('NFC').trim().toLocaleUpperCase('cs-CZ');
   const canonical=word=>normalize(word).toLocaleLowerCase('cs-CZ');
@@ -52,10 +52,12 @@
   };
 
   const currentDiscoveryXp=()=>{
-    const store=readDiscoveryStore();
-    const entries=Object.values(store.entries||{});
-    if(!profile()?.token)return entries.filter(row=>row?.status==='local').length;
-    return Math.max(0,Number(discoveryServerXp||store.serverTotalXp||0));
+    const p=profile();
+    if(p?.token){
+      const synced=activeAccountScope===String(p.id)&&discoveryServerXp;
+      return Math.max(0,Number(synced||readDiscoveryStore().serverTotalXp||0));
+    }
+    return Object.values(readDiscoveryStore().entries).filter(row=>row?.status==='local').length;
   };
 
   const localDay=()=>{try{return typeof pragueDateISO==='function'?pragueDateISO():new Date().toISOString().slice(0,10)}catch{return new Date().toISOString().slice(0,10)}};
@@ -128,7 +130,7 @@
   const loadLocalWords=()=>{
     if(localWords)return Promise.resolve(localWords);
     if(localWordsPromise)return localWordsPromise;
-    localWordsPromise=fetch('/valid-words-v3328.txt?v=recognition6',{cache:'force-cache'})
+    localWordsPromise=fetch('/valid-words-v3328.txt',{cache:'no-cache'})
       .then(r=>r.ok?r.text():null)
       .then(text=>{
         if(!text)return null;
@@ -225,27 +227,33 @@
     track('word_discovery_claim_rejected');
   };
 
+  // Account changes precede the next profile refresh. Invalidate the old
+  // balance and any pending loop before another player can act on this device.
+  const resetDiscoveryAccount=()=>{
+    activeAccountScope=null;
+    discoveryServerXp=0;
+    discoveryKnownKeys=new Set();
+    discoverySyncInFlight=null;
+  };
   const syncDiscoveries=async()=>{
     patchEffectiveStats();
     const p=profile();
-    if(!p?.token){
-      activeAccountScope=null;
-      discoveryServerXp=0;
-      discoveryKnownKeys=new Set();
-      return;
-    }
+    if(!p?.token)return resetDiscoveryAccount();
     const id=String(p.id||'');
-    if(!id||discoverySyncInFlight)return;
+    if(!id||(discoverySyncInFlight&&activeAccountScope===id))return;
     if(activeAccountScope!==id){
       migrateGuestDiscoveries(id);
       activeAccountScope=id;
       discoveryServerXp=0;
       discoveryKnownKeys=new Set();
     }
-    discoverySyncInFlight=true;
+    const run={};
+    discoverySyncInFlight=run;
+    const current=()=>discoverySyncInFlight===run&&scope()===id;
     try{
       if(typeof api!=='function')return;
       const status=await api('/api/word-discovery/status');
+      if(!current())return;
       markServerState(status,id);
       const store=readDiscoveryStore(id);
       let changed=false;
@@ -262,19 +270,21 @@
         }
         try{
           const result=await api('/api/word-discovery/claim',{method:'POST',body:JSON.stringify(claimPayload(row))});
+          if(!current())return;
           if(result?.newlyGranted===true&&row?.attemptId&&currentGame?.attemptId===row.attemptId)creditRunXp({game:currentGame},Math.max(1,Number(result?.awardedPoints)||1));
           const limit=result?.limitReason;
           store.entries[key]={...row,status:limit==='board_limit'||limit==='daily_limit'?'capped':'confirmed',limitReason:limit||null};changed=true;
           store.serverTotalXp=Math.max(Number(store.serverTotalXp||0),Number(result?.totalDiscoveryXp||0));
           markServerState(result,id);
         }catch(error){
+          if(!current())return;
           if(permanentClaimError(error)){rejectClaim(store,key,row,error);changed=true}
         }
       }
       if(changed)writeDiscoveryStore(store,id);
       refreshVisibleUi();
     }catch{}
-    finally{discoverySyncInFlight=false}
+    finally{if(discoverySyncInFlight===run)discoverySyncInFlight=null}
   };
 
   const creditRunXp=(candidate,points=1)=>{const g=candidate?.game;if(!g||points<=0)return;g.wordDiscoveryXpAwarded=Math.max(0,Number(g.wordDiscoveryXpAwarded)||0)+Math.max(0,Number(points)||0);try{if(currentGame===g){if(!g.finished&&typeof saveGameProgress==='function')saveGameProgress();else if(g.finished&&typeof renderRunWinXp==='function')renderRunWinXp(g)}}catch{}};
@@ -330,7 +340,7 @@
       return 'pending';
     }
 
-    if(discoveryKnownKeys.has(key)){
+    if(activeAccountScope===s&&discoveryKnownKeys.has(key)){
       store.entries[key]={...row,status:'confirmed'};
       writeDiscoveryStore(store,s);
       return 'duplicate';
@@ -342,6 +352,7 @@
       const status=serverLimit==='board_limit'||serverLimit==='daily_limit'?'capped':'confirmed';
       store.entries[key]={...row,status,limitReason:serverLimit||null};
       writeDiscoveryStore(store,s);
+      if(scope()!==s)return status;
       markServerState(data,s);
       if(data?.newlyGranted===true){
         creditRunXp(candidate,Math.max(1,Number(data?.awardedPoints)||1));
@@ -491,9 +502,12 @@
     return true;
   };
 
+  const forgetOtherAccount=()=>{if(scope()!==activeAccountScope)resetDiscoveryAccount()};
+  document.addEventListener('proplet:account-changed',forgetOtherAccount);
   document.addEventListener('proplet:profile-refreshed',()=>syncDiscoveries());
   window.addEventListener('online',()=>syncDiscoveries());
   window.addEventListener('storage',e=>{
+    if(!e.key||e.key===(typeof PROFILE_KEY==='string'?PROFILE_KEY:'proplet-v2-profile'))forgetOtherAccount();
     if(e.key?.startsWith(DISCOVERY_STORE_BASE))refreshVisibleUi();
   });
 
