@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const host=document.createElement('section');host.id='screen-monthly';host.className='screen';host.setAttribute('aria-label','Měsíční soutěž');document.querySelector('.app-footer').before(host);
 const root=host.attachShadow({mode:'open'});
-root.innerHTML='<link rel="stylesheet" href="/ranking-navigation.css?v=competition-ui1"><link rel="stylesheet" href="/monthly-competition.css?v=monthly-archive1"><div class="wrap"><div id="navigation"></div><p id="scenarioNotice" class="notice" hidden></p><div class="month-toolbar"><div class="month-head"><div class="month-cover"><div class="month-copy"><h2 id="monthLabel">Měsíční soutěž</h2><p class="edition-only season-name">Měsíční soutěž jednotlivců</p><div id="editionStats" class="edition-only"></div><span class="status" id="status"></span></div><button type="button" id="monthCrown" class="edition-only month-crown" data-award-rank="1"></button></div><div class="month-nav"><button type="button" id="previousMonth" aria-label="Předchozí měsíc">‹</button><button type="button" id="nextMonth" aria-label="Následující měsíc">›</button></div></div><nav class="monthly-panels" aria-label="Měsíční soutěž"><button type="button" data-monthly-panel="standings" aria-pressed="true">Pořadí</button><button type="button" class="edition-only jump-round" data-jump-round>Toto kolo</button><button type="button" data-monthly-panel="awards" aria-pressed="false">Odměny</button></nav></div><div id="content" aria-live="polite" aria-busy="false"></div></div><dialog id="awardDetail" aria-labelledby="awardDetailTitle"><button type="button" id="awardDetailClose" data-close-award aria-label="Zavřít detail odznaku">×</button><div id="awardDetailBody"></div></dialog>';
+root.innerHTML='<link rel="stylesheet" href="/ranking-navigation.css?v=competition-ui1"><link rel="stylesheet" href="/monthly-competition.css?v=weekly-press1"><div class="wrap"><div id="navigation"></div><p id="scenarioNotice" class="notice" hidden></p><div class="month-toolbar"><div class="month-head"><div class="month-cover"><div class="month-copy"><h2 id="monthLabel">Měsíční soutěž</h2><p class="edition-only season-name">Měsíční soutěž jednotlivců</p><div id="editionStats" class="edition-only"></div><span class="status" id="status"></span></div><button type="button" id="monthCrown" class="edition-only month-crown" data-award-rank="1"></button></div><div class="month-nav"><button type="button" id="previousMonth" aria-label="Předchozí měsíc">‹</button><button type="button" id="nextMonth" aria-label="Následující měsíc">›</button></div></div><nav class="monthly-panels" aria-label="Měsíční soutěž"><button type="button" data-monthly-panel="standings" aria-pressed="true">Pořadí</button><button type="button" class="edition-only jump-round" data-jump-round>Toto kolo</button><button type="button" data-monthly-panel="awards" aria-pressed="false">Odměny</button></nav></div><div id="content" aria-live="polite" aria-busy="false"></div></div><dialog id="awardDetail" aria-labelledby="awardDetailTitle"><button type="button" id="awardDetailClose" data-close-award aria-label="Zavřít detail odznaku">×</button><div id="awardDetailBody"></div></dialog>';
 const $=s=>root.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>Math.max(0,Number(v)||0),fmt=v=>num(v).toLocaleString('cs-CZ',{maximumFractionDigits:1});
 const tieCopy={dailyPoints:'Rozhodly body z Denních výzev',cleanCount:'Rozhodl počet čistých řešení',hintCount:'Rozhodl nižší počet nápověd',verifiedTime:'Rozhodl ověřený čas',draw:'Rozhodl závěrečný los',pendingDraw:'Shoda, čeká na závěrečný los'};
@@ -14,16 +14,20 @@ const pointLabel=value=>`${fmt(value)} ${pointUnit(value)}`;
 const countedDaysLabel=value=>{const n=num(value);return `${fmt(n)} ${n===1?'započtený den':n>=2&&n<=4?'započtené dny':'započtených dnů'}`;};
 const profile=()=>{const p=getProfile();return p?.id&&p?.token?{...p}:null;};
 const identity=p=>JSON.stringify([p?.id,p?.token]);
-const currentMonth=()=>{const now=typeof monthlyPreviewNow==='function'?monthlyPreviewNow():new Date(),p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit'}).formatToParts(now).map(x=>[x.type,x.value]));return p.year+'-'+p.month;};
+const clockNow=()=>typeof monthlyPreviewNow==='function'?monthlyPreviewNow():new Date();
+const pragueMonth=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Prague',year:'numeric',month:'2-digit'});
+const pragueHour=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Prague',hour:'2-digit',hourCycle:'h23'});
+const currentMonth=()=>{const p=Object.fromEntries(pragueMonth.formatToParts(clockNow()).map(x=>[x.type,x.value]));return p.year+'-'+p.month;};
 // The server also enforces the first season. October is an upcoming November view.
 const latestMonth=()=>[currentMonth(),'2026-11'].sort().at(-1);
 const requestedScenario=new URLSearchParams(location.search).get('monthlyScenario');
 const isolatedScenario=['upcoming','empty','under20','over20','ties','provisional','closed'].includes(requestedScenario)?requestedScenario:null;
 let month=latestMonth(),monthSelected=false,data=null,sequence=0,inflight=null,loadedAt=0,loadedKey='',expanded=false,showBreakdown=false;
-const linkParams=new URLSearchParams(location.search),collectionKeys=['2026-11','2026-12'];
-const availableCollections=()=>collectionKeys.filter(key=>key<=latestMonth());
-let panel=linkParams.get('panel')==='awards'?'awards':'standings',collection=availableCollections().includes(linkParams.get('collection'))?linkParams.get('collection'):'2026-11';
+const linkParams=new URLSearchParams(location.search);
+const availableMonth=key=>/^\d{4}-(0[1-9]|1[0-2])$/.test(key) && key>='2026-11' && key<=latestMonth();
+let panel=linkParams.get('panel')==='awards'?'awards':'standings';
 let catalog=null,catalogState='idle',catalogPromise=null,awardOpener=null,detailRequest=0;
+let calendarMonth=latestMonth(),catalogMonth=null,rolloverTimer;
 function monthLabel(value){return new Date(value+'-15T12:00:00Z').toLocaleDateString('cs-CZ',{month:'long',year:'numeric',timeZone:'Europe/Prague'});}
 function dateLabel(value){return new Date(String(value).slice(0,10)+'T12:00:00Z').toLocaleDateString('cs-CZ',{day:'numeric',month:'numeric',timeZone:'Europe/Prague'});}
 function closeLabel(value){const d=new Date(value);return Number.isNaN(d.valueOf())?'':d.toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Prague'});}
@@ -32,56 +36,83 @@ function mountNavigation(){window.PropletRankings?.mountViewNavigation($('#navig
 function isDecemberEditions(){
  return month==='2026-12' && data?.month==='2026-12' && data.enabled===true && (data.scoringVersion===4 || data.rulesVersion==='monthly-editions-v4');
 }
-function updateHeading(value=month){
- const keys=availableCollections();if(!keys.includes(collection))collection=keys.at(-1);
- const key=panel==='awards'?collection:value,label=monthLabel(key);
- const title=label.charAt(0).toUpperCase()+label.slice(1);
- const editions=isDecemberEditions() && key==='2026-12';
- const season=key==='2026-11' || (key==='2026-12' && (editions||panel==='awards'));
- host.setAttribute('data-season',season?key:'');
- host.setAttribute('data-editions',String(editions));
+function updateHeading(key=month){
+ const label=monthLabel(key), title=label.charAt(0).toUpperCase()+label.slice(1);
+ const [name,year]=title.split(' ');
+ host.setAttribute('data-season',key);
+ host.setAttribute('data-palette',catalog?.collections?.[key]?.palette||'');
+ host.setAttribute('data-editions',String(isDecemberEditions() && key===month));
  host.setAttribute('data-panel',panel);
- const heading=$('#monthLabel'), stats=$('#editionStats');
- if(season){
-   const [name,year]=title.split(' ');
-   heading.innerHTML=esc(name)+' <small>'+esc(year)+'</small>';
-   const crown=$('#monthCrown'),asset=awardAsset(key,1);
+ $('#monthLabel').innerHTML=esc(name)+' <small>'+esc(year)+'</small>';
+ const crown=$('#monthCrown'), king=awardFor(key,1);
+ crown.hidden=!king;
+ if(king){
    crown.setAttribute('data-award-month',key);
-   crown.setAttribute('aria-label','Prohlédnout odznak '+(awardFor(key,1)?.title||('Král '+(key==='2026-11'?'listopadu':'prosince'))));
+   crown.setAttribute('aria-label','Prohlédnout odznak '+king.title);
    const img=crown.firstElementChild;
-   if(!img||img.getAttribute('src')!==asset)crown.innerHTML=`<img src="${asset}" alt="">`;
-   const sameMonth=data?.enabled && (data.month||month)===key;
-   const me=sameMonth && profile() && data.me;
-   stats.innerHTML=me && (num(me.rank)||data.status!=='closed')
-     ? `<span>${num(me.rank)?`<strong>${fmt(me.rank)}.${me.drawPending?'*':''}</strong> místo`:'Zatím bez umístění'}</span><span><strong>${fmt(me.points)}</strong> ${pointUnit(me.points)}</span>`
-     : '';
+   if(!img||img.getAttribute('src')!==king.asset)crown.innerHTML=`<img src="${esc(king.asset)}" alt="">`;
  }else{
-   heading.textContent=title;
-   stats.innerHTML='';
+   crown.innerHTML='';
+   crown.setAttribute('data-award-month','');
+   crown.setAttribute('aria-label','');
  }
- $('#previousMonth').disabled=panel==='awards'?keys.indexOf(collection)===0:month<='2026-11';
- $('#nextMonth').disabled=panel==='awards'?keys.indexOf(collection)===keys.length-1:month>=latestMonth();
- $('.month-nav').hidden=panel==='awards'?keys.length<2:latestMonth()<='2026-11';
+ const sameMonth=data?.enabled && loadedKey===key+':'+identity(profile());
+ const me=sameMonth && profile() && data.me;
+ $('#editionStats').innerHTML=me && (num(me.rank)||data.status!=='closed')
+   ? `<span>${num(me.rank)?`<strong>${fmt(me.rank)}.${me.drawPending?'*':''}</strong> místo`:'Zatím bez umístění'}</span><span><strong>${fmt(me.points)}</strong> ${pointUnit(me.points)}</span>`
+   : '';
+ $('#previousMonth').disabled=month<='2026-11';
+ $('#nextMonth').disabled=month>=latestMonth();
+ $('.month-nav').hidden=latestMonth()<='2026-11';
 }
 function loading(){if(panel==='awards'){renderAwards();return;}updateHeading();$('#status').textContent='';$('#content').setAttribute('aria-busy','true');$('#content').innerHTML='<p class="loading" role="status">Načítám měsíční pořadí…</p>';}
 function failure(){data=null;updateHeading();refreshAwardOwnership();if(panel==='awards'){renderAwards();return;}$('#content').setAttribute('aria-busy','false');$('#status').textContent='';$('#content').innerHTML=`<div class="error"><h3>${navigator.onLine===false?'Jsi offline':'Pořadí se nepodařilo načíst'}</h3><p>${navigator.onLine===false?'Pořadí a potvrzené body načteme po připojení. Rozehranou výzvu můžeš dokončit i offline.':'Potvrzené body zůstávají na serveru. Zkus to prosím znovu.'}</p><button class="text-button" data-retry>Zkusit znovu</button></div>`;}
 async function load(force=false){const p=profile(),key=month+':'+identity(p);if(!force&&inflight?.key===key)return inflight.promise;if(!force&&data&&loadedKey===key&&Date.now()-loadedAt<30000){render();return;}const request=++sequence;loading();const requestedMonth=month;const promise=(async()=>{try{const value=await api('/api/competition/monthly?month='+encodeURIComponent(requestedMonth)+(isolatedScenario?'&scenario='+encodeURIComponent(isolatedScenario):''),{authProfile:p});if(request!==sequence||key!==month+':'+identity(profile()))return;data=value;loadedAt=Date.now();loadedKey=key;render();}catch{if(request===sequence&&key===month+':'+identity(profile()))failure();}})().finally(()=>{if(inflight?.request===request)inflight=null;});inflight={key,request,promise};return promise;}
-function awardFor(key,rank){return catalog?.collections?.[key]?.awards?.find(item=>Number(item.rank)===num(rank))||null;}
-function awardAsset(key,rank){const role={1:'king',2:'knight',3:'prince'}[num(rank)];return collectionKeys.includes(key)&&role?`/rewards/monthly/${key}/${role}-v1.webp`:null;}
-function awardImageButton(key,rank,className='award-thumb'){const asset=awardAsset(key,rank);if(!asset)return '';const award=awardFor(key,rank);return `<button type="button" class="${className}" data-award-month="${key}" data-award-rank="${num(rank)}" aria-label="Zobrazit odznak ${esc(award?.title||'za '+num(rank)+'. místo')}"><img src="${asset}" alt="${esc(award?.character||num(rank)+'. místo')}"></button>`;}
+function publishedAwards(key){
+ const items=catalog?.collections?.[key]?.awards;
+ if(!availableMonth(key)||!Array.isArray(items))return [];
+ return items.filter(item=>item&&[1,2,3].includes(item.rank)&&typeof item.title==='string'&&typeof item.asset==='string'&&item.asset.startsWith('/rewards/monthly/'));
+}
+function awardFor(key,rank){return publishedAwards(key).find(item=>item.rank===num(rank));}
+function awardImageButton(key,rank,className='award-thumb'){const award=awardFor(key,rank);if(!award)return '';return `<button type="button" class="${className}" data-award-month="${key}" data-award-rank="${num(rank)}" aria-label="Zobrazit odznak ${esc(award.title)}"><img src="${esc(award.asset)}" alt="${esc(award.character||award.title)}"></button>`;}
 function rowMeta(r){if(legacyScoring()||!Number.isFinite(r.dailyPoints)||!Number.isFinite(r.otherPoints))return esc(countedDaysLabel(r.countedDays));const days=Math.min(20,num(r.countedDays));return `<span class="row-daily">${num(r.dailyPoints)>0?`<span>Denní výzvy: ${pointLabel(r.dailyPoints)}</span><span class="row-days">${fmt(days)} z 20 dnů</span>`:'<span>Zatím bez Denní výzvy</span>'}</span><span class="row-other">Další hraní: ${pointLabel(r.otherPoints)}</span>`;}
 function row(r,mine=false,key=month){
  if(isDecemberEditions() && key==='2026-12')return editionRow(r,mine);
- if(key===month && key==='2026-11' && data.status==='closed')return editionRow(r,mine,true);
+ if(key===month)return editionRow(r,mine,true);
  const rank=num(r.rank),pending=r.drawPending===true,art=pending?'':awardImageButton(key,rank),reason=tieLabel(r);return `<li class="${mine?'mine':''}"><span class="rank"><span class="rank-number" aria-label="${pending?'Předběžně ':''}${fmt(rank)}. místo">${fmt(rank)}.${pending?'*':''}</span>${art}</span><div class="player-name">${esc(r.name||'Propletač')}${mine?'<small>ty</small>':''}</div><span class="points">${fmt(r.points)}<small>${pointUnit(r.points)}</small></span><div class="player-meta"${showBreakdown?'':' hidden'}>${rowMeta(r)}</div>${reason?`<span class="tie-reason">${esc(reason)}</span>`:''}</li>`;}
 
-function loadCatalog(){if(catalogState==='ready')return Promise.resolve(catalog);if(catalogPromise)return catalogPromise;catalogState='loading';catalogPromise=(async()=>{try{const response=await fetch('/rewards/monthly/collections.json?v=gameplay-copy1');if(!response.ok)throw new Error('catalog');const value=await response.json();if(!collectionKeys.every(key=>value.collections?.[key]?.awards?.length===3))throw new Error('catalog');catalog=value;catalogState='ready';return catalog;}catch{catalogState='error';return null;}finally{catalogPromise=null;if(currentScreen==='monthly'){if(panel==='awards')renderAwards();else if(data)render();}}})();return catalogPromise;}
+function loadCatalog(recheckMissing=false){
+ if(catalogPromise)return catalogPromise;
+ const season=latestMonth();
+ if(catalogState==='ready' && catalogMonth===season && !(recheckMissing&&!publishedAwards(month).length))return Promise.resolve(catalog);
+ if(!catalog)catalogState='loading';
+ catalogPromise=(async()=>{
+   try{
+     const response=await fetch('/rewards/monthly/collections.json?v=weekly-press1',{cache:'no-cache'});
+     if(!response.ok)throw new Error('catalog');
+     const value=await response.json();
+     if(!value?.collections||typeof value.collections!=='object'||Array.isArray(value.collections))throw new Error('catalog');
+     catalog=value;catalogState='ready';catalogMonth=season;
+   }catch{
+     catalogState=catalog?'ready':'error';
+   }finally{
+     catalogPromise=null;
+     if(currentScreen==='monthly'){
+       if(panel==='awards')renderAwards();
+       else if(data)render();
+       else updateHeading();
+     }
+   }
+   return catalog;
+ })();
+ return catalogPromise;
+}
 function ownedAward(key,rank){return data?.enabled===true&&data?.scenarioViewer!==true&&Array.isArray(data.badges)&&data.badges.some(b=>b.month===key&&num(b.rank)===num(rank));}
 function refreshAwardOwnership(){if(!awardOpener||!$('#awardDetail').open)return;const label=$('#awardDetailOwnership'),text=ownedAward(awardOpener.key,awardOpener.rank)?'✓ Získáno':'Náhled odznaku';if(label&&label.textContent!==text)label.textContent=text;}
 function syncPanels(){for(const button of root.querySelectorAll('[data-monthly-panel]'))button.setAttribute('aria-pressed',String(button.dataset.monthlyPanel===panel));}
 function syncIsolationNotice(){const snapshot=data?.scenarioViewer===true&&typeof data?.isolatedScenario==='string',live=data?.isolated===true&&!snapshot;$('#scenarioNotice').hidden=!snapshot&&!live;$('#scenarioNotice').textContent=snapshot?'Izolovaný scénář · ukázkoví hráči. Body a odznaky se nikomu nepřipisují.'+(data.onlineBackend===false?' Online soutěžní databáze není připojená.':''):live?'Izolovaná testovací soutěž · skutečné výsledky z testovací databáze. Produkční pořadí ani odznaky se nemění.':'';}
-function renderAwards(){syncPanels();updateHeading();const sameMonth=data?.enabled && (data.month||month)===collection;$('#status').textContent=sameMonth&&data.status==='closed'?'Konečné výsledky':'';$('#content').setAttribute('aria-busy',String(catalogState==='loading'));syncIsolationNotice();if(catalogState==='idle'){loadCatalog();return;}if(catalogState==='loading'){$('#content').innerHTML='<p class="loading" role="status">Načítám odznaky…</p>';return;}if(catalogState==='error'){$('#content').innerHTML='<div class="error"><h3>Odznaky se nepodařilo načíst</h3><p>Zkus to prosím znovu. Pořadí můžeš dál procházet.</p><button type="button" class="text-button" data-retry-catalog>Zkusit znovu</button></div>';return;}const items=catalog.collections[collection].awards;$('#content').innerHTML=`<div class="collection-grid">${items.map(award=>`<button type="button" class="collection-award" data-award-month="${collection}" data-award-rank="${award.rank}" aria-label="Zobrazit odznak ${esc(award.title)}"><img src="${esc(award.asset)}" alt="${esc(award.character)}"><strong>${esc(award.title)}</strong><span>${award.rank}. místo</span><small class="${ownedAward(collection,award.rank)?'owned':''}">${ownedAward(collection,award.rank)?'✓ Získáno':'Náhled odznaku'}</small></button>`).join('')}</div><p class="collection-note">${sameMonth?(legacyScoring()?'Při shodě získá stejný odznak každý na daném místě. ':data.status==='closed'?'Odznaky získali hráči na 1., 2. a 3. místě. ':'Po uzávěrce získají odznak tři různí hráči na 1., 2. a 3. místě. '):''}Odznaky nepřidávají XP.</p>`;}
-function selectPanel(next){if(!['standings','awards'].includes(next))return;if(next==='awards' && panel!==next && availableCollections().includes(month))collection=month;panel=next;closeAward();syncPanels();if(panel==='awards'){renderAwards();loadCatalog();}else if(data&&loadedKey===month+':'+identity(profile()))render();else{loading();load();}}
+function renderAwards(){syncPanels();updateHeading();const sameMonth=data?.enabled && loadedKey===month+':'+identity(profile());$('#status').textContent=sameMonth&&data.status==='closed'?'Konečné výsledky':'';$('#content').setAttribute('aria-busy',String(catalogState==='loading'));syncIsolationNotice();if(catalogState==='idle'){loadCatalog();return;}if(catalogState==='loading'){$('#content').innerHTML='<p class="loading" role="status">Načítám odznaky…</p>';return;}if(catalogState==='error'){$('#content').innerHTML='<div class="error"><h3>Odznaky se nepodařilo načíst</h3><p>Zkus to prosím znovu. Pořadí můžeš dál procházet.</p><button type="button" class="text-button" data-retry-catalog>Zkusit znovu</button></div>';return;}const items=publishedAwards(month);if(!items.length){$('#content').innerHTML='<p class="empty">Kolekci odměn pro tento měsíc připravujeme.</p>';return;}$('#content').innerHTML=`<div class="collection-grid">${items.map(award=>`<button type="button" class="collection-award" data-award-month="${month}" data-award-rank="${award.rank}" aria-label="Zobrazit odznak ${esc(award.title)}"><img src="${esc(award.asset)}" alt="${esc(award.character)}"><strong>${esc(award.title)}</strong><span>${award.rank}. místo</span><small class="${ownedAward(month,award.rank)?'owned':''}">${ownedAward(month,award.rank)?'✓ Získáno':'Náhled odznaku'}</small></button>`).join('')}</div><p class="collection-note">${sameMonth?(legacyScoring()?'Při shodě získá stejný odznak každý na daném místě. ':data.status==='closed'?'Odznaky získali hráči na 1., 2. a 3. místě. ':'Po uzávěrce získají odznak tři různí hráči na 1., 2. a 3. místě. '):''}Odznaky nepřidávají XP.</p>`;}
+function selectPanel(next){if(!['standings','awards'].includes(next))return;panel=next;closeAward();syncPanels();if(panel==='awards'){renderAwards();loadCatalog();}else if(data&&loadedKey===month+':'+identity(profile()))render();else{loading();load();}}
 async function showAward(key,rank,opener){const request=++detailRequest,sourcePanel=panel;await loadCatalog();const award=awardFor(key,rank);if(!award||request!==detailRequest||currentScreen!=='monthly'||panel!==sourcePanel)return;awardOpener={element:opener,key,rank};$('#awardDetailBody').innerHTML=`<img class="detail-art" src="${esc(award.asset)}" alt="${esc(award.character)}"><h2 id="awardDetailTitle">${esc(award.title)}</h2><p class="award-quote">„${esc(award.quote)}“</p><p class="award-condition">Za ${award.rank}. místo v měsíční soutěži (${esc(monthLabel(key))})</p><p id="awardDetailOwnership" class="award-ownership" aria-live="polite">${ownedAward(key,rank)?'✓ Získáno':'Náhled odznaku'}</p>`;if(!$('#awardDetail').open)$('#awardDetail').showModal();$('#awardDetailClose').focus();}
 function closeAward(){detailRequest++;if($('#awardDetail').open)$('#awardDetail').close();}
 $('#awardDetail').addEventListener('close',()=>{if(awardOpener){const target=awardOpener.element?.isConnected?awardOpener.element:root.querySelector(`[data-award-month="${awardOpener.key}"][data-award-rank="${awardOpener.rank}"]`)||[...root.querySelectorAll('[data-monthly-panel]')].find(button=>button.dataset.monthlyPanel===panel);target?.focus({preventScroll:true});}awardOpener=null;});
@@ -106,8 +137,8 @@ function editionRow(player,mine,archive=false){
  const avatar=window.PropletOrganic?.avatarNode(player.avatar)?.outerHTML||'';
  const rankLabel=(pending?'Předběžně ':'')+fmt(player.rank)+'. místo';
  const rankNumber=`<span class="rank-number" aria-label="${rankLabel}">${fmt(player.rank)}.${pending?'*':''}</span>`;
- const badge=archive&&!pending&&awardAsset(month,player.rank);
- const place=badge?`<button type="button" class="award-thumb archive-place" data-award-month="${month}" data-award-rank="${num(player.rank)}" aria-label="${rankLabel}, zobrazit odznak">${rankNumber}<img src="${badge}" alt=""></button>`:rankNumber;
+ const badge=archive&&!pending&&awardFor(month,player.rank);
+ const place=badge?`<button type="button" class="award-thumb archive-place" data-award-month="${month}" data-award-rank="${num(player.rank)}" aria-label="${rankLabel}, zobrazit odznak">${rankNumber}<img src="${esc(badge.asset)}" alt=""></button>`:rankNumber;
  const detail=[['Denní výzvy',player.dailyPoints],['Další hraní',player.otherPoints],['Nová vydání',player.editionPoints],['Pečeti a Hra týdne',num(player.stampPoints)+num(player.featurePoints)]];
  return `<li class="edition-row${mine?' mine':''}">${place}<span class="edition-avatar" aria-hidden="true">${avatar}</span><span class="player-name">${esc(player.name||'Propletač')}${mine?'<small>Ty</small>':''}</span><span class="points" aria-label="${pointLabel(player.points)}">${fmt(player.points)}</span><div class="player-meta"${showBreakdown?'':' hidden'}>${archive?rowMeta(player):detail.map(([label,points])=>`<span>${label} · ${pointLabel(points)}</span>`).join('')}</div>${reason?`<span class="tie-reason">${esc(reason)}</span>`:''}</li>`;
 }
@@ -192,12 +223,12 @@ if(verifiedScenario){updateHeading(displayedMonth);$('#previousMonth').disabled=
 const status=data.status||'upcoming',p=profile()||(verifiedScenario?{id:'scenario-viewer'}:null),me=data.me,standings=Array.isArray(data.standings)?data.standings:[];
 $('#status').textContent=({upcoming:'První sezóna',open:'',provisional:'Předběžné výsledky',closed:'Konečné výsledky'}[status]??'');
 if(data.enabled===false){$('#status').textContent='';$('#content').innerHTML=`<div class="empty"><h3>${data.reason==='policy-pending'?'Pravidla čekají na potvrzení':'Měsíční soutěž zatím není dostupná'}</h3><p>${data.reason==='non-production'||data.reason==='disabled'?'Pořadí nyní není dostupné. Zkus to prosím později.':'Potvrzené pořadí se zde nyní nezobrazuje.'}</p><button class="text-button" data-retry>Zkusit znovu</button></div>${rules()}`;return;}
-const archive=displayedMonth==='2026-11' && status==='closed';
+const archive=status==='closed';
 const visible=expanded?standings:standings.slice(0,5),mineOutside=!expanded&&standings.slice(5).find(r=>r.isMine===true);
 const provisional=status==='provisional'?`<p class="notice">Uzávěrka ${esc(closeLabel(data.closesAt))} českého času. Do té doby přijímáme platná offline dokončení a kontrolujeme výsledky.</p>`:'';
 const drawNotice=standings.some(r=>r.drawPending===true)?'<p class="state-copy">* Při úplné shodě je místo předběžné. Rozhodne až závěrečný los po uzávěrce.</p>':'';
 const upcoming=status==='upcoming'?`<div class="empty">${awardImageButton('2026-11',1,'empty-art award-thumb')}<h3>Začínáme 1. listopadu</h3><p>První měsíční soutěž otevře listopadová Denní výzva. Každý začíná od nuly.</p></div>`:personal(me,p,status);
-const list=standings.length?`<div class="section-head"><h3>${archive?'Konečné pořadí':'Pořadí jednotlivců'}</h3><button type="button" class="breakdown-toggle" data-breakdown aria-pressed="${showBreakdown}">Rozpis bodů</button></div><ol class="rank-list">${visible.map(r=>row(r,r.isMine===true,displayedMonth)).join('')}${mineOutside?row(mineOutside,true,displayedMonth):''}</ol>${standings.length>5?`<button class="text-button" data-expand aria-expanded="${expanded}">${expanded?'Zobrazit první pětici':data.truncated?'Zobrazit prvních '+fmt(data.limit||100)+' míst a tvoje':'Zobrazit celé pořadí ('+fmt(standings.length)+')'}</button>`:''}`:archive?'<div class="empty"><h3>Bez výsledků</h3><p>Za listopad tu nejsou žádné soutěžní výsledky.</p></div>':status!=='upcoming'?'<div class="empty"><h3>Zatím bez výsledků</h3><p>Po prvních potvrzených herních bodech se tu objeví měsíční pořadí.</p></div>':'';
+const list=standings.length?`<div class="section-head"><h3>${archive?'Konečné pořadí':'Pořadí jednotlivců'}</h3><button type="button" class="breakdown-toggle" data-breakdown aria-pressed="${showBreakdown}">Rozpis bodů</button></div><ol class="rank-list">${visible.map(r=>row(r,r.isMine===true,displayedMonth)).join('')}${mineOutside?row(mineOutside,true,displayedMonth):''}</ol>${standings.length>5?`<button class="text-button" data-expand aria-expanded="${expanded}">${expanded?'Zobrazit první pětici':data.truncated?'Zobrazit prvních '+fmt(data.limit||100)+' míst a tvoje':'Zobrazit celé pořadí ('+fmt(standings.length)+')'}</button>`:''}`:archive?'<div class="empty"><h3>Bez výsledků</h3><p>Za tento měsíc tu nejsou žádné soutěžní výsledky.</p></div>':status!=='upcoming'?'<div class="empty"><h3>Zatím bez výsledků</h3><p>Po prvních potvrzených herních bodech se tu objeví měsíční pořadí.</p></div>':'';
 const podium=Array.isArray(data.previousPodium)?data.previousPodium:[];
 const previous=podium.length?`<section class="previous"><h3>Minulé pódium</h3><ol class="rank-list">${podium.map(r=>row(r,false,String(r.month||shiftMonth(displayedMonth,-1)).slice(0,7))).join('')}</ol></section>`:'';
 const awards=Array.isArray(data.badges)?data.badges:[];
@@ -206,48 +237,77 @@ const earned=badge?`<div class="award">${awardImageButton(displayedMonth,badge.r
 const offline=navigator.onLine===false?'<p class="notice">Jsi offline. Zobrazuje se poslední načtené pořadí; nové body ověříme po připojení.</p>':'';
 if(isDecemberEditions()){
  $('#content').innerHTML=offline+provisional+earned+decemberContent(list,drawNotice,p,me)+previous;
-}else if(archive){
- const hasResult=num(me?.rank)>0;
- const archivedPersonal=p&&!hasResult?'<article class="personal"><p>V listopadovém pořadí nemáš započtený výsledek.</p></article>':upcoming;
- $('#content').innerHTML=offline+`<div class="archive-layout${hasResult?' has-result':''}"><section class="edition-sheet edition-standings" aria-label="Konečné pořadí">${list}${drawNotice}</section><div class="archive-personal">${archivedPersonal}${earned}${daysDetail(me)}</div></div>`+rules()+previous;
+}else if(status==='upcoming'){
+ $('#content').innerHTML=offline+upcoming+rules()+previous;
 }else{
- $('#content').innerHTML=offline+provisional+upcoming+earned+list+drawNotice+daysDetail(me)+rules()+previous;
+ const hasResult=num(me?.rank)>0;
+ const summary=archive&&p&&!hasResult?'<article class="personal"><p>V tomto měsíci nemáš započtený výsledek.</p></article>':upcoming;
+ $('#content').innerHTML=offline+provisional+`<div class="archive-layout${hasResult?' has-result':''}"><section class="edition-sheet edition-standings" aria-label="${archive?'Konečné pořadí':'Pořadí jednotlivců'}">${list}${drawNotice}</section><div class="archive-personal">${summary}${earned}${daysDetail(me)}</div></div>`+rules()+previous;
 }
 }
 function changeMonth(delta){
- if(panel==='awards'){
-   const keys=availableCollections(),next=keys[keys.indexOf(collection)+delta];
-   if(!next)return;
-   collection=next;month=next;monthSelected=true;expanded=false;closeAward();renderAwards();load();
-   return;
- }
  const next=shiftMonth(month,delta);
- if(next<'2026-11'||next>latestMonth())return;
- month=next;monthSelected=true;data=null;expanded=false;load(true);
+ if(!availableMonth(next))return;
+ month=next;monthSelected=true;expanded=false;closeAward();
+ if(panel!=='awards')data=null;
+ load(true);
 }
 $('#previousMonth').onclick=()=>changeMonth(-1);$('#nextMonth').onclick=()=>changeMonth(1);
 root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-jump-round')){const round=$('#editionRound');round?.focus({preventScroll:true});round?.scrollIntoView({block:'start'});}
 if(b.hasAttribute('data-open-today'))nav('daily');
 if(b.dataset?.monthlyPanel)selectPanel(b.dataset.monthlyPanel);if(b.hasAttribute('data-close-award'))closeAward();if(b.dataset?.awardMonth&&b.dataset?.awardRank)showAward(b.dataset.awardMonth,num(b.dataset.awardRank),b);if(b.hasAttribute('data-retry-catalog')){catalogState='idle';loadCatalog();renderAwards();}if(b.hasAttribute('data-retry'))load(true);if(b.hasAttribute('data-account'))openProfileModal('create');if(b.hasAttribute('data-breakdown')){showBreakdown=!showBreakdown;render();$('#content [data-breakdown]')?.focus({preventScroll:true});}if(b.hasAttribute('data-expand')){expanded=!expanded;render();$('#content [data-expand]')?.focus({preventScroll:true});}});
 function openMonthly(requestedMonth,requestedPanel){
- if(/^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) && requestedMonth>='2026-11' && requestedMonth<=latestMonth()){
+ if(availableMonth(requestedMonth)){
    if(month!==requestedMonth){
      if(loadedKey!==requestedMonth+':'+identity(profile()))data=null;
      expanded=false;showBreakdown=false;
    }
    month=requestedMonth;monthSelected=true;
    if(requestedPanel==='standings'){closeAward();panel='standings';}
-   if(panel==='awards' && availableCollections().includes(month))collection=month;
- }else if(!monthSelected)month=panel==='awards'&&availableCollections().includes(linkParams.get('collection'))?collection:latestMonth();
+ }else if(!monthSelected){
+   const galleryMonth=linkParams.get('collection');
+   month=panel==='awards'&&availableMonth(galleryMonth)?galleryMonth:latestMonth();
+ }
  nav('monthly');
 }
+function syncCalendar(){
+ const next=latestMonth();
+ if(next===calendarMonth)return;
+ calendarMonth=next;
+ if(!monthSelected){
+   month=next;data=null;expanded=false;showBreakdown=false;closeAward();
+ }
+}
+function scheduleRollover(){
+ window.clearTimeout(rolloverTimer);
+ if(document.hidden||currentScreen!=='monthly')return;
+ const utc=Date.parse(shiftMonth(currentMonth(),1)+'-01T00:00:00Z');
+ const boundary=utc-Number(pragueHour.format(utc))*3600000;
+ const delay=boundary-clockNow().getTime()+100;
+ // Browsers limit a single timer to ~24.8 days. A partial wait only rearms the clock.
+ rolloverTimer=window.setTimeout(()=>{
+   if(latestMonth()!==calendarMonth)resumeMonth();
+   else scheduleRollover();
+ },Math.max(100,Math.min(delay,2147483647)));
+}
+function resumeMonth(){
+ syncCalendar();
+ loadCatalog(true);load();scheduleRollover();
+}
 ROUTE_SCREENS.add('monthly');mountNavigation();
-document.addEventListener('proplet:screen-changed',e=>{if(e.detail.screen==='monthly'){document.querySelector('.bottom-nav [data-nav="leaderboard"]')?.classList.add('active');mountNavigation();syncPanels();loadCatalog();load();}else closeAward();});
+document.addEventListener('proplet:screen-changed',e=>{
+ if(e.detail.screen==='monthly'){
+   document.querySelector('.bottom-nav [data-nav="leaderboard"]')?.classList.add('active');
+   mountNavigation();syncPanels();resumeMonth();
+ }else{
+   window.clearTimeout(rolloverTimer);closeAward();
+ }
+});
 function accountChanged(){sequence++;data=null;loadedAt=0;inflight=null;closeAward();if(currentScreen==='monthly')load(true);}
 document.addEventListener('proplet:account-changed',accountChanged);
 document.addEventListener('proplet:profile-refreshed',()=>{if(loadedKey&&loadedKey!==month+':'+identity(profile()))accountChanged();});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentScreen==='monthly')load();});
-window.addEventListener('online',()=>{if(currentScreen==='monthly')load(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)window.clearTimeout(rolloverTimer);else if(currentScreen==='monthly')resumeMonth();});
+window.addEventListener('online',()=>{if(currentScreen==='monthly')resumeMonth();});
 window.PropletMonthlyCompetition={open:openMonthly};
-document.addEventListener('proplet:ready',()=>{if(linkParams.get('open')==='monthly')openMonthly(panel==='awards'&&availableCollections().includes(linkParams.get('collection'))?collection:linkParams.get('month'));},{once:true});
+document.addEventListener('proplet:ready',()=>{if(linkParams.get('open')==='monthly')openMonthly(panel==='awards'&&availableMonth(linkParams.get('collection'))?linkParams.get('collection'):linkParams.get('month'));},{once:true});
 })();

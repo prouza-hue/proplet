@@ -9,6 +9,7 @@
   "collections": {
     "2026-11": {
       "label": "Listopad 2026",
+      "palette": "chestnut",
       "edition": "XI 2026",
       "awards": [
         {
@@ -39,6 +40,7 @@
     },
     "2026-12": {
       "label": "Prosinec 2026",
+      "palette": "forest",
       "edition": "XII 2026",
       "awards": [
         {

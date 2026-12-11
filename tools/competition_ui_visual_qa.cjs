@@ -18,7 +18,14 @@ async function run(viewport,signed){
  const answer=x=>route.fulfill({json:x});
  if(u.pathname==='/api/rankings/xp'||u.pathname==='/api/rankings/daily')return answer({players:ranked,teams:tr,visibilityReady:true});
  if(u.pathname==='/api/competition/monthly')return answer({enabled:true,scoringVersion:3,rulesVersion:'monthly-independence-v3',month:u.searchParams.get('month')||'2026-11',status:'open',standings:monthlyRows,me:signed?{...monthlyRows[5],days:[],otherEarnedXp:1560}:null,previousPodium:[],badges:[]});
- if(u.pathname==='/api/team-victories/competition'){const week=u.searchParams.get('week');return answer({enabled:true,weeks:[{start:'2026-10-26',end:'2026-11-02'},{start:'2026-10-19',end:'2026-10-26'}],selectedWeek:week?{start:week,end:week==='2026-10-19'?'2026-10-26':'2026-11-02'}:null,teams:week?tr.map(({memberCount,...r})=>({...r,xp:r.xp+123})):[],goldTeams:tr.slice(0,3).map((r,i)=>({name:r.name,rank:i+1,gold:7-i*2,isMine:r.isMine}))});}
+ if(u.pathname==='/api/team-victories/competition'){
+  const weeks=[{start:'2026-10-26',end:'2026-11-02'},{start:'2026-10-19',end:'2026-10-26'}];
+  const week=u.searchParams.get('week'),selectedWeek=weeks.find(item=>item.start===week)||null;
+  if(week&&!selectedWeek)return route.fulfill({status:404,json:{detail:'Unknown fixture week'}});
+  const bonus=week==='2026-10-19'?456:123;
+  const snapshot=selectedWeek?tr.map(({memberCount,...team})=>({...team,xp:team.xp+bonus})):[];
+  return answer({enabled:true,weeks,selectedWeek,teams:snapshot,goldTeams:tr.slice(0,3).map((r,i)=>({name:r.name,rank:i+1,gold:7-i*2,isMine:r.isMine}))});
+ }
  if(u.pathname==='/api/team-victories')return answer({enabled:true,team:{name:'Propletení',totalGold:5,competitionEligible:true,nextMilestone:{threshold:10,name:'Mistři dílny'}},history:[{weekStart:'2026-10-26',weekEnd:'2026-11-02',xp:7200}]});
  if(u.pathname==='/api/patrons')return answer({enabled:false,authenticated:signed,offersDisabled:true,canOffer:false});return route.continue();});
  await page.goto(base,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>window.__ready&&typeof rankingsOrchestration==='function');
@@ -29,7 +36,26 @@ async function run(viewport,signed){
   const monthly=page.locator('#screen-monthly');assert(await monthly.locator('.month-nav').isHidden(),'November has no month arrows');assert(!await monthly.locator('#status').innerText(),'open month has no redundant status');
   await monthly.locator('[data-breakdown]').click();assert.equal(await monthly.locator('[data-breakdown]').getAttribute('aria-pressed'),'true');assert(await monthly.locator('.player-meta').first().isVisible());await monthly.locator('[data-breakdown]').click();assert(await monthly.locator('.player-meta').first().isHidden());
   await monthly.locator('[data-monthly-panel="awards"]').click();await monthly.locator('.collection-award').first().waitFor();assert(await monthly.locator('.month-nav').isHidden());await monthly.locator('.collection-award').first().click();assert(await monthly.locator('#awardDetail').isVisible());await monthly.locator('#awardDetailClose').click();
-  await page.evaluate(()=>rankingsOrchestration().openView('weekly'));const weekly=page.locator('#screen-weekly');await weekly.locator('#previousWeek:not([disabled])').waitFor();await weekly.locator('#previousWeek').click();await page.waitForFunction(()=>document.querySelector('#screen-weekly').shadowRoot.querySelector('#weekLabel').textContent.includes('26. 10.'));await page.waitForFunction(()=>document.querySelector('#screen-weekly').shadowRoot.querySelector('#teamCard').hidden);assert(await weekly.locator('#teamCard').isHidden());await weekly.locator('#previousWeek').click();await page.waitForFunction(()=>document.querySelector('#screen-weekly').shadowRoot.querySelector('#weekLabel').textContent.includes('19. 10.'));assert(await weekly.locator('#previousWeek').isDisabled());await weekly.locator('#nextWeek').click();await page.waitForFunction(()=>document.querySelector('#screen-weekly').shadowRoot.querySelector('#weekLabel').textContent.includes('26. 10.'));await weekly.locator('#nextWeek').click();await page.waitForFunction(()=>document.querySelector('#screen-weekly').shadowRoot.querySelector('#weekLabel').textContent.includes('2. 11.'));assert(await weekly.locator('#nextWeek').isDisabled());
+  await page.evaluate(()=>rankingsOrchestration().openView('weekly'));
+  const weekly=page.locator('#screen-weekly'),previous=weekly.locator('#previousWeek'),next=weekly.locator('#nextWeek');
+  async function expectWeek(title,leaderPoints){
+   await weekly.locator('#weekLabel').filter({hasText:title}).waitFor();
+   const leaderXp=await weekly.locator('#week .rank-list li .xp').first().innerText();
+   assert.equal(leaderXp.replace(/\s+/g,''),leaderPoints+'XP','The first team has the points from the selected week');
+  }
+  const octoberFinal=/^26\.\s*října\s*–\s*1\.\s*listopadu$/;
+  await weekly.locator('#previousWeek:not([disabled])').waitFor();
+  await previous.click();
+  await expectWeek(octoberFinal,5723);
+  assert(await weekly.locator('#teamCard').isHidden());
+  await previous.click();
+  await expectWeek(/^19\.\s*–\s*25\.\s*října$/,6056);
+  assert(await previous.isDisabled());
+  await next.click();
+  await expectWeek(octoberFinal,5723);
+  await next.click();
+  await expectWeek(/^2\.\s*–\s*8\.\s*listopadu$/,5600);
+  assert(await next.isDisabled());
   await weekly.locator('#medalsTab').click();assert.equal(await weekly.locator('#medalList li').count(),3);await page.screenshot({path:path.join(out,`after-${viewport.width}-${signed?'account':'guest'}-gold.png`),fullPage:true});await weekly.locator('#medalsTab').press('ArrowRight');assert.equal(await weekly.locator('#cabinetTab').getAttribute('aria-selected'),'true');await weekly.locator('#cabinetTab').press('Home');assert.equal(await weekly.locator('#weekTab').getAttribute('aria-selected'),'true');
   for(const button of await weekly.locator('.ranking-view-tabs button').all()){const b=await button.boundingBox();assert(b.height>=44&&b.width>=42);}
   report.checks.push({viewport,signed,behavior:'November arrows/awards hidden; source disclosure; award dialog; past weeks bounds and return current; gold standings; keyboard tabs; hit targets'});
