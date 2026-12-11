@@ -1,5 +1,5 @@
 {
-  "revision": "monthly-quotes-approved-20261029",
+  "revision": "monthly-collections-2027-q1-v1",
   "source": {
     "commit": "edca88a6a201890d31c779f0be824288809fc3aa",
     "branch": "preview/monthly-competition-20261014",
@@ -66,6 +66,98 @@
           "quote": "Cinknu jen jednou. Doma už všichni spí.",
           "asset": "/rewards/monthly/2026-12/prince-v1.webp",
           "character": "Bronzový kníže zvoneček"
+        }
+      ]
+    },
+    "2027-01": {
+      "label": "Leden 2027",
+      "edition": "I 2027",
+      "awards": [
+        {
+          "rank": 1,
+          "role": "king",
+          "title": "Král ledna",
+          "quote": "Já si sednu dál od kamen. Po minulé poradě se muselo vytírat.",
+          "asset": "/rewards/monthly/2027-01/king-v1.webp",
+          "character": "Sněhulákový král s korunou, červenou šálou a koštětem"
+        },
+        {
+          "rank": 2,
+          "role": "knight",
+          "title": "Rytíř ledna",
+          "quote": "Štít mám po dědovi. Teda držadlo.",
+          "asset": "/rewards/monthly/2027-01/knight-v1.webp",
+          "character": "Mrazivý rytíř ve žluté šále s ledovým štítem"
+        },
+        {
+          "rank": 3,
+          "role": "prince",
+          "title": "Kníže ledna",
+          "quote": "První svetr mi babička upletla i přes víčko. Tři dny jsme pili vodu.",
+          "asset": "/rewards/monthly/2027-01/prince-v1.webp",
+          "character": "Měděný kníže-konvička v pleteném kabátku s korunkou na víčku"
+        }
+      ]
+    },
+    "2027-02": {
+      "label": "Únor 2027",
+      "edition": "II 2027",
+      "palette": "chestnut",
+      "awards": [
+        {
+          "rank": 1,
+          "role": "king",
+          "title": "Král února",
+          "quote": "Mám na tváři marmeládu? A to mi říkáte až po korunovaci?",
+          "asset": "/rewards/monthly/2027-02/king-v1.webp",
+          "character": "Koblihový král s marmeládou na tváři a pocukrovanou korunou"
+        },
+        {
+          "rank": 2,
+          "role": "knight",
+          "title": "Rytíř února",
+          "quote": "Měl jsem přijít potichu. Kdo mi teda dal tu řehtačku?",
+          "asset": "/rewards/monthly/2027-02/knight-v1.webp",
+          "character": "Rytíř v malované škrabošce s pentlemi a dřevěnou řehtačkou"
+        },
+        {
+          "rank": 3,
+          "role": "prince",
+          "title": "Kníže února",
+          "quote": "To nevržou housle. To já zkouším polku.",
+          "asset": "/rewards/monthly/2027-02/prince-v1.webp",
+          "character": "Dřevěný medvědí kníže s bronzovou korunkou a zdviženou tlapou"
+        }
+      ]
+    },
+    "2027-03": {
+      "label": "Březen 2027",
+      "edition": "III 2027",
+      "palette": "forest",
+      "awards": [
+        {
+          "rank": 1,
+          "role": "king",
+          "title": "Král března",
+          "quote": "Tulipány vzkazují, že můžeme začít bez nich. Jako každý rok.",
+          "asset": "/rewards/monthly/2027-03/king-v1.webp",
+          "character": "Fialový krokusový král, který si přidržuje zlatou korunu"
+        },
+        {
+          "rank": 2,
+          "role": "knight",
+          "title": "Rytíř března",
+          "quote": "Na noc si beru štít domů. Jednou už mi ho snědli slimáci.",
+          "asset": "/rewards/monthly/2027-03/knight-v1.webp",
+          "character": "Rytíř s přilbou ze sněženky a štítem ze zeleného listu"
+        },
+        {
+          "rank": 3,
+          "role": "prince",
+          "title": "Kníže března",
+          "quote": "Ještě pět minut. A přihrňte mi trochu hlíny.",
+          "asset": "/rewards/monthly/2027-03/prince-v1.webp",
+          "character": "Zívající cibulkový kníže v zimním kabátě a žlutých palčácích"
         }
       ]
     }

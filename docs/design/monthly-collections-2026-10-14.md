@@ -12,11 +12,18 @@ December King is gingerbread; Knight is a silver cookie cutter with cinnamon swo
 
 Gallery selector switches November / December. Direct preview link: ?open=monthly&panel=awards&collection=2026-12. Competition model remains November; browsing a future award collection does not invent December scores or winners. No backend, production, awards or scoring changes.
 
-## Approved future art direction — not yet generated
+## January to March 2027 artwork and proposed Czech lines
+
+The three illustrated collections and their character lines are in
+`public/rewards/monthly/collections.json`. The app uses that catalog to show
+each collection from the start of its month in Prague.
 
 - January: snowman king; frosty knight with ice shield; little teapot prince in knitted cozy.
 - February: carnival doughnut king; masked ribbon-plumed knight; wooden carnival bear prince.
 - March: crocus king; snowdrop-helmet knight with leaf shield; sleepy bulb prince in winter coat.
+
+## Approved future art direction for April to October 2027
+
 - April: frog king in raincoat; knight with reversed umbrella shield; welly-boot prince with daisy.
 - May: apple-blossom king; bee knight with honeycomb shield; lilac prince.
 - June: strawberry king; cherry-visored knight; pea prince in pod cloak.
