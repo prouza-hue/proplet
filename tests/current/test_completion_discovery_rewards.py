@@ -20,8 +20,14 @@ def request(method, table, *, params):
     assert method == "GET" and table == "account_rewards"
     assert params["player_id"] == "eq.player"
     after = params.get("id", "gt.").removeprefix("gt.")
+    predicate = params.get("puzzle_id", "")
+    if predicate.startswith("in.("):
+        assert predicate.endswith(")")
+        ids = predicate[4:-1].split(",")
+    else:
+        ids = [predicate.removeprefix("eq.")] if predicate else None
     return [row for row in rows if row["id"] > after
-            and ("puzzle_id" not in params or params["puzzle_id"] == "eq." + row["puzzle_id"])][:3]
+            and (ids is None or row["puzzle_id"] in ids)][:3]
 
 records = [{"puzzleId": "special", "dailyDate": "2026-11-01", "completedAt": "2026-11-01T02:34:15+00:00", "points": 200}, {"puzzleId": "other", "completedAt": "2026-11-01T02:34:15+00:00", "points": 100}]
 with patch.object(server, "db_request", side_effect=request) as reads:
@@ -32,7 +38,21 @@ with patch.object(server, "db_request", side_effect=request) as reads:
     assert result[0]["points"] == 200
     assert result[1]["wordDiscoveryXpAwarded"] == 0
     assert "wordDiscoveryXpAwarded" not in records[0]
-    assert all("puzzle_id" not in call.kwargs["params"] for call in reads.call_args_list)
+    assert all(call.kwargs["params"]["puzzle_id"] == "in.(special,other)" for call in reads.call_args_list)
+
+    # The second board's reward arrives after multiple short pages. Both
+    # boards must match the unrestricted history, even for repeated IDs.
+    earlier = {**records[1], "puzzleId": "earlier"}
+    batch = [records[0], earlier, {**records[0], "dailyDate": None}]
+    reads.reset_mock()
+    recent = server.completion_discovery_rewards("player", batch)
+    assert [r["wordDiscoveryXpAwarded"] for r in recent] == [8, 1, 5]
+    assert all(call.kwargs["params"]["puzzle_id"].startswith("in.(") for call in reads.call_args_list)
+    for extra in ([records[1]] * 8, [{"puzzleId": "legacy,board"}], [{}], [{"puzzleId": "a" * 81}]):
+        reads.reset_mock()
+        full = server.completion_discovery_rewards("player", batch + extra)
+        assert full[:len(batch)] == recent
+        assert all("puzzle_id" not in call.kwargs["params"] for call in reads.call_args_list)
 
     reads.reset_mock()
     undated = server.completion_discovery_rewards("player", [{"puzzleId":"special", "completedAt":"2026-11-01T02:34:15+00:00", "points":100}])

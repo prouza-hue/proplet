@@ -2613,11 +2613,13 @@ def completion_discovery_rewards(player_id: str, completed: list[dict]) -> list[
     """Decorate result history with earned discovery XP, without changing its ledger."""
     if not completed:
         return completed
-    # A one-board delta only needs that board's rewards. Full sync still reads
-    # the ledger once, and both paths follow the id cursor to the final page.
+    # The five-minute snapshot overlap can return several recent boards.
+    # Restrict small batches together, keeping one cursor across all of them.
     filters = {"player_id": player_id}
     if len(completed) == 1 and completed[0].get("puzzleId"):
         filters["puzzle_id"] = completed[0]["puzzleId"]
+    elif 2 <= len(completed) <= 10:
+        filters["puzzle_id"] = tuple(record.get("puzzleId") for record in completed)
     rewards = db_select("account_rewards", columns="id,puzzle_id,reward_key,points,granted_at", **filters)
     by_puzzle = {}
     for reward in rewards:
