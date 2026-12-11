@@ -863,7 +863,7 @@ function pauseGameClock(reason='background'){
 function resumeGameClock(remoteReady=false){
  if($('#tajenkaRulesModal')&&!$('#tajenkaRulesModal').classList.contains('hidden'))return false;
  const pending=currentGame;
- if(pending?.fairPlay&&pending.pausedAt!=null&&!remoteReady&&document.visibilityState!=='hidden'&&document.hasFocus()){
+ if(pending?.fairPlay&&!pending.finished&&pending.pausedAt!=null&&!remoteReady&&document.visibilityState!=='hidden'&&document.hasFocus()){
   if(!pending.resumePending){const epoch=pending.pauseEpoch||0;pending.resumePending=true;fairPlay().resume(pending).finally(()=>{pending.resumePending=false;if(currentGame===pending&&!pending.fairPlayConflict&&(pending.pauseEpoch||0)===epoch&&currentScreen==='game'&&document.visibilityState!=='hidden'&&document.hasFocus())resumeGameClock(true);else fairPlay().pause(pending)})}return false;
  }
  if(pending?.fairPlayConflict)return false;
