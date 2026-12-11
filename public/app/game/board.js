@@ -30,7 +30,8 @@ function create(deps={}){
     const game=getGame();if(!game)return false;
     const board=query('#board'),svg=query('#pathLayer');if(!board||!svg)return false;
     const br=board.getBoundingClientRect();if(!br.width)return false;
-    svg.setAttribute('viewBox',`0 0 ${br.width} ${br.height}`);svg.innerHTML='';
+    // Finish measuring cells before mutating the live SVG to avoid a layout per word.
+    const lines=[];
     const paths=[...game.found.map(f=>({path:f.path,color:colors[f.colorIndex%colors.length],kind:'found'}))];
     if(game.starterGuidePath?.length>1)paths.push({path:game.starterGuidePath,color:'#8c80ee',kind:'guide'});
     if(game.path.length>1)paths.push({path:game.path,color:'#7d6fe7',kind:'active'});
@@ -46,8 +47,9 @@ function create(deps={}){
       line.style.setProperty('--path-color',color);line.setAttribute('points',pts);line.setAttribute('fill','none');line.setAttribute('stroke',color);
       line.setAttribute('stroke-width',kind==='guide'?'7':'9');line.setAttribute('stroke-linecap','round');
       line.setAttribute('stroke-linejoin','round');line.setAttribute('opacity',kind==='guide'?'.28':kind==='wrong'?'.78':'.52');
-      line.classList.add(`path-${kind}`);svg.appendChild(line);
+      line.classList.add(`path-${kind}`);lines.push(line);
     });
+    svg.setAttribute('viewBox',`0 0 ${br.width} ${br.height}`);svg.replaceChildren(...lines);
     return true;
   }
 
