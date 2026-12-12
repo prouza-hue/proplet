@@ -6,7 +6,7 @@
 }
 html body :is(#referralHome,#referralInviteHome).card,html body :is(#referralProfile,#referralProfileReward).card,html body #winModal #referralWin{
  position:relative;padding:22px!important;border:1px solid var(--ref-line)!important;border-radius:20px!important;
- background:var(--ref-fill)!important;box-shadow:0 3px 0 #b6cbb3!important;color:var(--ref-ink)!important;
+ background:var(--ref-fill)!important;box-shadow:none!important;color:var(--ref-ink)!important;
 }
 html body :is(#referralHome,#referralInviteHome).card{margin:16px 0;display:block}
 html body :is(#referralHome,#referralInviteHome)[hidden],html body #referralWin[hidden]{display:none!important}
@@ -26,7 +26,7 @@ html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#refer
 .ref-reward-ticket{position:relative;display:inline-flex;flex-direction:column;justify-content:center;align-items:center;flex-shrink:0;min-width:116px;padding:10px 15px;border:1px solid #d0ad63;border-radius:12px;background:#f9e6af;box-shadow:0 3px 0 #dbc180;color:#644a14;transform:rotate(-2deg);line-height:1.1}
 .ref-reward-ticket strong{font:750 29px/1 Fraunces,Georgia,serif;letter-spacing:-.5px}
 .ref-reward-ticket span{font:600 11px/1.4 Outfit,system-ui,sans-serif;margin-top:5px}
-html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward),#referralWin) .primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;max-width:100%;padding:12px 18px;border:1px solid #154d40!important;border-radius:12px;background:var(--ref-green)!important;box-shadow:0 3px 0 #154d40!important;color:#fffaf0!important;font:650 15px/1.2 Outfit,system-ui,sans-serif!important;cursor:pointer;margin:0!important}
+html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward),#referralWin) .primary-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:46px;max-width:100%;padding:12px 18px;border:1px solid #154d40!important;border-radius:12px;background:var(--ref-green)!important;box-shadow:none!important;color:#fffaf0!important;font:650 15px/1.2 Outfit,system-ui,sans-serif!important;cursor:pointer;margin:0!important}
 html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward),#referralWin) .primary-btn:hover{filter:brightness(.95)}
 html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward),#referralWin) .ref-rule{display:block;max-width:600px;margin:16px 0 0;font:400 12px/1.5 Outfit,system-ui,sans-serif;color:var(--ref-muted);text-align:left}
 .ref-home.ref-paid{--ref-fill:radial-gradient(ellipse at 10% 0%,#d5e9cc,transparent 65%),#f2f3dc}
@@ -35,14 +35,14 @@ html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#refer
 .ref-card-close:hover{background:#174f4012}
 .ref-paid-note{font:600 13px/1.5 Outfit,system-ui,sans-serif;color:var(--ref-green)}
 .ref-steps{display:flex;gap:8px;margin:20px 0 10px;max-width:420px}
-.ref-steps .ref-step{position:relative;flex:1;min-width:0;height:48px;display:grid;place-items:center;border:1px solid #b6c7b0;border-radius:10px;background:#fffdf58f;color:#697362;box-shadow:0 2px 0 #c5cebb;font:600 17px/1 Outfit,system-ui,sans-serif}
+.ref-steps .ref-step{position:relative;flex:1;min-width:0;height:48px;display:grid;place-items:center;border:1px solid #b6c7b0;border-radius:10px;background:#fffdf58f;color:#697362;box-shadow:none;font:600 17px/1 Outfit,system-ui,sans-serif}
 .ref-steps .ref-step b{font-weight:650}
 .ref-steps .ref-step.next{border:2px solid #628871;background:#eef3e0;color:#244b3c}
-.ref-steps .ref-step-0.done{background:#cde3c4;border-color:#86ab7b;box-shadow:0 2px 0 #96b589;color:#244d31}
-.ref-steps .ref-step-1.done{background:#d2e3ef;border-color:#91afc9;box-shadow:0 2px 0 #98b5cc;color:#2a5279}
-.ref-steps .ref-step-2.done{background:#f6dfa5;border-color:#ceb16b;box-shadow:0 2px 0 #d6ba73;color:#6e5314}
-.ref-steps .ref-step-3.done{background:#e5d8ed;border-color:#b49dc5;box-shadow:0 2px 0 #baa4ca;color:#67447d}
-.ref-steps .ref-step-4.done{background:#f0cfbd;border-color:#c5987d;box-shadow:0 2px 0 #cfa187;color:#794632}
+.ref-steps .ref-step-0.done{background:#cde3c4;border-color:#86ab7b;box-shadow:none;color:#244d31}
+.ref-steps .ref-step-1.done{background:#d2e3ef;border-color:#91afc9;box-shadow:none;color:#2a5279}
+.ref-steps .ref-step-2.done{background:#f6dfa5;border-color:#ceb16b;box-shadow:none;color:#6e5314}
+.ref-steps .ref-step-3.done{background:#e5d8ed;border-color:#b49dc5;box-shadow:none;color:#67447d}
+.ref-steps .ref-step-4.done{background:#f0cfbd;border-color:#c5987d;box-shadow:none;color:#794632}
 .ref-progress-caption{display:flex;gap:8px;align-items:center;justify-content:space-between;font:12px/1.4 Outfit,system-ui,sans-serif;color:var(--ref-muted)}
 .ref-progress-caption strong{color:var(--ref-ink);font-weight:650}
 .ref-profile-head{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:14px}
@@ -60,7 +60,7 @@ html body :is(#referralProfile,#referralProfileReward)>.primary-btn{width:100%}
 .ref-rules{font:13px/1.6 Outfit,system-ui,sans-serif;margin-top:18px}
 .ref-rules summary{cursor:pointer;min-height:40px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
 .ref-rules p{font-size:12px!important;color:var(--ref-muted)}
-html body #referralDialog .ref-sheet{width:min(100%,450px)!important;max-width:450px!important;padding:28px!important;max-height:calc(100dvh - 32px);overflow:auto;text-align:left!important;background:var(--ref-fill)!important;border:1px solid var(--ref-line)!important;box-shadow:0 5px 0 #69816a,0 24px 65px #071d304a!important;color:var(--ref-ink)!important}
+html body #referralDialog .ref-sheet{width:min(100%,450px)!important;max-width:450px!important;padding:28px!important;max-height:calc(100dvh - 32px);overflow:auto;text-align:left!important;background:var(--ref-fill)!important;border:1px solid var(--ref-line)!important;box-shadow:none!important;color:var(--ref-ink)!important}
 .ref-sheet-art{margin:4px auto 14px}
 html body #referralDialog h2{font-family:Fraunces,Georgia,serif!important;font-size:36px!important;font-weight:750!important;line-height:1.1!important;letter-spacing:-.7px!important;text-align:center;margin:0 0 14px!important;color:var(--ref-ink)!important}
 .ref-sheet-intro{text-align:center;line-height:1.5;font-size:14px;color:var(--ref-muted);margin:0}
@@ -86,7 +86,7 @@ html body #winModal #referralWin .ref-progress-caption{max-width:420px;margin-in
 html body #winModal #referralWin .ref-challenge{margin-top:18px;padding-top:14px;border-top:1px dashed var(--ref-line)}
 html body #winModal #referralWin .ref-challenge:has(#winShareBtn.hidden){display:none}
 html body #winModal #referralWin .ref-challenge p{font-size:12px!important;margin-bottom:8px}
-html body #winModal #referralWin #winShareBtn.challenge-share-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%!important;max-width:320px;min-height:44px;margin:0 auto!important;padding:10px 12px!important;border:1px solid #c08a91!important;border-radius:12px!important;background:#fff7ed!important;color:#87434c!important;box-shadow:0 2px 0 #d9adb0!important;font:650 14px/1.3 Outfit,system-ui,sans-serif!important;white-space:normal}
+html body #winModal #referralWin #winShareBtn.challenge-share-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%!important;max-width:320px;min-height:44px;margin:0 auto!important;padding:10px 12px!important;border:1px solid #c08a91!important;border-radius:12px!important;background:#fff7ed!important;color:#87434c!important;box-shadow:none!important;font:650 14px/1.3 Outfit,system-ui,sans-serif!important;white-space:normal}
 html body #winModal #referralWin #winShareBtn.hidden{display:none!important}
 html body #winModal #referralWin #winShareBtn img{width:25px!important;height:25px!important}
 html body #winModal #referralWin.ref-earned{--ref-fill:radial-gradient(ellipse at 10% 0%,#d5e9cc,transparent 65%),#f2f3dc}
@@ -95,13 +95,12 @@ html body #winModal #referralWin.ref-earned>.ref-reward-ticket strong{font-size:
 html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward),#referralWin,#referralDialog) button:focus-visible{outline:3px solid #376d51!important;outline-offset:3px!important}
 
 html[data-theme=dark] :is(.ref-home,.ref-profile,.ref-win,.ref-sheet){--ref-ink:#f7efd5;--ref-muted:#c8d9c7;--ref-line:#607966;--ref-green:#33765c;--ref-paper:#23362e;--ref-fill:radial-gradient(ellipse at 12% 0%,#375947,transparent 65%),radial-gradient(ellipse at 100% 15%,#514632,transparent 65%),#23362e}
-html[data-theme=dark] body :is(:is(#referralHome,#referralInviteHome).card,:is(#referralProfile,#referralProfileReward).card,#winModal #referralWin){box-shadow:0 3px 0 #162c24!important}
 html[data-theme=dark] .ref-home.ref-paid,html[data-theme=dark] #winModal #referralWin.ref-earned{--ref-fill:radial-gradient(ellipse at 10% 0%,#3b5b43,transparent 65%),#263d30}
-html[data-theme=dark] .ref-steps .ref-step:not(.done){background:#314437;color:#c9d6c3;border-color:#6a816a;box-shadow:0 2px 0 #172e23}
+html[data-theme=dark] .ref-steps .ref-step:not(.done){background:#314437;color:#c9d6c3;border-color:#6a816a;box-shadow:none}
 html[data-theme=dark] .ref-steps .ref-step.next{background:#456048;color:#f7efd5;border-color:#a8c09d}
 html[data-theme=dark] .ref-paid-note{color:#c3e7b9}
 html[data-theme=dark] .ref-person-state{color:#c3e7b9}
-html[data-theme=dark] body #winModal #referralWin #winShareBtn.challenge-share-cta{background:#403534!important;color:#f5d6cf!important;border-color:#a07878!important;box-shadow:0 2px 0 #211a1c!important}
+html[data-theme=dark] body #winModal #referralWin #winShareBtn.challenge-share-cta{background:#403534!important;color:#f5d6cf!important;border-color:#a07878!important;box-shadow:none!important}
 @media(max-width:580px){
  .ref-story{grid-template-columns:minmax(0,1fr) 120px;gap:8px}
  .ref-story .ref-art{width:120px;height:96px}
@@ -144,7 +143,7 @@ html body :is(#referralHome,#referralInviteHome):not(.ref-incoming) .ref-art{tra
 .ref-benefit strong{font:650 27px/1.2 Fraunces,Georgia,serif}
 .ref-benefit span{font:400 13px Outfit,sans-serif}
 html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward)) h2{font:650 24px/1.18 Outfit,system-ui,sans-serif!important;letter-spacing:-.4px!important}
-html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward)) .ref-wide{width:100%!important;min-height:48px!important;margin:0!important;border:1px solid var(--ref-green)!important;color:var(--ref-ink)!important;background:var(--ref-paper)!important;border-radius:12px!important;box-shadow:0 2px 0 var(--ref-line)!important;font:600 15px/1.3 Outfit,sans-serif!important;padding:12px 16px!important;display:flex;justify-content:center;align-items:center;gap:14px;cursor:pointer}
+html body :is(:is(#referralHome,#referralInviteHome),:is(#referralProfile,#referralProfileReward)) .ref-wide{width:100%!important;min-height:48px!important;margin:0!important;border:1px solid var(--ref-green)!important;color:var(--ref-ink)!important;background:var(--ref-paper)!important;border-radius:12px!important;box-shadow:none!important;font:600 15px/1.3 Outfit,sans-serif!important;padding:12px 16px!important;display:flex;justify-content:center;align-items:center;gap:14px;cursor:pointer}
 html body :is(#referralHome,#referralInviteHome):not(.ref-incoming) .ref-rule{text-align:center;font-size:11px;margin-top:12px}
 html body :is(#referralHome,#referralInviteHome).ref-incoming .ref-action-row{flex-wrap:wrap}
 html body :is(#referralHome,#referralInviteHome).ref-incoming .ref-action-row .ref-wide{flex-basis:100%;order:2}

@@ -44,6 +44,49 @@ html.tiskarna-ui #calmConfirmModal .calm-confirm-icon::before{
 html.tiskarna-ui #screen-game.tajenka-mode #tajenkaPhrase:not(.hidden){
   display:grid!important;
 }
+html.tiskarna-ui #screen-game.tajenka-mode #cleanStatus{
+  font-size:12px!important;
+  font-weight:650;
+  color:var(--r-accent)!important;
+}
+#tajenkaPhrase .tajenka-progress strong,
+#tajenkaPhrase .tajenka-literal{
+  color:var(--td-ink);
+  font-size:12px;
+  line-height:1.25;
+}
+#tajenkaPhrase .tajenka-progress i{
+  background:none;
+  border:1px solid var(--td-muted);
+  box-shadow:none;
+}
+#tajenkaPhrase .tajenka-progress i.done{
+  background:var(--r-accent);
+  border-color:var(--r-accent);
+}
+/* Let punctuation wrap with the preceding word, including during a reveal. */
+#tajenkaPhrase .tajenka-slots{
+  display:block;
+  line-height:23px;
+  text-wrap:balance;
+}
+#tajenkaPhrase .tajenka-literal{
+  white-space:normal;
+  word-spacing:2px;
+}
+#tajenkaPhrase .tajenka-slot{
+  white-space:nowrap;
+}
+#tajenkaPhrase .tajenka-slot.pending{
+  color:var(--td-muted);
+}
+#tajenkaPhrase .tajenka-slot.revealed{
+  color:var(--r-accent);
+}
+html.tiskarna-ui #screen-game.tajenka-mode :is(.current-word,.tajenka-phrase-head) .stat-label{
+  font-size:11px!important;
+  color:var(--td-ink)!important;
+}
 
 /* Semantic clue in the established "Skládáš" area on Fold/tablet/desktop. */
 html.tiskarna-ui #screen-game.tajenka-mode #gameMessage.tajenka-semantic-hint{
@@ -94,6 +137,38 @@ html.tiskarna-ui #screen-game.tajenka-mode #tajenkaHintBanner{
 
 /* Phone: preserve the progressive Tajenka row and board height. */
 @media(max-width:600px){
+  /* Use the same space for a live word and its receipt. A semantic hint is
+     already in the toast and must not hide the live word. */
+  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column>.current-word{
+    grid-template-rows:1fr!important;
+    min-height:57px!important;
+  }
+  html.tiskarna-ui body #screen-game.tajenka-mode .game-board-column .current-word:has(#cleanStatus:not(.hidden)) #currentWord{
+    min-height:0!important;
+    font-size:17px!important;
+  }
+  html.tiskarna-ui #screen-game.tajenka-mode .game-board-column .current-word #gameMessage{
+    grid-area:1 / 1!important;
+    align-self:center!important;
+    min-height:0!important;
+    font-size:14px!important;
+    line-height:1.3!important;
+    overflow-wrap:anywhere;
+  }
+  #screen-game.tajenka-mode .game-board-column:not(:has(.cell.active)) .current-word:has(#gameMessage:not(:empty,.tajenka-semantic-hint))>div:first-child{
+    visibility:hidden;
+  }
+  #tajenkaPhrase .tajenka-slot{
+    font-size:12px;
+    line-height:1.25;
+  }
+  .game-board-column #tajenkaPhrase .tajenka-slots{
+    /* A second line can appear as soon as the placeholders become words. */
+    min-height:42px;
+    line-height:21px;
+    align-content:center;
+    text-align:center;
+  }
   html.tiskarna-ui #screen-game.tajenka-mode #gameMessage.tajenka-semantic-hint{
     display:none!important;
   }
@@ -145,11 +220,9 @@ html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-g
 }
 html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-game.tajenka-mode .game-control-column>#tajenkaPhrase .tajenka-slots{
   grid-column:1!important;
-  justify-content:flex-start!important;
-  gap:3px!important;
 }
 html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-game.tajenka-mode .game-control-column>#tajenkaPhrase .tajenka-slot{
-  font-size:11px!important;
+  font-size:12px!important;
   padding:3px 5px!important;
 }
 html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-game.tajenka-mode .game-control-column>.game-message{
@@ -194,8 +267,7 @@ html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-g
   }
   html.tiskarna-ui body.game-desktop-wide #screen-game.tajenka-mode #tajenkaPhrase .tajenka-slots{
     grid-column:1!important;
-    justify-content:flex-start!important;
-    gap:6px 5px!important;
+    line-height:34px;
   }
   html.tiskarna-ui body.game-desktop-wide #screen-game.tajenka-mode #tajenkaPhrase .tajenka-slot{
     padding:5px 8px!important;
@@ -245,9 +317,9 @@ html.tiskarna-ui body:is(.game-tablet-landscape,.game-tablet-portrait) #screen-g
   }
 }
 @keyframes tajenka-word-print {
-  0% { transform: translateY(-2px) rotate(-2deg) scale(1.05); }
-  44% { transform: scale(.99); }
-  100% { transform: none; }
+  0% { top:-2px; }
+  44% { top:1px; }
+  100% { top:0; }
 }
 @keyframes tajenka-word-underline {
   0% { transform: scaleX(0); opacity: .8; }

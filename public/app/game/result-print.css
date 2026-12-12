@@ -33,7 +33,6 @@
   background: #faefd4;
   border: 1px solid #bcae91;
   border-radius: 2px 3px 2px 1px;
-  box-shadow: 1px 2px 0 #af9c76, 2px 4px 5px #271e181c;
   transform: rotate(-5deg);
   transform-origin: 50% 70%;
 }
@@ -83,27 +82,42 @@
 }
 
 @media (max-width: 580px) {
-  #winModal .win-card > #confettiLayer.has-result-print {
-    height: 56px;
-    margin-bottom: 8px;
-    gap: 10px;
+  /* A small press proof sits alongside the praise on phones.
+     Longer summaries and exceptional notices have the full line. */
+  html.tiskarna-ui body #winModal.result-compact .win-card:has(>.has-result-print) {
+    display: grid !important;
+    grid-template-columns: 72px minmax(0,1fr);
+    grid-auto-rows: max-content;
+    align-content: start !important;
   }
-  .result-print-paper { width: 58px; height: 50px; }
-
-  /* Keep the whole line for Czech praise. A reward can arrive after the card opens. */
+  #winModal.result-compact .win-card:has(>.has-result-print)>* { grid-column: 1/-1; }
+  #winModal.result-compact .win-card > #confettiLayer.has-result-print {
+    grid-area: 1/1;
+    place-self: center start;
+    height: 70px;
+    margin: 0;
+  }
+  #winModal .has-result-print::before, #winModal .has-result-print::after { display: none; }
+  .result-print-paper { width: 56px; height: 52px; }
   #winModal.result-compact:has(#confettiLayer.has-result-print) .win-result-heading {
-    grid-template-columns: minmax(0, 1fr);
+    grid-area: 1/2;
+    grid-template-columns: minmax(0,1fr);
+    align-self: center;
     justify-items: center;
     gap: 8px;
-    margin-bottom: 0;
+    margin: 0;
   }
   #winModal.result-compact:has(#confettiLayer.has-result-print) #winTitle {
     width: 100%;
+    font-size: clamp(21px,6.45vw,27px) !important;
     text-align: center !important;
     text-wrap: balance;
   }
   #winModal.result-compact:has(#confettiLayer.has-result-print) #winRewardValue {
     justify-self: center;
+    min-height: 30px !important;
+    padding: 5px 10px !important;
+    font-size: 15px !important;
   }
   #winModal.result-compact:has(#confettiLayer.has-result-print) :is(#winRewardStatus, #winTimingNotice):not([hidden]) {
     text-align: center !important;
@@ -114,7 +128,7 @@
     text-align: center;
     margin: 8px 0 0;
   }
-  /* Regular result metrics have moved to Details; their empty chips still have padding. */
+  /* The breakdown in Details must not leave space for an empty row. */
   #winModal.result-compact:has(#confettiLayer.has-result-print) .win-summary-chips:not(:has(#winClean:not(.hidden))) {
     display: none !important;
   }

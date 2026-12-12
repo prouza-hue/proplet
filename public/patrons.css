@@ -16,8 +16,8 @@ html[data-theme=dark]{--patron-blue:#adcaff;--patron-tint:#364657}
 .patron-amounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .patron-amount{position:relative;display:block;cursor:pointer}
 .patron-amount input{position:absolute;width:1px;height:1px;opacity:0}
-.patron-amount span{display:flex;align-items:center;justify-content:center;min-height:58px;border:1px solid var(--td-line);border-radius:12px;background:color-mix(in srgb,var(--td-paper) 95%,var(--td-ink));font-weight:600;font-size:18px;box-shadow:0 2px 0 #0000000b}
-.patron-amount input:checked+span{background:var(--patron-tint);border:2px solid var(--patron-blue);color:var(--patron-blue);box-shadow:0 2px 0 color-mix(in srgb,var(--patron-blue) 45%,transparent)}
+.patron-amount span{display:flex;align-items:center;justify-content:center;min-height:58px;border:1px solid var(--td-line);border-radius:12px;background:color-mix(in srgb,var(--td-paper) 95%,var(--td-ink));font-weight:600;font-size:18px;box-shadow:none}
+.patron-amount input:checked+span{background:var(--patron-tint);border:2px solid var(--patron-blue);color:var(--patron-blue);box-shadow:none}
 .patron-amount input:focus-visible+span{outline:3px solid var(--td-blue);outline-offset:3px}
 .patron-custom{display:flex;align-items:center;gap:16px;font-size:14px;margin-top:14px}
 .patron-custom input{min-width:0;width:125px;padding:10px 12px;background:var(--td-paper);color:var(--td-ink);border:1px solid var(--td-line);border-radius:8px;font:500 18px Outfit,sans-serif}
@@ -26,7 +26,7 @@ html[data-theme=dark]{--patron-blue:#adcaff;--patron-tint:#364657}
 #patronDialog .patron-keepsake p{font-size:14px}
 .patron-seal-large,.patron-entry-seal{display:grid;place-items:center;background:var(--patron-tint);color:var(--patron-blue);width:46px;height:48px;border:1px solid color-mix(in srgb,var(--patron-blue) 40%,transparent);border-radius:12px 10px 12px 9px;transform:rotate(-6deg)}
 .patron-seal-large svg,.patron-entry-seal svg{width:25px;height:25px;transform:rotate(6deg)}
-#patronDialog .patron-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;padding:13px 16px;border-radius:11px;background:#315da8;color:#fff9ed;border:1px solid #244b89;box-shadow:0 3px 0 #213f73;font:600 17px/1.3 Outfit,sans-serif;cursor:pointer}
+#patronDialog .patron-primary{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;padding:13px 16px;border-radius:11px;background:#315da8;color:#fff9ed;border:1px solid #244b89;box-shadow:none;font:600 17px/1.3 Outfit,sans-serif;cursor:pointer}
 #patronDialog .patron-payment-note{font-size:12px;text-align:center;margin-top:14px}
 #patronDialog .patron-back{font:500 14px Outfit,sans-serif;color:var(--patron-blue);background:none;border:0;padding:6px 0;min-height:36px;margin-bottom:10px;cursor:pointer}
 .patron-qr{display:grid;grid-template-columns:256px minmax(0,1fr);gap:22px;align-items:center;margin:20px 0}
@@ -52,7 +52,7 @@ html[data-theme=dark]{--patron-blue:#adcaff;--patron-tint:#364657}
 .patron-visibility input{width:19px;height:19px;accent-color:#315da8;margin-top:3px}
 .patron-visibility small{display:block;font-size:13px;color:var(--td-muted);margin-top:3px}
 #patronDialog .patron-dismiss{display:block;margin:12px auto 0;color:var(--td-muted);font:500 14px Outfit,sans-serif;background:none;border:0;min-height:40px;cursor:pointer}
-html.tiskarna-ui body #patronProfileEntry{display:flex;align-items:center;gap:16px;width:100%;margin:16px 0!important;padding:18px 20px!important;border:1px solid var(--td-line);border-radius:17px;background:var(--td-paper);color:var(--td-ink);text-align:left;cursor:pointer;box-shadow:0 3px 0 #0000000b}
+html.tiskarna-ui body #patronProfileEntry{display:flex;align-items:center;gap:16px;width:100%;margin:16px 0!important;padding:18px 20px!important;border:1px solid var(--td-line);border-radius:17px;background:var(--td-paper);color:var(--td-ink);text-align:left;cursor:pointer;box-shadow:none}
 #patronProfileEntry>span:nth-child(2){min-width:0;flex:1}
 #patronProfileEntry strong{font:650 23px/1.2 Fraunces,serif;display:block}
 #patronProfileEntry small{font:400 15px/1.4 Outfit,sans-serif;display:block;color:var(--td-muted);margin-top:4px}
@@ -107,7 +107,7 @@ html.tiskarna-ui body #screen-leaderboard .ranking-row .leader-name{display:bloc
 html.tiskarna-ui body #screen-leaderboard .ranking-row .leader-name>strong{display:flex!important;align-items:center;min-width:0;max-width:100%;white-space:normal!important;overflow:visible}
 html.tiskarna-ui body #screen-leaderboard .ranking-player-identity{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;min-width:0;flex:1}
 html.tiskarna-ui body #screen-leaderboard .ranking-player-name{min-width:0;max-width:100%;overflow-wrap:anywhere}
-html.tiskarna-ui body #screen-leaderboard .ranking-player-identity>.patron-label{flex:none;white-space:nowrap;font-size:11px!important}
+html.tiskarna-ui body #screen-leaderboard .ranking-player-identity>.patron-label{flex:none;white-space:normal;overflow-wrap:anywhere;font-size:11px!important}
 html.tiskarna-ui body #screen-leaderboard .ranking-row .leader-name>small{display:block!important;min-width:0;max-width:100%;white-space:normal!important;overflow-wrap:anywhere}
 html.tiskarna-ui body #screen-leaderboard :is(.ranking-rank-chip,.ranking-player-team){display:block;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 
@@ -150,7 +150,7 @@ html.tiskarna-ui body #screen-leaderboard :is(.ranking-rank-chip,.ranking-player
 .patron-frequency label{position:relative;min-width:0;cursor:pointer}
 .patron-frequency input{position:absolute;opacity:0;width:1px;height:1px}
 .patron-frequency span{display:flex;align-items:center;justify-content:center;min-height:44px;font:600 15px/1.25 Outfit,sans-serif;border-radius:9px;text-align:center;padding:8px;box-sizing:border-box}
-.patron-frequency input:checked+span{background:var(--td-paper);color:var(--patron-blue);box-shadow:0 1px 4px #0002}
+.patron-frequency input:checked+span{background:var(--td-paper);color:var(--patron-blue);box-shadow:none}
 .patron-frequency input:focus-visible+span{outline:3px solid var(--td-blue);outline-offset:2px}
 #patronDialog .patron-frequency-note{font-size:12px;margin:6px 0 0}
 #patronDialog .patron-perk{margin:18px 0 22px;padding:0;background:none;grid-template-columns:68px minmax(0,1fr);gap:14px}
@@ -227,8 +227,8 @@ html[data-theme=dark] .patron-settings-preview.patron-recurring{color:#ffb0a0!im
 @media(max-height:620px){#patronDialog[data-patron-step=welcome]{padding-top:26px;padding-bottom:20px}#patronDialog .patron-welcome-art{height:140px;margin-bottom:16px}#patronDialog .patron-welcome-art .patron-art{width:150px;height:150px}#patronDialog .patron-welcome-badge{margin-block:18px}}
 
 /* Manual Today support keeps its previous 60px footprint, with native paper stamps. */
-html.tiskarna-ui body #patronTodayLink.patron-today-link:not([hidden]){display:grid!important;grid-template-columns:54px minmax(0,1fr) 22px;align-items:center;gap:12px;box-sizing:border-box;width:min(480px,100%);min-height:54px;margin:10px auto 3px!important;padding:9px 13px!important;border:1px solid color-mix(in srgb,var(--patron-cream-edge) 40%,var(--td-line))!important;border-radius:11px;background:linear-gradient(115deg,color-mix(in srgb,var(--td-paper) 88%,var(--patron-cream)),var(--td-paper))!important;color:var(--td-ink)!important;text-align:left;text-decoration:none!important;box-shadow:0 2px 0 color-mix(in srgb,var(--td-line) 65%,transparent),inset 0 1px 0 #ffffff30!important;cursor:pointer}
-.patron-support-stamps{display:flex;align-items:center;padding-left:2px}.patron-support-stamps>i{display:grid;place-items:center;box-sizing:border-box;flex:none;width:28px;height:29px;border:1px solid color-mix(in srgb,var(--patron-blue) 65%,var(--td-line));border-radius:6px 5px 6px 4px;background:var(--patron-blue);color:var(--td-paper);transform:rotate(-9deg);box-shadow:0 1px 2px #0002}.patron-support-stamps>i+ i{margin-left:-3px;transform:translateY(1px) rotate(8deg)}.patron-support-stamps>i.patron-support-recurring{background:var(--patron-cream);color:var(--patron-stamp);border-color:var(--patron-cream-edge);box-shadow:0 1px 2px #0002,inset 0 0 0 1px #fff7}.patron-support-stamps svg{width:17px;height:17px}.patron-support-title{font:600 19px/1.2 Fraunces,Georgia,serif;letter-spacing:-.02em}.patron-support-arrow{display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--patron-blue);font-family:Outfit,sans-serif}#patronTodayLink:active{transform:translateY(1px)}
+html.tiskarna-ui body #patronTodayLink.patron-today-link:not([hidden]){display:grid!important;grid-template-columns:54px minmax(0,1fr) 22px;align-items:center;gap:12px;box-sizing:border-box;width:min(480px,100%);min-height:54px;margin:10px auto 3px!important;padding:9px 13px!important;border:1px solid color-mix(in srgb,var(--patron-cream-edge) 40%,var(--td-line))!important;border-radius:11px;background:linear-gradient(115deg,color-mix(in srgb,var(--td-paper) 88%,var(--patron-cream)),var(--td-paper))!important;color:var(--td-ink)!important;text-align:left;text-decoration:none!important;box-shadow:none!important;cursor:pointer}
+.patron-support-stamps{display:flex;align-items:center;padding-left:2px}.patron-support-stamps>i{display:grid;place-items:center;box-sizing:border-box;flex:none;width:28px;height:29px;border:1px solid color-mix(in srgb,var(--patron-blue) 65%,var(--td-line));border-radius:6px 5px 6px 4px;background:var(--patron-blue);color:var(--td-paper);transform:rotate(-9deg)}.patron-support-stamps>i+ i{margin-left:-3px;transform:translateY(1px) rotate(8deg)}.patron-support-stamps>i.patron-support-recurring{background:var(--patron-cream);color:var(--patron-stamp);border-color:var(--patron-cream-edge);box-shadow:inset 0 0 0 1px #fff7}.patron-support-stamps svg{width:17px;height:17px}.patron-support-title{font:600 19px/1.2 Fraunces,Georgia,serif;letter-spacing:-.02em}.patron-support-arrow{display:flex;align-items:center;justify-content:center;width:22px;height:22px;color:var(--patron-blue);font-family:Outfit,sans-serif}#patronTodayLink:active{transform:translateY(1px)}
 @media(max-width:359px){html.tiskarna-ui body #patronTodayLink.patron-today-link:not([hidden]){grid-template-columns:50px minmax(0,1fr) 20px;gap:9px;padding-inline:11px!important}.patron-support-title{font-size:18px}.patron-support-stamps>i{width:26px;height:28px}.patron-support-arrow{width:20px;height:20px}}
 
 /* One scrolling body keeps the payment action visible without covering content. */

@@ -2,7 +2,7 @@
   box-sizing:border-box;width:min(calc(100% - 28px),410px);max-height:min(88dvh,660px);
   padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid var(--td-line,#d6c7a9);
   border-radius:22px;background:var(--td-paper,#fff9eb);color:var(--td-ink,#322f26);
-  box-shadow:0 16px 65px #0004;font-family:Outfit,system-ui,sans-serif;
+  font-family:Outfit,system-ui,sans-serif;
 }
 .taj-ed-dialog::backdrop {background:#1c211ecc}
 .taj-ed-head {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px 6px}
@@ -28,4 +28,9 @@
 @media (max-width:599px){
  .os-taj-combo>.os-tile {padding-right:10px}
  .os-taj-combo .os-copy {justify-self:start}
+}
+/* Short tablet tiles put the name on the same line as the archive button. */
+@media (min-width:600px) and (max-width:899px) and (max-height:600px){
+ .os-taj-combo>.os-taj-calendar {width:32px;height:32px}
+ .os-taj-combo>.os-tile {padding-left:6px;column-gap:4px}
 }

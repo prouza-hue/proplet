@@ -39,15 +39,10 @@ html.tiskarna-ui body :is(#accountNudgeModal,#progressGuardModal,#pushNudgeModal
 html.tiskarna-ui body :is(#accountNudgeModal,#progressGuardModal,#pushNudgeModal,#installNudgeModal) .reminder-card .install-step b{background:var(--td-paper);color:var(--td-ink)}
 @media(max-width:420px){html.tiskarna-ui body :is(#accountNudgeModal,#progressGuardModal,#pushNudgeModal,#installNudgeModal) .modal-card.reminder-card{padding:24px 20px!important}html.tiskarna-ui body :is(#accountNudgeModal,#progressGuardModal,#pushNudgeModal,#installNudgeModal) .reminder-card h2{font-size:27px!important}}
 
-/* A fixed label column is narrower than NALEZENO at Fold text sizes. */
-html.tiskarna-ui body:not(.game-desktop-wide) #screen-game .game-info .found-row{display:flex!important;align-items:center!important;gap:12px!important}
-html.tiskarna-ui body:not(.game-desktop-wide) #screen-game .game-info .found-row>.stat-label{flex:0 0 auto!important;width:auto!important;margin:0!important}
-html.tiskarna-ui body:not(.game-desktop-wide) #screen-game .game-info .found-row .found-words{flex:1 1 0!important;min-width:0!important;margin:0!important}
-
-/* First word: visible tiles, a numbered route, and a compositor-only pulse. */
-html.tiskarna-ui body #board.starter-first-word .cell.starter-guide:not(.used):not(.active){position:relative!important;background:#7153bc!important;color:#fff!important;border:2px solid #bfa4f1!important;box-shadow:inset 0 0 0 1px #fff3!important;animation:none!important;overflow:visible!important}
+/* Number guided tiles consistently. Pulse only on the first word. */
+html.tiskarna-ui body #board .cell.starter-guide:not(.used):not(.active){position:relative!important;background:#7153bc!important;color:#fff!important;border:2px solid #bfa4f1!important;box-shadow:inset 0 0 0 1px #fff3!important;animation:none!important;overflow:visible!important}
 html.tiskarna-ui body #board.starter-first-word .cell.starter-guide:not(.used):not(.active)::before{content:'';position:absolute;inset:-4px;border:3px solid #ab83f1;border-radius:inherit;pointer-events:none;animation:starterWelcomePulse 1.8s ease-in-out 6;animation-delay:calc(var(--guide-order,0)*.12s)}
-html.tiskarna-ui body #board.starter-first-word .cell.starter-guide:not(.used):not(.active)::after{content:attr(data-guide-step);position:absolute;top:2px;left:4px;font-size:clamp(9px,calc(var(--cell-size)*.18),14px);font-weight:800;line-height:1;color:#fff;pointer-events:none}
+html.tiskarna-ui body #board .cell.starter-guide:not(.used):not(.active)::after{content:attr(data-guide-step);position:absolute;top:2px;left:4px;font-size:clamp(9px,calc(var(--cell-size)*.18),14px);font-weight:800;line-height:1;color:#fff;pointer-events:none}
 html.tiskarna-ui body #screen-game.starter-mode #pathLayer .path-guide{stroke:#a17ae3!important;stroke-width:10!important;opacity:.85!important;animation:none!important;stroke-dasharray:none!important}
 @keyframes starterWelcomePulse{0%,100%{opacity:.25}50%{opacity:1}}
 @media(prefers-reduced-motion:reduce){html.tiskarna-ui body #board.starter-first-word .cell.starter-guide::before{animation:none!important;opacity:.6}}

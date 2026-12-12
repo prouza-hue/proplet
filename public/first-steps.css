@@ -3,7 +3,6 @@
 #screen-game.first-steps-training #board{max-width:360px!important;max-height:360px!important;margin:auto!important}
 #screen-game.first-steps-training #starterCoach{border-top:3px solid var(--primary,#2450aa)}
 #screen-game.first-steps-training #starterCoachCopy{max-width:38ch}
-#screen-game.first-steps-training .game-info{opacity:.8}
 #winModal.first-steps-win .win-card{max-width:460px;text-align:center;padding:28px 26px}
 #winModal.first-steps-win #winTitle{font-family:Fraunces,Georgia,serif;font-size:clamp(26px,5vw,34px);line-height:1.15;margin:12px 0}
 #winModal.first-steps-win .win-summary{margin-bottom:18px}

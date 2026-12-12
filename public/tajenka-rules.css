@@ -11,7 +11,11 @@
 #screen-game.tajenka-mode #tajenkaRulesBtn{display:flex!important;align-items:center;justify-content:center;min-width:48px!important;min-height:48px;font-size:26px!important;color:var(--td-ink)!important}
 #screen-game.tajenka-mode .game-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 52px!important}
 @media(max-width:480px){#tajenkaRulesModal{padding:12px}#tajenkaRulesModal .tajenka-rules-card{padding:22px 18px}#tajenkaRulesTitle{font-size:27px;margin-bottom:16px}.tajenka-rule{padding:13px 0}}
-
+@media(max-height:650px){
+ #tajenkaRulesTitle{margin-bottom:10px}
+ .tajenka-rule{padding-block:10px}
+ #tajenkaRulesDone{margin-top:8px}
+}
 
 #screen-game.tajenka-mode #tajenkaRulesBtn{order:3}
 body:is(.game-tablet-landscape,.game-desktop-wide) #screen-game.tajenka-mode .game-actions{grid-template-columns:minmax(0,1fr)!important}

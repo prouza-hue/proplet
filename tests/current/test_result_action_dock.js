@@ -31,7 +31,9 @@ function setXp(value,detail){if(detail){const strong=make('strong',null,'',value
 function checkLayout(){
  const header=modal.querySelector('.win-result-heading'),actions=modal.querySelector('#winResultActions');assert(header&&actions);
  assert.equal(header.nextElementSibling,summary,'exceptional notices stay beneath the heading');
- assert.equal(performance.parentElement,modal.querySelector('.win-performance-detail'));assert.equal(performance.parentElement.parentElement,details,'performance stays accessible in collapsed details even when ranking fails');assert.equal(clean.parentElement,performance.parentElement);assert.equal(details.firstElementChild,detailHeading);assert.equal(timing.parentElement,summary,'timing warning remains visible outside the disclosure');
+ assert.equal(performance.parentElement,summary,'time and moves stay visible above the actions even when ranking fails');
+ assert.equal(clean.parentElement,modal.querySelector('.win-performance-detail'));assert.equal(clean.parentElement.parentElement,details,'hint details remain in their disclosure');
+ assert.equal(details.firstElementChild,detailHeading);assert.equal(timing.parentElement,summary,'timing warning remains visible outside the disclosure');
  assert.equal(actions.nextElementSibling,secondary);assert.equal(secondary.nextElementSibling,badge,'continuation and utility actions precede every award');assert.equal(badge.nextElementSibling,ranking,'earned rewards stay before optional ranking');
  assert.equal(share.parentElement,secondary);assert.equal(xp.parentElement,chips,'canonical economic output stays in its native summary');assert.equal(badge.parentElement,card,'earned awards are retained');
  assert.equal(performance.textContent,'2:34 · 7 tahů · Střední');assert.equal(clean.textContent,'2 nápovědy');

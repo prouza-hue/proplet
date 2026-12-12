@@ -199,13 +199,13 @@
     ['/challenge-cta-v3333.css?v=ui-refinement1','propletChallengeCtaV3333Css'],
     ['/account-conversion-v3331.css?v=ui-refinement1','propletAccountConversionV3331Css'],
     ['/onboarding-return-v3332.css?v=1','propletOnboardingReturnV3332Css'],
-    ['/app-profile-settings.css?v=ui-refinement1','propletAppProfileSettingsCss'],
+    ['/app-profile-settings.css?v=press-ui4124r2','propletAppProfileSettingsCss'],
     ['/typography-readability-v1.css?v=uipolish1','propletTypographyReadabilityV1Css'],
     ['/brand-wordmark-fraunces.css?v=offline1','propletBrandWordmarkFrauncesCss'],
     ['/tajenka-release-fix.css?v=uipolish1','propletTajenkaReleaseFixCss'],
     ['/tajenka-card-polish.css?v=2','propletTajenkaCardPolishCss'],
-    ['/game-release-polish.css?v=game-hints1','propletGameReleasePolishCss'],
-    ['/tajenka-runtime-polish.css?v=game-feel3','propletTajenkaRuntimePolishCss'],
+    ['/game-release-polish.css?v=press-ui4124r2','propletGameReleasePolishCss'],
+    ['/tajenka-runtime-polish.css?v=press-ui4124r2','propletTajenkaRuntimePolishCss'],
     ['/training-layout.css?v=2','propletTrainingLayoutCss'],
   ];
 
@@ -247,8 +247,8 @@
   };
 
   const loadExtras=async()=>{
-    loadScript('/challenge-cta-v3333.js?v=daily-referral1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=perf4123','propletRuntimeMeta',{wait:true});
+    loadScript('/challenge-cta-v3333.js?v=press-ui4124r2','propletChallengeCtaV3333');
+    await loadScript('/runtime-meta.js?v=press-ui4124r2','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
@@ -268,7 +268,7 @@
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
     loadScript('/settings-ia-v40122.js?v=gameplay-copy1','propletSettingsIaV40122');
     loadScript('/settings-polish-v40122.js?v=gameplay-copy1','propletSettingsPolishV40122');
-    await loadScript('/printshop-release-polish.js?v=game-feel1','propletPrintshopReleasePolish',{wait:true});
+    await loadScript('/printshop-release-polish.js?v=press-ui4124r2','propletPrintshopReleasePolish',{wait:true});
     await loadScript('/tajenka-release-fix.js?v=game-feel1','propletTajenkaReleaseFix',{wait:true});
     loadScript('/tajenka-cadence-copy.js?v=denni-tajenka2','propletTajenkaCadenceCopy');
     loadScript('/tajenka-card-polish.js?v=result-heading2','propletTajenkaCardPolish');

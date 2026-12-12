@@ -18,10 +18,47 @@ html.tiskarna-ui #screen-game .word-status-row{
   min-width:0!important;
   max-width:100%!important;
 }
+html.tiskarna-ui #screen-game .game-board-column .word-status-row{
+  display:grid!important;
+  grid-template-columns:minmax(68px,max-content) minmax(0,1fr)!important;
+  gap:5px!important;
+}
+/* Reserve both lines before the first find. A new word must not move the board. */
+html.tiskarna-ui #screen-game .game-board-column .word-status-row :is(.found-words,.lengths){
+  min-height:23px;
+}
+html.tiskarna-ui #screen-game .game-info .stat-label{
+  text-transform:none!important;
+  font:600 13px/1.15 Fraunces,Georgia,serif!important;
+  letter-spacing:-.03em;
+  color:var(--td-ink)!important;
+}
+html.tiskarna-ui #screen-game .game-info .found-row{border-color:var(--td-line)!important}
+html.tiskarna-ui #screen-game .game-info :is(.empty-found,.all-found,.length-pill,.found-word-chip){
+  color:var(--td-ink)!important;
+  font-size:12px!important;
+}
+html.tiskarna-ui #screen-game .game-info .found-word-chip{
+  background:none!important;
+  border:0!important;
+  border-bottom:3px solid var(--word-color)!important;
+  border-radius:0!important;
+  padding:0 1px!important;
+  font-weight:650;
+}
+html.tiskarna-ui #screen-game .found-word-chip:last-child::after{
+  content:"";
+  width:8px;
+  height:4px;
+  margin:-3px 1px 0 4px;
+  border:solid currentColor;
+  border-width:0 0 2px 2px;
+  transform:rotate(-45deg);
+}
 html.tiskarna-ui #screen-game .word-status-row .lengths{
   display:flex!important;
   flex-wrap:nowrap!important;
-  gap:4px!important;
+  gap:2px!important;
   width:100%!important;
   min-width:0!important;
   max-width:100%!important;
@@ -32,6 +69,15 @@ html.tiskarna-ui #screen-game .word-status-row .lengths .length-pill{
   flex:1 1 0!important;
   min-width:0!important;
   max-width:30px!important;
+  padding-inline:0!important;
+}
+html.tiskarna-ui #screen-game .lengths .length-pill:not(.starter-target){
+  background:var(--td-paper)!important;
+  border-radius:3px!important;
+  border:1px solid var(--td-line)!important;
+}
+html.tiskarna-ui #screen-game .game-board-column .lengths:has(:nth-child(13)) .length-pill{
+  font-size:11px!important;
 }
 html.tiskarna-ui #screen-game .word-status-row .found-words{
   min-width:0!important;
@@ -44,10 +90,13 @@ html.tiskarna-ui #screen-game .word-status-row .found-words{
 html.tiskarna-ui #screen-game .game-progress{
   min-width:42px!important;
   justify-self:end!important;
-  align-self:start!important;
+  align-self:center!important;
+  font:650 20px/1.2 Fraunces,Georgia,serif!important;
+  letter-spacing:-.04em;
+  color:var(--td-ink);
   padding-top:2px!important;
   text-align:right!important;
-  line-height:1.05!important;
+
   position:relative;
   z-index:2;
 }
@@ -114,26 +163,8 @@ html.tiskarna-ui #screen-game.tajenka-mode .tajenka-rule-inline{
     padding:4px 7px!important;
     column-gap:6px!important;
   }
-  html.tiskarna-ui #screen-game .word-status-row{
-    grid-template-columns:64px minmax(0,1fr)!important;
-    gap:4px!important;
-  }
-  html.tiskarna-ui #screen-game .word-status-row .stat-label{
-    font-size:8.5px!important;
-  }
-  html.tiskarna-ui #screen-game .word-status-row .lengths{
-    gap:3px!important;
-  }
-  html.tiskarna-ui #screen-game .word-status-row .length-pill{
-    min-width:0!important;
-    height:21px!important;
-    padding-inline:2px!important;
-    font-size:9px!important;
-  }
-  html.tiskarna-ui #screen-game .game-progress{
-    min-width:38px!important;
-    font-size:15px!important;
-  }
+  html.tiskarna-ui #screen-game .word-status-row .length-pill{height:21px!important}
+  html.tiskarna-ui #screen-game .game-progress{min-width:36px!important}
   html.tiskarna-ui #screen-game.tajenka-mode #gameDifficulty .tajenka-game-label::before{
     width:26px;
     height:26px;
@@ -182,20 +213,49 @@ html.tiskarna-ui #screen-game.tajenka-mode .tajenka-rule-inline{
   }
 }
 
-@media(max-width:420px){
-  html.tiskarna-ui #screen-game .word-status-row{
-    grid-template-columns:58px minmax(0,1fr)!important;
-  }
-  html.tiskarna-ui #screen-game .word-status-row .lengths{
-    gap:2px!important;
-  }
-  html.tiskarna-ui #screen-game .word-status-row .length-pill{
-    min-width:0!important;
-    padding-inline:1px!important;
-  }
-  html.tiskarna-ui #screen-game .game-progress{
-    min-width:36px!important;
-  }
+/* Alternate the message and the new gesture in a single, stable slot.
+   Training, gifts and Tajenka keep their extra status alongside the word. */
+html.tiskarna-ui #screen-game .game-main:has(#board .cell.active) .current-word #gameMessage{
+  visibility:hidden;
+}
+html.tiskarna-ui #screen-game .current-word #gameMessage:not(.good):not(.bad){color:var(--td-ink)!important}
+html.tiskarna-ui:not([data-theme=dark]) #screen-game .current-word :is(#gameMessage.good,#currentWord){color:#126258!important}
+html.tiskarna-ui:not([data-theme=dark]) #screen-game .current-word #gameMessage.bad{color:#923229!important}
+html.tiskarna-ui body #screen-game .game-main:not(.word-list-in-rail) .current-word:has(#cleanStatus.hidden){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  grid-template-rows:1fr!important;
+  min-height:57px!important;
+  align-items:center!important;
+  padding:5px 10px!important;
+}
+html.tiskarna-ui body #screen-game .game-main:not(.word-list-in-rail) .current-word:has(#cleanStatus.hidden)>div:first-child{
+  grid-column:1;
+  grid-row:1;
+  display:flex!important;
+  flex-wrap:nowrap;
+  gap:9px;
+  align-items:center;
+}
+html.tiskarna-ui #screen-game .game-main:not(.word-list-in-rail) .current-word:has(#cleanStatus.hidden) #currentWord{
+  min-height:0!important;
+  min-width:0;
+}
+html.tiskarna-ui body #screen-game .game-main:not(.word-list-in-rail) .current-word:has(#cleanStatus.hidden) #gameMessage{
+  grid-area:1/1!important;
+  align-self:center!important;
+  line-height:1.3!important;
+  min-height:0!important;
+}
+html.tiskarna-ui #screen-game .game-main:not(.word-list-in-rail):not(:has(.cell.active)) .current-word:has(#cleanStatus.hidden):has(#gameMessage:not(:empty))>div:first-child{
+  visibility:hidden;
+}
+html.tiskarna-ui body #screen-game .game-main:not(.word-list-in-rail):has(#magnifierQuickBtn:not(.hidden)) .current-word:has(#cleanStatus.hidden){
+  grid-template-columns:minmax(0,1fr) 84px!important;
+  min-height:96px!important;
+}
+html.tiskarna-ui #screen-game .game-main:not(.word-list-in-rail) .current-word:has(#cleanStatus.hidden) #magnifierDock{
+  grid-area:1/2!important;
 }
 
 /* Dark mode keeps the Tajenka phrase quiet and integrated with the game mat. */
@@ -273,7 +333,6 @@ html.tiskarna-ui #screen-game .word-list-in-rail .game-info .word-status-wrap>.w
 }
 html.tiskarna-ui #screen-game .word-list-in-rail .game-info .stat-label{
   display:block;
-  font-size:10px!important;
   margin:0!important;
 }
 html.tiskarna-ui #screen-game .word-list-in-rail .remaining-row .stat-label{
@@ -283,7 +342,7 @@ html.tiskarna-ui #screen-game .word-list-in-rail .remaining-row .stat-label{
 html.tiskarna-ui #screen-game .word-list-in-rail .game-progress{
   position:absolute;
   inset:8px 9px auto auto;
-  font-size:15px;
+  font-size:16px!important;
 }
 html.tiskarna-ui #screen-game .word-list-in-rail .word-status-row :is(.lengths,.found-words){
   display:flex;

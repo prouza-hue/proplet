@@ -5,10 +5,10 @@
 #profileCard .profile-ledger-help{position:relative;font-size:13px;line-height:1.5}
 #profileCard .profile-ledger-help summary{list-style:none;width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--td-line,var(--line));border-radius:50%;color:var(--td-muted,var(--muted));font-weight:600;cursor:pointer}
 #profileCard .profile-ledger-help summary::-webkit-details-marker{display:none}
-#profileCard .profile-ledger-help p{position:absolute;right:0;top:34px;width:min(280px,70vw);padding:16px;background:var(--td-paper,var(--paper));border:1px solid var(--td-line,var(--line));border-radius:12px;box-shadow:0 8px 24px #202b391a;z-index:5;margin:8px 0}
+#profileCard .profile-ledger-help p{position:absolute;right:0;top:34px;width:min(280px,70vw);padding:16px;background:var(--td-paper,var(--paper));border:1px solid var(--td-line,var(--line));border-radius:12px;z-index:5;margin:8px 0}
 #profileCard .profile-ledger-switch{display:grid;grid-template-columns:1fr 1fr;padding:4px;gap:4px;background:color-mix(in srgb,var(--td-ink,var(--ink)) 5%,var(--td-paper,var(--paper)));border-radius:11px}
 #profileCard .profile-ledger-switch button{font:600 14px/1.2 Outfit,system-ui,sans-serif;min-height:42px;padding:10px 6px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--td-muted,var(--muted));cursor:pointer}
-#profileCard .profile-ledger-switch button[aria-pressed=true]{background:var(--td-paper,var(--paper));border-color:var(--td-line,var(--line));color:var(--td-blue,#204fab);box-shadow:0 2px 3px #202b3908}
+#profileCard .profile-ledger-switch button[aria-pressed=true]{background:var(--td-paper,var(--paper));border-color:var(--td-line,var(--line));color:var(--td-blue,#204fab)}
 #profileCard .profile-ledger-total{display:flex;align-items:baseline;gap:8px;margin:15px 0 11px;line-height:1.2}
 #profileCard .profile-ledger-total>strong{font-size:22px;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 #profileCard .profile-ledger-total>span{font-size:14px;color:var(--td-muted,var(--muted))}
