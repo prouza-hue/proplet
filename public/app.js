@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.12.4-press-ui4124r1';
+const APP_PREVIEW_RELEASE='proplet-v4.12.4-press-ui4124r2';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -777,10 +777,20 @@ function freePuzzleSlot(puzzleId,diffHint=null){
  for(const diff of diffs){const legacy=puzzleDB.legacyFree?.[diff]||[];for(let i=legacy.length-1;i>=0;i--){const p=legacy[i];if(p.id===puzzleId)return {difficulty:diff,level:Number(p.meta?.level)||i+1,generation:Number(p.meta?.contentGeneration)||1,legacy:true,puzzle:p}}}
  return null;
 }
-function localFreeSlotState(diff){
- const actual=new Set(),prior=new Set(),rows=Object.values(getState().completed||{}),activeGeneration=Number(puzzleDB?.freeGeneration)||1;
+function localFreeSlotState(diff,state=getState(),bank=sortedFreeBank(diff)){
+ const actual=new Set(),prior=new Set(),rows=Object.values(state.completed||{}),activeGeneration=Number(puzzleDB?.freeGeneration)||1;
  // Released slots can have gaps: scheduled boards retain their numbers before Gen5.
- const availableLevels=new Set(sortedFreeBank(diff).map(p=>Number(p.meta?.level)));for(const r of rows){if(r?.mode!=='free'||r.difficulty!==diff)continue;const resolved=freePuzzleSlot(r.puzzleId,diff),info=(Number(r.level)&&Number(r.contentGeneration))?{level:Number(r.level),generation:Number(r.contentGeneration),legacy:resolved?.legacy===true}:resolved;if(!info||!availableLevels.has(info.level))continue;(info.generation===activeGeneration&&!info.legacy?actual:prior).add(info.level)}
+ const availableLevels=new Set(bank.map(p=>Number(p.meta?.level)));
+ const activeIds=new Set(bank.map(p=>p.id));
+ for(const r of rows){
+  if(r?.mode!=='free'||r.difficulty!==diff)continue;
+  const complete=Number(r.level)&&Number(r.contentGeneration);
+  // Active IDs always take precedence over the legacy index in freePuzzleSlot.
+  const resolved=complete&&activeIds.has(r.puzzleId)?null:freePuzzleSlot(r.puzzleId,diff);
+  const info=complete?{level:Number(r.level),generation:Number(r.contentGeneration),legacy:resolved?.legacy===true}:resolved;
+  if(!info||!availableLevels.has(info.level))continue;
+  (info.generation===activeGeneration&&!info.legacy?actual:prior).add(info.level);
+ }
  const effective=new Set([...prior,...actual]),transferred=new Set([...prior].filter(level=>!actual.has(level)));
  return {actual,legacy:prior,prior,effective,transferred};
 }
@@ -853,7 +863,7 @@ function pauseGameClock(reason='background'){
 function resumeGameClock(remoteReady=false){
  if($('#tajenkaRulesModal')&&!$('#tajenkaRulesModal').classList.contains('hidden'))return false;
  const pending=currentGame;
- if(pending?.fairPlay&&pending.pausedAt!=null&&!remoteReady&&document.visibilityState!=='hidden'&&document.hasFocus()){
+ if(pending?.fairPlay&&!pending.finished&&pending.pausedAt!=null&&!remoteReady&&document.visibilityState!=='hidden'&&document.hasFocus()){
   if(!pending.resumePending){const epoch=pending.pauseEpoch||0;pending.resumePending=true;fairPlay().resume(pending).finally(()=>{pending.resumePending=false;if(currentGame===pending&&!pending.fairPlayConflict&&(pending.pauseEpoch||0)===epoch&&currentScreen==='game'&&document.visibilityState!=='hidden'&&document.hasFocus())resumeGameClock(true);else fairPlay().pause(pending)})}return false;
  }
  if(pending?.fairPlayConflict)return false;
@@ -887,8 +897,8 @@ function saveTajenkaGameProgress(g=currentGame){
  state.version=Math.max(3,Number(state.version)||0);saveTajenkaState(state);g.lastAutosaveAt=row.savedAt;
 }
 function clearGameProgress(mode,puzzle,dailyDate){if(mode==='playtest')return;const s=getState(),key=challengeKey(mode,puzzle,dailyDate);if(s.inProgress?.[key]){delete s.inProgress[key];saveState(s)}}
-function resumableFreePuzzle(diff,list){
- const s=getState(),rows=Object.values(s.inProgress||{}).filter(r=>r?.mode==='free'&&r.difficulty===diff&&!s.completed?.[`free:${r.puzzleId}`]).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));if(!rows.length)return null;
+function resumableFreePuzzle(diff,list,s=getState()){
+ const rows=Object.values(s.inProgress||{}).filter(r=>r?.mode==='free'&&r.difficulty===diff&&!s.completed?.[`free:${r.puzzleId}`]).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0));if(!rows.length)return null;
  return rows.map(row=>list.find(p=>p.id===row.puzzleId)).find(Boolean)||null;
 }
 async function archivedFreePuzzle(puzzleId){const payload=await api(`/api/free-archive?puzzle_id=${encodeURIComponent(puzzleId)}`);return payload?.puzzle||null}
@@ -897,7 +907,7 @@ function currentLocalStats(){
  const s=getState(),rows=Object.values(s.completed),dailyDates=[...new Set(rows.filter(r=>r.mode==='daily').map(r=>r.dailyDate).filter(Boolean))];
  const rescueDates=Object.entries(s.rescues||{}).filter(([,r])=>r?.status==='passed').map(([d])=>d),effectiveDates=[...new Set([...dailyDates,...rescueDates])];
  const streak=calcStreak(effectiveDates),longest=calcLongest(effectiveDates),dailyTimes=rows.filter(r=>r.mode==='daily').map(r=>r.elapsedMs);
- const free=Object.fromEntries(Object.keys(DIFF).map(d=>[d,0])),freeTransferred={...free},freePlayedGen2={...free};for(const diff of Object.keys(free)){const slots=localFreeSlotState(diff);free[diff]=slots.effective.size;freeTransferred[diff]=slots.transferred.size;freePlayedGen2[diff]=slots.actual.size}
+ const free=Object.fromEntries(Object.keys(DIFF).map(d=>[d,0])),freeTransferred={...free},freePlayedGen2={...free};for(const diff of Object.keys(free)){const slots=localFreeSlotState(diff,s);free[diff]=slots.effective.size;freeTransferred[diff]=slots.transferred.size;freePlayedGen2[diff]=slots.actual.size}
  const gameRows=rows.filter(r=>r.mode==='daily'||r.mode==='free'),cleanRows=gameRows.filter(r=>r.cleanSolve===true);
  const specialKeys=new Set(rows.filter(r=>r.mode==='daily_special'&&r.rewardEligible!==false&&r.official!==false&&r.challengeKey===`daily-special:${r.dailyDate}:${r.difficulty}`).map(r=>r.challengeKey)),dailySpecialCompleted=specialKeys.size;
  const tajenkaCompleted=Object.keys(tajenkaState()?.completions||{}).length;
@@ -1100,13 +1110,18 @@ function freeOrder(){
   api:(path,options)=>api(path,path==='/api/free-order'&&!options?.method&&canPlayStoredFree()?{...options,timeoutMs:2000}:options),
   uuid:newAttemptId,bank:sortedFreeBank,
   prepare:async()=>{await window.__PROPLET_ENSURE_FULL_PUZZLE_DB?.();await refreshRollingContent()},
-  completed:diff=>{const slots=localFreeSlotState(diff);return sortedFreeBank(diff).filter(p=>slots.actual.has(Number(p.meta?.level))).map(p=>p.id)},
+  completed:(diff,progress)=>{const slots=progress?.slots||localFreeSlotState(diff);return (progress?.list||sortedFreeBank(diff)).filter(p=>slots.actual.has(Number(p.meta?.level))).map(p=>p.id)},
   hasHistory:scope=>{const state=getState(scope);return Object.values(state.completed||{}).some(r=>r.mode!=='starter')||Object.values(state.inProgress||{}).some(r=>r.mode!=='starter')||getQueue(scope).length>0},
   isolated:()=>{window.PROPLET_ISOLATED_FAIR_PLAY_PREVIEW=true},
   notice:showToast,changed:()=>{if(puzzleDB){renderFree();renderQuickPlay()}}
  });return freeOrderController;
 }
-function freeProgress(diff){const q=progression().freeProgress(diff);q.resume=freeOrder().resume(diff)||q.resume;q.nextUnsolved=freeOrder().next(diff,q.nextUnsolved);return q}
+function freeProgress(diff,state){
+ const q=progression().freeProgress(diff,state);
+ q.resume=freeOrder().resume(diff,q)||q.resume;
+ q.nextUnsolved=freeOrder().next(diff,q.nextUnsolved,q);
+ return q;
+}
 async function changeFreeOrder(diff,mode){
  saveGameProgress();try{await freeOrder().change(diff,mode)}catch(e){showToast('Volbu se nepodařilo synchronizovat: '+e.message)}
 }
@@ -1128,7 +1143,8 @@ async function refreshFreeOrder({forceConfig=false,minAgeMs=FREE_ORDER_RESUME_RE
 
 function renderQuickPlay(){
  const root=$('#quickPlayGrid');if(!root||!puzzleDB)return;
- root.innerHTML=Object.entries(DIFF).map(([key,d])=>{const q=freeProgress(key),nextLevel=Number((q.resume||q.nextUnsolved)?.meta?.level)||null,status=q.resume?`Pokračovat${nextLevel?` na úrovni ${nextLevel}`:''}`:q.done===q.total&&q.total?'Hotovo, hrát znovu':`Další úroveň ${nextLevel||1}`;return `<button class="quick-game" data-quick-free="${key}" data-diff="${key}"><span class="quick-game-icon">${difficultyIconMarkup(key,'difficulty-icon-img')}</span><span class="quick-game-copy"><strong>${d.label}</strong><small>${status}</small><i><b style="width:${q.pct}%"></b></i></span><span class="quick-game-arrow">›</span></button>`}).join('');
+ const state=getState();
+ root.innerHTML=Object.entries(DIFF).map(([key,d])=>{const q=freeProgress(key,state),nextLevel=Number((q.resume||q.nextUnsolved)?.meta?.level)||null,status=q.resume?`Pokračovat${nextLevel?` na úrovni ${nextLevel}`:''}`:q.done===q.total&&q.total?'Hotovo, hrát znovu':`Další úroveň ${nextLevel||1}`;return `<button class="quick-game" data-quick-free="${key}" data-diff="${key}"><span class="quick-game-icon">${difficultyIconMarkup(key,'difficulty-icon-img')}</span><span class="quick-game-copy"><strong>${d.label}</strong><small>${status}</small><i><b style="width:${q.pct}%"></b></i></span><span class="quick-game-arrow">›</span></button>`}).join('');
  $$('[data-quick-free]').forEach(b=>b.onclick=()=>startFree(b.dataset.quickFree));
 }
 
@@ -1172,7 +1188,7 @@ function renderFreeResumeCard(){
   const loaded=()=>{script.dataset.loaded='1';finish('missing_export');},failed=()=>{script.dataset.loadFailed='1';finish('load_error');};
   script.addEventListener('load',loaded,{once:true});script.addEventListener('error',failed,{once:true});
   timer=setTimeout(()=>finish('timeout'),10000);
-  if(!shared){script.src='/home-layout.js?v=gameplay-copy1';try{document.head.append(script)}catch{finish('append_error')}}
+  if(!shared){script.src='/home-layout.js?v=perf4123';try{document.head.append(script)}catch{finish('append_error')}}
  }).then(()=>window.PropletHomeLayout.renderResumeCard()).catch(error=>{
   homeLayoutRecoveryRetryAt=Date.now()+30000;
   reportClientError('home_layout_contract',`HomeLayout module unavailable: ${error.message}`,error);
@@ -1182,8 +1198,9 @@ function lastPlayedDifficulty(){try{const diff=localStorage.getItem('proplet:pla
 function renderFree(){
  renderAccountProgressStatus();
  renderNewContentBanner();
+ const state=getState();
  $('#difficultyCards').innerHTML=Object.entries(DIFF).map(([key,d])=>{
-  const {total,done,pct,resume}=freeProgress(key),complete=!!total&&done>=total,action=resume?'Pokračovat':complete?'Zahrát znovu':'Hrát',fresh=newContentCount(key)>0;
+  const {total,done,pct,resume}=freeProgress(key,state),complete=!!total&&done>=total,action=resume?'Pokračovat':complete?'Zahrát znovu':'Hrát',fresh=newContentCount(key)>0;
   const reward=complete?'Opakování bez dalších XP':`+${d.xp} XP za novou úroveň`;
   return `<article class="play-tile" data-diff="${key}"><button type="button" class="play-tile-button" data-play-free="${key}" aria-label="${action}: ${esc(d.label)}. ${done} z ${total} dokončeno. ${reward}${fresh?'. Nové úrovně':''}">${difficultyIconMarkup(key,'play-tile-art')}<span class="play-tile-xp">${complete?'Hotovo':`+${d.xp} XP`}</span><span class="play-tile-title">${esc(d.label)}</span>${fresh?'<span class="play-tile-new">Nové</span>':''}<span class="play-tile-track" aria-hidden="true"><i style="width:${pct}%"></i></span><span class="play-tile-bottom"><span class="play-tile-count">${done} / ${total}</span><span class="play-tile-action">${resume?'Pokračovat':complete?'Znovu':''}<span aria-hidden="true">→</span></span></span></button></article>`
  }).join('');
@@ -3246,9 +3263,9 @@ async function loadPuzzleDatabase(){
   const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error('candidate-preview-db');const data=await r.json();if(!compatiblePuzzleDatabase(data)||Number(data?.contentGeneration)!==4)throw new Error('candidate-preview-db-version');if(GEN5_CANDIDATE_PREVIEW&&(data?.release?.seriesId!=='g5-r1'||Number(data?.release?.totalNewLevels)!==450))throw new Error('gen5-preview-content-missing');return data;
  }
  if('caches' in window){
-  try{const cached=await caches.match(url,{ignoreSearch:true});if(cached){const data=await cached.clone().json();if(compatiblePuzzleDatabase(data)){fetch(url,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(fresh=>{if(compatiblePuzzleDatabase(fresh)){const content=puzzleDB?.contentStatus,rolling=puzzleDB?.rollingContent,extras=Object.fromEntries(Object.keys(DIFF).map(d=>[d,(puzzleDB?.free?.[d]||[]).filter(p=>p.meta?.rollingContent)]));puzzleDB=fresh;for(const d of Object.keys(DIFF)){const seen=new Set((puzzleDB.free?.[d]||[]).map(p=>p.id));for(const p of extras[d]||[])if(!seen.has(p.id)){puzzleDB.free[d].push(p);seen.add(p.id)}}if(rolling)puzzleDB.rollingContent=rolling;if(content)puzzleDB.contentStatus=content;renderDaily();renderFree();document.dispatchEvent(new CustomEvent('proplet:content-ready'))}}).catch(()=>{});return data}}}catch{}
+  try{const cached=await caches.match(url,{ignoreSearch:true});if(cached){const data=await cached.clone().json();if(compatiblePuzzleDatabase(data)){fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(fresh=>{if(compatiblePuzzleDatabase(fresh)){const content=puzzleDB?.contentStatus,rolling=puzzleDB?.rollingContent,extras=Object.fromEntries(Object.keys(DIFF).map(d=>[d,(puzzleDB?.free?.[d]||[]).filter(p=>p.meta?.rollingContent)]));puzzleDB=fresh;for(const d of Object.keys(DIFF)){const seen=new Set((puzzleDB.free?.[d]||[]).map(p=>p.id));for(const p of extras[d]||[])if(!seen.has(p.id)){puzzleDB.free[d].push(p);seen.add(p.id)}}if(rolling)puzzleDB.rollingContent=rolling;if(content)puzzleDB.contentStatus=content;renderDaily();renderFree();document.dispatchEvent(new CustomEvent('proplet:content-ready'))}}).catch(()=>{});return data}}}catch{}
  }
- const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw new Error(`puzzle-db-http-${r.status}`);const data=await r.json();if(!compatiblePuzzleDatabase(data))throw new Error('puzzle-db-version');return data;
+ const r=await fetch(url,{cache:'no-cache'});if(!r.ok)throw new Error(`puzzle-db-http-${r.status}`);const data=await r.json();if(!compatiblePuzzleDatabase(data))throw new Error('puzzle-db-version');return data;
 }
 async function loadPuzzleDatabaseWithRecovery(){
  // A failed cold request must not strand a visitor arriving from an ad.
@@ -3355,6 +3372,11 @@ async function boot(){
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
  if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
+ // Direct entrants already need a real Free board. Share the in-flight
+ // download with startGame, which still validates the full bank before play.
+ if(puzzleDB.bootstrapSchema===1&&navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial&&window.PropletFirstSteps?.directEntryPending()){
+  window.__PROPLET_FETCH_FULL_PUZZLE_DATA?.().catch(()=>{});
+ }
  const requestedOpen=entryParams.get('open');
  // The installed game's ordinary launch can render the saved bank and account
  // history immediately. Explicit connected entry links keep their published content gates.

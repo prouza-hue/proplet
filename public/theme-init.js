@@ -132,7 +132,7 @@
       :Promise.resolve(null);
     const coldBootstrapFetch=existingCanonical.then(existing=>{
       if(existing?.ok)return null;
-      return baseFetch('/puzzles-bootstrap.json',{cache:'no-store'}).then(async response=>{
+      return baseFetch('/puzzles-bootstrap.json',{cache:'no-cache'}).then(async response=>{
         if(!response?.ok)return null;
         try{
           const data=await response.clone().json();
@@ -148,7 +148,7 @@
     window.__PROPLET_COLD_BOOTSTRAP_PREFETCH=coldBootstrapFetch;
 
     const hydrator=document.createElement('script');
-    hydrator.src='/bootstrap-hydrator.js?v=game-feel2';
+    hydrator.src='/bootstrap-hydrator.js?v=perf4123';
     hydrator.async=false;
     hydrator.dataset.propletBootstrapHydrator='1';
     document.head.appendChild(hydrator);
@@ -166,7 +166,7 @@
             // contains Daily and every free-level descriptor used by the home.
             window.__PROPLET_FETCH_FULL_PUZZLE_DATA=()=>{
              if(!window.__PROPLET_FULL_PUZZLE_DATA_PROMISE){
-              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-store'}).then(fullResponse=>{
+              window.__PROPLET_FULL_PUZZLE_DATA_PROMISE=baseFetch('/puzzles.json',{cache:'no-cache'}).then(fullResponse=>{
                 if(!fullResponse?.ok)throw new Error(`canonical-puzzle-db-${fullResponse?.status||'fetch'}`);
                 if('caches' in window){
                   try{const cachedResponse=fullResponse.clone();caches.open('proplet-data-v12-dated-daily').then(cache=>cache.put('/puzzles.json',cachedResponse)).catch(()=>{})}catch{}
@@ -199,13 +199,13 @@
     ['/challenge-cta-v3333.css?v=ui-refinement1','propletChallengeCtaV3333Css'],
     ['/account-conversion-v3331.css?v=ui-refinement1','propletAccountConversionV3331Css'],
     ['/onboarding-return-v3332.css?v=1','propletOnboardingReturnV3332Css'],
-    ['/app-profile-settings.css?v=press-ui4124r1','propletAppProfileSettingsCss'],
+    ['/app-profile-settings.css?v=press-ui4124r2','propletAppProfileSettingsCss'],
     ['/typography-readability-v1.css?v=uipolish1','propletTypographyReadabilityV1Css'],
     ['/brand-wordmark-fraunces.css?v=offline1','propletBrandWordmarkFrauncesCss'],
     ['/tajenka-release-fix.css?v=uipolish1','propletTajenkaReleaseFixCss'],
     ['/tajenka-card-polish.css?v=2','propletTajenkaCardPolishCss'],
-    ['/game-release-polish.css?v=press-ui4124r1','propletGameReleasePolishCss'],
-    ['/tajenka-runtime-polish.css?v=press-ui4124r1','propletTajenkaRuntimePolishCss'],
+    ['/game-release-polish.css?v=press-ui4124r2','propletGameReleasePolishCss'],
+    ['/tajenka-runtime-polish.css?v=press-ui4124r2','propletTajenkaRuntimePolishCss'],
     ['/training-layout.css?v=2','propletTrainingLayoutCss'],
   ];
 
@@ -247,10 +247,10 @@
   };
 
   const loadExtras=async()=>{
-    loadScript('/challenge-cta-v3333.js?v=press-ui4124r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=press-ui4124r1','propletRuntimeMeta',{wait:true});
+    loadScript('/challenge-cta-v3333.js?v=press-ui4124r2','propletChallengeCtaV3333');
+    await loadScript('/runtime-meta.js?v=press-ui4124r2','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
-    loadScript('/home-layout.js?v=gameplay-copy1','propletHomeLayout');
+    loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
     await loadScript('/account-auth.js?v=woodpecker1','propletAccountAuth',{wait:true});
     loadScript('/auth-recovery-guard-v3326.js?v=2','propletAuthRecoveryGuard');
@@ -258,7 +258,7 @@
     await loadScript('/app/client-diagnostics.js?v=actor-context1','propletClientDiagnostics',{wait:true});
     loadScript('/gesture-guard-v3325.js?v=clienterrors2','propletGestureGuard');
     await loadScript('/recognition/lexicon.js?v=bonuscs1','propletBonusLexicon',{wait:true});
-    loadScript('/valid-word-feedback-v3330.js?v=game-feel1','propletValidWordFeedback');
+    loadScript('/valid-word-feedback-v3330.js?v=perf4123','propletValidWordFeedback');
     loadScript('/copy-density-v3327.js?v=gameplay-copy1','propletCopyDensity');
     loadScript('/push-retention-v3329.js?v=settingssimple1','propletPushRetention');
     loadScript('/account-team-v33210.js?v=3','propletAccountTeamIntegrity');
@@ -268,7 +268,7 @@
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
     loadScript('/settings-ia-v40122.js?v=gameplay-copy1','propletSettingsIaV40122');
     loadScript('/settings-polish-v40122.js?v=gameplay-copy1','propletSettingsPolishV40122');
-    await loadScript('/printshop-release-polish.js?v=press-ui4124r1','propletPrintshopReleasePolish',{wait:true});
+    await loadScript('/printshop-release-polish.js?v=press-ui4124r2','propletPrintshopReleasePolish',{wait:true});
     await loadScript('/tajenka-release-fix.js?v=game-feel1','propletTajenkaReleaseFix',{wait:true});
     loadScript('/tajenka-cadence-copy.js?v=denni-tajenka2','propletTajenkaCadenceCopy');
     loadScript('/tajenka-card-polish.js?v=result-heading2','propletTajenkaCardPolish');

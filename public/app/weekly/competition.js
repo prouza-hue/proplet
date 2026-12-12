@@ -186,7 +186,7 @@ root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 tab('week');ROUTE_SCREENS.add('weekly');
 function openWeekly(panel='week'){tab(['week','cabinet','medals'].includes(panel)?panel:'week');nav('weekly');}
 // Same four-view navigation as Pořadí; the weekly data/render owner stays here.
-const navigationCss=document.createElement('link');navigationCss.rel='stylesheet';navigationCss.href='/ranking-navigation.css?v=press-ui4124r1';root.prepend(navigationCss);
+const navigationCss=document.createElement('link');navigationCss.rel='stylesheet';navigationCss.href='/ranking-navigation.css?v=press-ui4124r2';root.prepend(navigationCss);
 function mountRankingNavigation(){window.PropletRankings?.mountViewNavigation($('#competition'),{selected:'weekly',onSelect:view=>{if(view==='weekly'){if(active!=='week'){tab('week');load();}return;}rankingsOrchestration().openView(view);}});}
 mountRankingNavigation();
 

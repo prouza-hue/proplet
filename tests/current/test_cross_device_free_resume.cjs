@@ -8,7 +8,7 @@ const FairPlay=require('../../public/app/game/fair-play.js');
 // Exercise the shipping menu adapter, store and session transport together. Each
 // device has independent browser storage; only the bounded fake server is shared.
 const source=fs.readFileSync('public/app.js','utf8');
-const adapter=source.slice(source.indexOf('function freeProgress(diff)'),source.indexOf('\n',source.indexOf('function freeProgress(diff)')));
+const adapter=source.slice(source.indexOf('function freeProgress('),source.indexOf('async function changeFreeOrder('));
 const render=source.slice(source.indexOf('function renderFree(){'),source.indexOf('\nasync function startFree('));
 const start=source.slice(source.indexOf('async function startFree(diff)'),source.indexOf('\nfunction showStarterDailyNudge('));
 const homeSource=fs.readFileSync('public/home-layout.js','utf8');
@@ -48,7 +48,7 @@ function device(name,shared,installed=false){
  const cards={innerHTML:''};
  const context=vm.createContext({progression:()=>progression,freeOrder:()=>store,getProfile:()=>profile,navigator:{onLine:true},canPlayStoredFree:()=>installed,allowAccountGameStart:()=>true,
   startGame(p,mode,date,options){opened=p;opening=fairPlay.prepare(p,mode,date,null,options?.offlineStart);},showToast:message=>assert.fail(message),
-  renderAccountProgressStatus(){},renderNewContentBanner(){},renderFreeResumeCard(){},newContentCount:()=>0,freeHistory:()=>({progress:[]}),
+  getState:()=>({}),renderAccountProgressStatus(){},renderNewContentBanner(){},renderFreeResumeCard(){},newContentCount:()=>0,freeHistory:()=>({progress:[]}),
   DIFF:Object.fromEntries(difficulties.map(d=>[d,{label:d,xp:100}])),esc:s=>s,difficultyIconMarkup:()=>'',
   $:selector=>selector==='#difficultyCards'?cards:null,$$:()=>[],window:{}});
  vm.runInContext(adapter+'\n'+render+'\n'+start+'\n'+homeResume,context);

@@ -16,7 +16,7 @@
     try{const cachedResponse=response.clone();caches.open('proplet-data-v12-dated-daily').then(cache=>cache.put('/puzzles.json',cachedResponse)).catch(()=>{})}catch{}
   };
 
-  const fetchCanonical=()=>fetch('/puzzles.json',{cache:'no-store'}).then(response=>{
+  const fetchCanonical=()=>fetch('/puzzles.json',{cache:'no-cache'}).then(response=>{
     if(!response?.ok)throw new Error(`canonical-puzzle-db-${response?.status||'fetch'}`);
     cacheCanonicalResponse(response);
     return response.json();
