@@ -23,11 +23,17 @@
   }
   function parse(url) {return landing(url) ?? null;}
   function create({storage, url, allowed, now = Date.now}) {
-    const incoming = landing(url);
+    let incoming = landing(url);
+    // Revoking and opting back in on the same page must not re-read the old ad.
+    // Initial expiry can still be followed by consent on a fresh landing.
+    function clear({keepLanding = false} = {}) {
+      if (!keepLanding) incoming = null;
+      try {storage.removeItem(KEY);} catch {}
+    }
     function headers() {
       if (global?.document?.prerendering) return {};
       // Marketing attribution is opt-in; never persist full URLs or fbclid.
-      if (!allowed() || incoming === null) {try {storage.removeItem(KEY);} catch {} return {};}
+      if (!allowed() || incoming === null) {clear({keepLanding:true}); return {};}
       let row;
       try {row = JSON.parse(storage.getItem(KEY) || 'null');} catch {}
       if (incoming && (!row || JSON.stringify(row.values) !== JSON.stringify(incoming))) {
@@ -44,7 +50,7 @@
       headers(); // Clear stored attribution after consent withdrawal.
       return Object.fromEntries(Object.entries(captured).filter(([key]) => !key.toLowerCase().startsWith('x-proplet-acquisition-')));
     }
-    return {headers, filterHeaders};
+    return {headers, filterHeaders, clear};
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = {create, parse, KEY};
   if (!global?.document) return;

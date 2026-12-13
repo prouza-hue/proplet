@@ -39,7 +39,10 @@ f.controller.choose('granted');
 assert.equal(f.calls.filter(x => x[0] === 'PageView').length, 1, 'No duplicate PageView on re-grant');
 f.advance(181 * 86400000); const expiredCount = f.calls.length;
 f.controller.event('GameStarted', game);
-assert.equal(f.calls.length, expiredCount, 'Expired consent stops events');
+assert.equal(f.controller.status(), null, 'A long-lived tab no longer displays expired consent');
+assert.deepEqual(f.calls.slice(expiredCount), [['revoke']], 'Expiry revokes the SDK once and stops events');
+assert.equal(f.values.has(CONSENT_KEY), false);
+assert.equal(f.values.has(EVENTS_KEY), false);
 assert.equal(fixture({value: 'granted', at: 0}).controller.status(), null);
 assert.equal(fixture({value: 'granted'}).controller.status(), null);
 const preview = fixture(null, false); preview.controller.choose('granted'); preview.controller.event('GameStarted', game);
@@ -76,3 +79,36 @@ assert.ok(queue.some(args => args[0] === 'trackSingleCustom' && args[2] === 'Gam
 assert.ok(queue.some(args => args[0] === 'set' && args[1] === 'autoConfig' && args[2] === false));
 assert.equal(production.win.fbq.disablePushState, true);
 console.log('PASS production URL gating, SDK configuration and actual game hook wiring');
+
+// Withdrawal while the SDK is loading must not play the old events on load.
+production.win.PropletMarketing.choose('denied');
+const waiting = production.win.fbq.queue.map(args => Array.from(args));
+assert.deepEqual(waiting[0], ['consent', 'revoke']);
+assert(!waiting.some(args => args[0].startsWith('track') || args[1] === 'grant'));
+assert.equal(waiting.filter(args => args[0] === 'init').length, 1, 'Keep a single setup for an eventual new opt-in');
+
+// Queued account and guest events survive revocation without advertising headers.
+const memory = new Map(), store = {
+  get length(){return memory.size;}, key:i=>Array.from(memory.keys())[i],
+  getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v), removeItem:k=>memory.delete(k)
+};
+const regular = {id:'one',event:'app_open',at:10,headers:{'X-Proplet-Auth-At-Event':'anonymous'}};
+const next = {id:'two',event:'first_board_experiment_started',at:20,headers:{}};
+const pending = [{...regular,headers:{...regular.headers,'x-proplet-acquisition-source':'ig','X-Proplet-Acquisition-ad':'12345'}},
+  {id:'diagnostic',event:'marketing_sdk_loaded',at:15},next];
+for(const key of ['proplet-events-v2:a:guest','proplet-events-v2:p:account','different-storage'])store.setItem(key,JSON.stringify(pending));
+store.setItem('proplet-events-v2:a:broken','[marketing_');
+store.setItem(EVENTS_KEY,'[]');
+const offline = create({storage:store,revoke(){throw Error('SDK denied');}});
+offline.choose('denied');
+assert.equal(offline.status(),'denied');
+assert.equal(memory.has(EVENTS_KEY),false);
+for(const key of ['proplet-events-v2:a:guest','proplet-events-v2:p:account'])assert.deepEqual(JSON.parse(store.getItem(key)),[regular,next]);
+assert.equal(store.getItem('different-storage'),JSON.stringify(pending));
+assert.equal(store.getItem('proplet-events-v2:a:broken'),'[marketing_');
+store.setItem(CONSENT_KEY,JSON.stringify({value:'granted',at:1}));
+store.setItem('proplet-events-v2:a:guest',JSON.stringify(pending));
+const old = create({storage:store,now:()=>1+180*86400000,revoke(){}});
+assert.equal(old.status(),null);
+assert.deepEqual(JSON.parse(store.getItem('proplet-events-v2:a:guest')),[regular,next],'Startup expiry also clears stale campaigns');
+console.log('PASS expired consent and offline queue cleanup across profiles, blocked SDK and pending Pixel requests');

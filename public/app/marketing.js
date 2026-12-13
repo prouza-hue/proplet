@@ -32,14 +32,61 @@
     return url.href;
   }
 
+  // The offline product queue is shared by guests and accounts. Strip only
+  // advertising data, preserving ordinary events, their IDs, order and times.
+  function clearQueuedMarketing(storage) {
+    try {
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (!key?.startsWith('proplet-events-v2:')) continue;
+        try {
+          const raw = storage.getItem(key);
+          if (!/marketing_|x-proplet-(acquisition-|marketing-gate)/i.test(raw)) continue;
+          const rows = JSON.parse(raw);
+          if (!Array.isArray(rows)) continue;
+          const keep = rows.filter(row => !String(row?.event).startsWith('marketing_'));
+          let changed = keep.length !== rows.length;
+          for (const row of keep) {
+            for (const name of Object.keys(row?.headers || {})) {
+              if (!/^x-proplet-(acquisition-|marketing-gate$)/i.test(name)) continue;
+              delete row.headers[name]; changed = true;
+            }
+          }
+          if (changed && storage.getItem(key) === raw) storage.setItem(key, JSON.stringify(keep));
+        } catch { /* Leave an unreadable queue untouched. */ }
+      }
+    } catch { /* Storage can be blocked. */ }
+  }
+
   function create({storage, now = Date.now, enabled = () => false, gate = () => enabled() ? 'eligible' : 'nonproduction', diagnose = () => {}, load, send, revoke}) {
     let loaded = false, pageViewed = false, measurementNoted = false;
     const sentRegistrations = new Set();
     const read = key => {try {return JSON.parse(storage.getItem(key));} catch {return null;}};
-    const write = (key, value) => {try {storage.setItem(key, JSON.stringify(value));} catch {}};
+    const remove = key => {try {storage.removeItem(key);} catch {}};
+    const write = (key, value) => {
+      try {storage.setItem(key, JSON.stringify(value));}
+      catch {if (key === CONSENT_KEY && value.value === 'denied') remove(key);}
+    };
     let consent = read(CONSENT_KEY);
-    if (!consent || !Number.isFinite(consent.at) || !['granted', 'denied'].includes(consent.value) || now() - consent.at >= MAX_AGE || consent.at > now()) consent = null;
-    function consented() {return consent?.value === 'granted' && now() - consent.at < MAX_AGE;}
+    function clearMarketing(keepLanding = false) {
+      loaded = false;
+      sentRegistrations.clear();
+      remove(EVENTS_KEY);
+      clearQueuedMarketing(storage);
+      try {revoke({keepLanding});} catch {}
+    }
+    function status(initial = false) {
+      if (!consent) return null;
+      const age = now() - consent.at;
+      if (Number.isFinite(consent.at) && age >= 0 && age < MAX_AGE && ['granted', 'denied'].includes(consent.value)) return consent.value;
+      const saved = read(CONSENT_KEY);
+      if (saved?.at === consent.at && saved?.value === consent.value) remove(CONSENT_KEY);
+      consent = null;
+      clearMarketing(initial);
+      return null;
+    }
+    status(true);
+    function consented() {return status() === 'granted';}
     function allowed() {return consented() && enabled();}
     function diagnostic(name) {
       if (!consented()) return;
@@ -58,10 +105,10 @@
     }
     function choose(value) {
       if (!['granted', 'denied'].includes(value)) return;
+      status();
       consent = {value, at: now()}; write(CONSENT_KEY, consent);
-      if (value === 'denied') {
-        try {revoke(); storage.removeItem(EVENTS_KEY);} catch {}
-      } else start();
+      if (value === 'denied') clearMarketing();
+      else start();
     }
     function event(name, game) {
       if (!allowed() || !game?.puzzle?.id || game.isReplay || !['starter', 'daily', 'free', 'tajenka'].includes(game.mode)) return;
@@ -95,7 +142,7 @@
         write(EVENTS_KEY, [...rows, [key, now()]].slice(-1000));
       } catch {}
     }
-    return {start, choose, event, registration, allowed, consented, status: () => consent?.value || null};
+    return {start, choose, event, registration, allowed, consented, status: () => status()};
   }
 
   if (typeof module !== 'undefined' && module.exports) module.exports = {create, pixelGate, cleanPixelLanding, CONSENT_KEY, EVENTS_KEY};
@@ -139,11 +186,24 @@
     }
     global.fbq('consent', 'grant');
   }
-  function revoke() {
-    if (global.fbq) global.fbq('consent', 'revoke');
+  function revoke(options) {
+    // The standalone privacy page has no game or acquisition module.
+    try {
+      if (global.PropletAcquisition?.clear) global.PropletAcquisition.clear(options);
+      else global.sessionStorage?.removeItem('proplet-acquisition-v1');
+    } catch {}
+    try {
+      const fbq = global.fbq;
+      if (fbq && !fbq.callMethod && Array.isArray(fbq.queue)) {
+        // The script may still be downloading. Do not execute queued sends
+        // before the revocation when it finally runs.
+        fbq.queue = fbq.queue.filter(args => args[0] !== 'consent' && !String(args[0]).startsWith('track'));
+        fbq.queue.unshift(['consent', 'revoke']);
+      } else if (fbq) fbq('consent', 'revoke');
+    } catch {}
     for (const name of ['_fbp', '_fbc']) {
       for (const domain of ['', `; Domain=${global.location.hostname}`, '; Domain=.hrajproplet.cz']) {
-        doc.cookie = `${name}=; Max-Age=0; Path=/${domain}; SameSite=Lax; Secure`;
+        try {doc.cookie = `${name}=; Max-Age=0; Path=/${domain}; SameSite=Lax; Secure`;} catch {}
       }
     }
   }
@@ -154,65 +214,167 @@
       global.fbq(standard ? 'trackSingle' : 'trackSingleCustom', PIXEL_ID, name, data);
     }});
   global.PropletMarketing = controller;
-  let banner, showTimer;
-  function show() {
+  const screen = () => typeof currentScreen === 'string' ? currentScreen : global.history?.state?.screen;
+  const playing = () => ['game', 'spojky'].includes(screen());
+  const gamePage = ['/', '/index.html'].includes(global.location.pathname) &&
+    !(global.PROPLET_RUNTIME_META?.environment === 'preview' &&
+      new URLSearchParams(global.location.search).get('ukazka') === 'posledni-tah');
+  let banner, showTimer, resize, opener, onBoard = false, dismissed = false, offered = false;
+  function cancelTimer() {
     if (showTimer) global.clearTimeout(showTimer);
+    showTimer = null;
+  }
+  function hide() {
+    cancelTimer();
+    if (!banner || banner.hidden) return;
+    banner.hidden = true;
+    if (onBoard) {
+      onBoard = false;
+      resize?.disconnect();
+      doc.documentElement.style.removeProperty('--meta-notice-space');
+      doc.documentElement.classList.remove('meta-first-board');
+    }
+    if (opener && opener.isConnected && opener.getClientRects().length) opener.focus({preventScroll:true});
+    opener = null;
+  }
+  function dismiss() {
+    dismissed = true; // Close for this page only. No decision or tracking.
+    hide();
+  }
+  function reserveSpace() {
+    if (!onBoard || global.currentGame?.dragging) return;
+    const h = Math.ceil(banner.getBoundingClientRect().height);
+    // Keep an accessible board on short viewports, landscape and enlarged text.
+    if (!h || h > global.innerHeight * .26 || global.innerHeight < 555 || global.innerWidth < 315) {
+      hide();
+      return;
+    }
+    doc.documentElement.style.setProperty('--meta-notice-space', h+'px');
+    doc.documentElement.classList.add('meta-first-board');
+  }
+  function show(board = false, from = null) {
+    cancelTimer();
     if (!banner) {
-      banner = doc.createElement('section'); banner.className = 'marketing-consent';
+      banner = doc.createElement('section');
       banner.setAttribute('role', 'region');
-      banner.setAttribute('aria-label', 'Reklamní cookies');
-      banner.innerHTML = '<p>Můžeme použít cookies od Mety k měření reklamy? <a href="/privacy.html#marketing">Podrobnosti</a></p><div class="marketing-consent-actions"><button type="button" data-choice="denied">Ne, díky</button><button type="button" data-choice="granted">Povolit</button></div>';
+      banner.setAttribute('aria-labelledby', 'marketingTitle');
+      banner.innerHTML = `
+        <div class="marketing-copy">
+          <strong id="marketingTitle">Můžeme měřit reklamu?</strong>
+          <p><span class="marketing-full">Cookies od Mety nám ukážou, které reklamy přivádějí hráče.</span><span class="marketing-short">Můžeme pomocí cookies od Mety měřit reklamu?</span> <a href="/privacy.html#marketing" target="_blank" rel="noopener noreferrer">Podrobnosti</a></p>
+        </div>
+        <div class="marketing-consent-actions">
+          <button type="button" data-choice="granted">Povolit</button>
+          <button type="button" data-choice="denied">Odmítnout</button>
+        </div>
+        <button type="button" class="marketing-close" aria-label="Zavřít bez změny nastavení" data-marketing-close>×</button>`;
       doc.body.appendChild(banner);
       banner.addEventListener('click', event => {
+        if (event.target.closest('[data-marketing-close]')) return dismiss();
         const choice = event.target.closest('[data-choice]')?.dataset.choice;
         if (!choice) return;
+        // A decision in Settings is never a start of a parked game.
+        const active = onBoard && screen() === 'game' && global.currentGame && !global.currentGame.finished;
         controller.choose(choice);
-        if (choice === 'granted' && global.currentGame && !global.currentGame.finished) controller.event('GameStarted', global.currentGame);
-        banner.hidden = true;
+        if (choice === 'granted' && active) controller.event('GameStarted', global.currentGame);
+        hide();
       });
+      doc.addEventListener?.('keydown', event => {
+        if (event.key === 'Escape' && !banner.hidden && !global.openTransientModal?.()) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          dismiss();
+        }
+      }, true);
     }
+    opener = from;
+    onBoard = board;
+    banner.className = board ? 'marketing-consent on-first-board' : 'marketing-consent';
+    const value = controller.status();
+    const title = banner.querySelector?.('#marketingTitle');
+    if (title) title.textContent = !value ? 'Můžeme měřit reklamu?' :
+      value === 'granted' ? 'Měření je povolené' : 'Měření je vypnuté';
     banner.hidden = false;
+    if (from) banner.querySelector('.marketing-close').focus({preventScroll:true});
+    if (board) {
+      reserveSpace();
+      if (onBoard && global.ResizeObserver) {
+        resize ||= new global.ResizeObserver(reserveSpace);
+        resize.observe(banner);
+      }
+    }
   }
-  doc.querySelectorAll('[data-marketing-settings]').forEach(button => button.addEventListener('click', show));
-  // Hooks cover normal games, the starter and Tajenka without exporting account data.
-  if (typeof global.registerGameSessionHook === 'function') global.registerGameSessionHook({id: 'meta-marketing', afterStart: ({game}) => controller.event('GameStarted', game)});
-  if (typeof global.registerGameCompletionHook === 'function') global.registerGameCompletionHook({id: 'meta-marketing', after: ({game}) => controller.event('GameCompleted', game)});
+  doc.querySelectorAll('[data-marketing-settings]').forEach(button => button.addEventListener('click', () => show(false,button)));
+  function offerOnBoard() {
+    const game = global.currentGame;
+    if (offered || dismissed || controller.status() || screen() !== 'game' ||
+        !game?.directEntryCoach || game.dragging || game.finished || game.found?.length ||
+        !doc.querySelector?.('#screen-game.active #directEntryCoach') || global.openTransientModal?.()) return;
+    offered = true;
+    show(true);
+  }
+  function updateNotice() {
+    hide();
+    if (dismissed || controller.status()) return;
+    // The game draws its coach synchronously after the screen change. Reserve
+    // space before first paint, never when the player is already tracing a word.
+    if (playing()) {
+      if (screen() === 'game') queueMicrotask(offerOnBoard);
+      return;
+    }
+    showTimer = global.setTimeout(() => {
+      if (!playing() && !dismissed && !controller.status() && !global.openTransientModal?.()) show();
+    }, 800);
+  }
+  if (typeof global.registerGameSessionHook === 'function') global.registerGameSessionHook({
+    id: 'meta-marketing', afterStart: ({game}) => controller.event('GameStarted', game)
+  });
+  if (typeof global.registerGameCompletionHook === 'function') global.registerGameCompletionHook({
+    id: 'meta-marketing', after: ({game}) => controller.event('GameCompleted', game)
+  });
   if (controller.status()) {
     controller.start();
-    if (global.currentGame && !global.currentGame.finished) controller.event('GameStarted', global.currentGame);
+    if (screen() === 'game' && global.currentGame && !global.currentGame.finished) controller.event('GameStarted', global.currentGame);
   }
-  else if (['/', '/index.html'].includes(global.location.pathname) &&
-           !(global.PROPLET_RUNTIME_META?.environment === 'preview' &&
-             new URLSearchParams(global.location.search).get('ukazka') === 'posledni-tah')) {
-    // Only offer the optional choice on a menu. A small screen needs every
-    // cell and both controls. No consent is inferred while the notice waits.
+  if (gamePage) {
     let ready = false;
-    const playing = () => ['game', 'spojky'].includes(typeof currentScreen === 'string' ? currentScreen : global.history?.state?.screen);
-    function updateNotice() {
-      if (!ready || controller.status()) return;
-      if (showTimer) global.clearTimeout(showTimer);
-      if (playing()) {
-        if (banner) banner.hidden = true;
-        return;
-      }
-      showTimer = global.setTimeout(() => {
-        if (!playing() && !controller.status() && !global.openTransientModal?.()) show();
-      }, 800);
-    }
     const schedule = () => {
       if (ready) return;
       ready = true;
       doc.addEventListener?.('proplet:screen-changed', updateNotice);
-      if (!global.PropletFirstSteps?.directEntryPending?.()) updateNotice();
+      if (playing() || !global.PropletFirstSteps?.directEntryPending?.()) updateNotice();
     };
     const waitForUi = () => {
       if (global.__PROPLET_CURRENT_UI_READY) schedule();
       else global.addEventListener('proplet-ui-ready', schedule, {once:true});
     };
-    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', waitForUi, {once: true});
+    if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', waitForUi, {once:true});
     else waitForUi();
+    // An ignored prompt must never shift the grid during the first gesture.
+    const afterPointer = () => {
+      if (!onBoard) return;
+      global.requestAnimationFrame(() => {
+        if (!onBoard || global.currentGame?.dragging) return;
+        if (!global.currentGame?.directEntryCoach) hide();
+        else reserveSpace();
+      });
+    };
+    doc.addEventListener?.('pointerup', afterPointer, true);
+    doc.addEventListener?.('pointercancel', afterPointer, true);
+    global.addEventListener('resize', reserveSpace);
   }
   global.addEventListener('storage', event => {
-    if (event.key === CONSENT_KEY) global.location.reload();
+    if (event.key !== CONSENT_KEY && event.key !== null) return;
+    if (event.storageArea && event.storageArea !== storage) return;
+    if (readStoredConsent(event.newValue) !== 'granted') revoke();
+    global.location.reload();
   });
+  function readStoredConsent(raw) {
+    try {
+      const row = JSON.parse(raw);
+      const age = Date.now() - row.at;
+      if (Number.isFinite(row.at) && age >= 0 && age < MAX_AGE) return row.value;
+    } catch {}
+    return null;
+  }
 })(typeof window !== 'undefined' ? window : null);

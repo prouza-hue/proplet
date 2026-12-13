@@ -1,12 +1,52 @@
-.marketing-consent{position:fixed;z-index:400;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);display:flex;align-items:center;gap:18px;border:1px solid #c8c4bc;border-radius:14px;padding:12px 16px;background:#fdfbf7;color:#26372f;font:15px/1.4 system-ui,sans-serif}
+.marketing-consent{
+  --paper:#fffbf0;--type:#19332f;--rule:#bbb29e;--yes:#215b49;--no:#334a60;--label:#fffdf6;
+  position:fixed;z-index:400;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  box-sizing:border-box;width:min(720px,calc(100% - 24px));display:flex;align-items:center;
+  gap:20px;border:1px solid var(--rule);border-radius:16px;padding:15px 48px 15px 18px;
+  background:var(--paper);color:var(--type);font:15px/1.35 Outfit,system-ui,sans-serif;
+  max-height:calc(100dvh - 24px);overflow:auto;text-align:left;
+}
 .marketing-consent[hidden]{display:none}
-.marketing-consent p{font:inherit;margin:0;max-width:420px}
-.marketing-consent a{color:inherit;text-decoration:underline;white-space:nowrap}
-.marketing-consent-actions{display:flex;gap:8px;flex-shrink:0}
-.marketing-consent-actions button{min-height:44px;padding:8px 14px;border:1px solid #738475;border-radius:9px;background:transparent;color:inherit;font:600 15px/1.4 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-.marketing-consent-actions button:hover{background:#e6ede5}
-.marketing-consent :focus-visible{outline:3px solid #365baf;outline-offset:3px}
+.marketing-copy strong{font:680 20px/1.1 Fraunces,Georgia,serif;letter-spacing:-.02em;color:inherit}
+.marketing-copy p{font:inherit;margin:4px 0 0;color:inherit}
+.marketing-copy a{color:inherit;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.marketing-consent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:225px}
+.marketing-consent button{appearance:none;display:grid;place-items:center;min-height:44px;min-width:0;margin:0;
+  box-sizing:border-box;border:0;border-radius:10px;font:620 16px/1.2 Outfit,system-ui,sans-serif;
+  color:var(--label);padding:8px 10px;cursor:pointer;box-shadow:none}
+.marketing-consent button[data-choice="granted"]{background:var(--yes)}
+.marketing-consent button[data-choice="denied"]{background:var(--no)}
+.marketing-consent .marketing-close{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;
+  background:transparent;font:400 25px/1 system-ui,sans-serif;color:var(--type)}
+.marketing-consent button:hover{filter:brightness(1.12)}
+.marketing-consent :focus-visible{outline:3px solid #366acc;outline-offset:2px}
+.marketing-consent .marketing-close:focus-visible{outline-offset:-6px}
 .legal-card [data-marketing-settings]{font:600 16px/1.5 system-ui,sans-serif;min-height:48px;padding:10px 16px;cursor:pointer}
-@media(max-width:600px){.marketing-consent{width:calc(100% - 24px);flex-wrap:wrap;gap:8px;padding:12px}.marketing-consent-actions{margin-left:auto}.marketing-consent-actions button{min-width:90px}}
-html[data-theme="dark"] .marketing-consent{background:#203029;color:#f2f4ed;border-color:#718679}
-html[data-theme="dark"] .marketing-consent-actions button:hover{background:#344c3d}
+html[data-theme="dark"] .marketing-consent{--paper:#20332e;--type:#fff5e0;--rule:#93aa9c;--yes:#93d6af;--no:#aac9e6;--label:#102d2a}
+html[data-theme="dark"] .marketing-consent :focus-visible{outline-color:#fed888}
+@media(max-width:680px){
+  .marketing-consent{width:calc(100% - 20px);display:block;padding:12px;bottom:max(8px,env(safe-area-inset-bottom))}
+  .marketing-copy strong{display:block;padding-right:30px;font-size:19px}
+  .marketing-copy p{font-size:14px;line-height:1.28;margin:5px 0 10px}
+  .marketing-consent-actions{min-width:0}
+}
+@media(max-height:660px) and (max-width:680px){
+  .marketing-consent.on-first-board{padding:9px 10px}
+  .marketing-consent.on-first-board .marketing-copy p{margin:4px 0 7px}
+}
+html.meta-first-board body.playing #screen-game.active{
+  padding-bottom:calc(var(--meta-notice-space) + max(10px,env(safe-area-inset-bottom)))!important
+}
+@media(max-height:680px) and (max-width:680px){
+  /* A fresh board has no answers yet. Restore its counters after the first drag. */
+  html.meta-first-board.tiskarna-ui body.playing #screen-game.active .game-main .game-board-column .game-info{display:none!important}
+}
+@media(forced-colors:active){.marketing-consent button{border:1px solid ButtonText}}
+
+.marketing-short{display:none}
+@media(max-height:605px) and (max-width:680px){
+  .marketing-consent.on-first-board .marketing-copy strong,
+  .marketing-consent.on-first-board .marketing-full{display:none}
+  .marketing-consent.on-first-board .marketing-short{display:inline}
+  .marketing-consent.on-first-board .marketing-copy p{margin:0 25px 8px 0}
+}
