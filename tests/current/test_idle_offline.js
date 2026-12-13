@@ -95,6 +95,35 @@ const root=path.resolve(__dirname,'../../public');
  resolveBank({free:{easy:[canonical]}});await new Promise(resolve=>setImmediate(resolve));
  assert.deepEqual(hydrationEvents,['proplet:content-ready']);
  assert.equal(started.length,1);assert.equal(started[0].answers[0].word,'TEST');
+ // Block the full bank. Only the assigned first visit may start, on the same
+ // board as a fully loaded game. Replay still hydrates the regular catalogue.
+ const bootstrap=JSON.parse(fs.readFileSync(path.join(root,'puzzles-bootstrap.json'),'utf8'));
+ const full=JSON.parse(fs.readFileSync(path.join(root,'puzzles.json'),'utf8'));
+ const first=bootstrap.free.easy.find(p=>p.id==='g4-e-009');
+ const playable=full.free.easy.find(p=>p.id===first.id);
+ assert.deepEqual(bootstrap.directEntryPuzzle,playable);
+ assert.equal(first.answers,undefined);
+ let releaseFull,reads=0;
+ const blocked=new Promise(resolve=>releaseFull=resolve),games=[];
+ const entryAssignment={key:'new-player-entry-v1',boardId:first.id,variant:'B',firstStepsRunId:'unique-run'};
+ const direct={...demand,puzzleDB:bootstrap,startGame:p=>games.push(p),window:{
+   __PROPLET_BOOTSTRAP_DELIVERED__:true,__PROPLET_FETCH_FULL_PUZZLE_DATA:()=>{reads++;return blocked},
+   PropletFirstSteps:{directEntryPending:()=>true,captureFirstGame:()=>({provenance:{
+     firstStepsRunId:'unique-run',entryAssignment,assignment:{boardId:first.id}
+   }})}
+ }};
+ vm.runInNewContext(hydrator,direct);
+ const openFirst=p=>direct.startGame(p,'free',null,{firstSteps:true});
+ openFirst(first);
+ assert.equal(reads,0);assert.deepEqual(games,[playable]);
+ openFirst({...first});
+ entryAssignment.variant='A';openFirst(first);entryAssignment.variant='B';
+ entryAssignment.firstStepsRunId='another-run';openFirst(first);entryAssignment.firstStepsRunId='unique-run';
+ delete bootstrap.directEntryPuzzle;openFirst(first);bootstrap.directEntryPuzzle=playable;
+ const replay=direct.startGame(first,'free');
+ assert.equal(reads,1);assert.equal(games.length,1);
+ releaseFull(full);await replay;
+ assert.equal(games.length,2);assert.equal(games[1],playable);
  console.log('PASS offline response ownership, atomic SW installation, full-bank readiness');
 })().catch(e=>{console.error(e);process.exitCode=1});
 

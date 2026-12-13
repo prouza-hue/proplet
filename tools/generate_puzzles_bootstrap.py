@@ -23,6 +23,7 @@ DESCRIPTOR_META_KEYS = (
 PUZZLE_PAYLOAD_KEYS = ("answers", "letters", "mask", "rows", "cols")
 BOOTSTRAP_DAYS_BEHIND = 1
 BOOTSTRAP_DAYS_AHEAD = 8
+DIRECT_ENTRY_ID = "g4-e-009"
 
 
 def descriptor(puzzle: dict) -> dict:
@@ -131,6 +132,12 @@ def build_bootstrap(source: dict, source_bytes: bytes, today: date | None = None
         for difficulty, puzzles in (source.get("free") or {}).items()
     }
     bootstrap["rescue"] = [descriptor(puzzle) for puzzle in (source.get("rescue") or [])]
+    # Keep the catalogue lightweight. Only the assigned first board may start
+    # before the full bank arrives, using the exact same public board payload.
+    bootstrap["directEntryPuzzle"] = next(
+        (puzzle for puzzle in source["free"]["easy"] if puzzle.get("id") == DIRECT_ENTRY_ID),
+        None,
+    )
 
     return bootstrap
 
@@ -167,6 +174,13 @@ def validate(source: dict, bootstrap: dict, full_size: int, bootstrap_size: int)
     starter = bootstrap.get("starter")
     if source.get("starter") is not None and not is_playable_puzzle(starter):
         raise ValueError("Starter puzzle was not preserved in full")
+
+    entry = bootstrap.get("directEntryPuzzle")
+    canonical_entry = [
+        puzzle for puzzle in source["free"]["easy"] if puzzle.get("id") == DIRECT_ENTRY_ID
+    ]
+    if not is_playable_puzzle(entry) or entry["difficulty"] != "easy" or canonical_entry != [entry]:
+        raise ValueError("Direct entry must match exactly one playable board in the Easy bank")
 
     for difficulty, full_bank in (source.get("free") or {}).items():
         slim_bank = bootstrap.get("free", {}).get(difficulty, [])

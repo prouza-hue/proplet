@@ -10,17 +10,21 @@ const policy='challenger_rollout_20261007';
  try{
   for(const {mobile,variant,width} of [
    {mobile:false,variant:null,width:1440},{mobile:true,variant:null,width:390},
-   {mobile:true,variant:'A',width:390},{mobile:true,variant:'B',width:344},
+   {mobile:true,variant:'A',width:390},{mobile:true,variant:'B',width:320},{mobile:true,variant:'B',width:344},
    {mobile:true,variant:'B',width:390},{mobile:true,variant:'B',width:768},{mobile:false,variant:'B',width:1440}
   ]){
    await fetch(url+'/__fixture/control',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reset:true,firstSteps:true,firstBoardPolicy:policy,entryVariant:variant})});
    const fixtureRun=crypto.randomUUID();
    const ctx=await browser.newContext({viewport:mobile?{width,height:844}:{width:1440,height:variant==='B'?900:1000},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',extraHTTPHeaders:{'X-Proplet-Fixture-Run':fixtureRun}});
-   // Keep consent UI out of pointer scenarios, using a date before the fixed fixture clock.
-   await ctx.addInitScript(()=>{if(!localStorage.getItem('proplet-v3-15-anonymous-id'))localStorage.setItem('proplet-v3-15-anonymous-id','synthetic-2');localStorage.setItem('proplet-marketing-consent-v1',JSON.stringify({value:'denied',at:Date.parse('2026-09-15T09:00:00Z')}));});
+   // The smallest viewport must work before the optional cookie choice,
+   // even with the canonical bank unavailable and no prior browser state.
+   const cold=width===320;
+   if(!cold)await ctx.addInitScript(()=>{if(!localStorage.getItem('proplet-v3-15-anonymous-id'))localStorage.setItem('proplet-v3-15-anonymous-id','synthetic-2');localStorage.setItem('proplet-marketing-consent-v1',JSON.stringify({value:'denied',at:Date.parse('2026-09-15T09:00:00Z')}));});
    await ctx.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
+   if(cold)await ctx.route('**/puzzles.json*',r=>r.abort());
    const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
-   await page.clock.setFixedTime(new Date('2026-10-07T00:00:00Z'));
+   const today=cold?require('../public/puzzles-bootstrap.json').bootstrapValidFrom:'2026-10-07';
+   await page.clock.setFixedTime(new Date(today+'T00:00:00Z'));
    await page.goto(url);if(variant!=='B')await page.waitForFunction(()=>typeof currentGame!=='undefined'&&currentGame?.mode==='starter'&&document.querySelectorAll('#board .cell').length===9);
    async function drag(path){
       await page.locator('#board .cell[data-index="'+path[0]+'"]').click({trial:true});
@@ -59,6 +63,20 @@ const policy='challenger_rollout_20261007';
     assert(type[0]>=(mobile?15:14)&&type[1]/type[0]>=1.35,'legible gesture instruction');
     assert.equal(await page.evaluate(()=>openTransientModal()?.id||null),null);
     assert.equal(await page.evaluate(()=>localStorage.getItem(HELPER_ONBOARD_KEY)),null);
+    if(cold){
+     await page.locator('#propletBootScreen').waitFor({state:'detached'});
+     await page.waitForTimeout(950); // Past the normal consent timer.
+     assert.equal(await page.locator('.marketing-consent:visible').count(),0);
+     assert.equal(await page.evaluate(()=>localStorage.getItem('proplet-marketing-consent-v1')),null);
+     await page.locator('#hintBtn').click({trial:true});
+     await solve(0,1);
+     await page.locator('#backFromGame').click();
+     await page.locator('.marketing-consent [data-choice=denied]').click({timeout:5000});
+     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('proplet-marketing-consent-v1')).value),'denied');
+     assert.deepEqual(errors,[]);
+     console.log('PASS small direct entry, unblocked first word and deferred choice');
+     await ctx.close();continue;
+    }
     if(width===344||width===768){
      await page.locator('#hintBtn').click();
      await page.locator('#hintModal').waitFor({state:'visible'});

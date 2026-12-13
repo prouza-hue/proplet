@@ -155,7 +155,16 @@ def db_request(
         )
         if response.status_code == 409:
             raise HTTPException(409, "Konflikt při ukládání dat")
-        if response.status_code >= 500:
+        # A PostgREST 401 here concerns our database credentials, not the
+        # player's event. Keep UUID-backed events queued for later delivery
+        # instead of returning 400 (discard). Never replay a write here.
+        queued_event_unavailable = (
+            method == "POST"
+            and table == "product_events"
+            and response.status_code in {401, 408, 429}
+            and "resolution=ignore-duplicates" in (prefer or "").split(",")
+        )
+        if response.status_code >= 500 or queued_event_unavailable:
             raise HTTPException(503, "Databáze je momentálně nedostupná")
         raise HTTPException(400, "Data se nepodařilo zpracovat")
     if not response.content:

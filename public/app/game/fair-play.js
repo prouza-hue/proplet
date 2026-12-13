@@ -39,7 +39,7 @@ function create(deps){
    // A first offline launch may have no cached server policy at all. Keep the
    // local attempt playable, but never manufacture verified competitive time.
    const localFree=mode==='free'&&deps.canStartOffline?.()===true;
-   const disconnectedStart=()=>({restored:{...restored,disconnected:true,timingUnverified:!!restored?.timingUnverified||!restored?.serverTimingAnchored},fairPlay:!!restored?.serverTimingAnchored});
+   const disconnectedStart=()=>({restored:{...restored,disconnected:true,timingUnverified:!!restored?.timingUnverified||!restored?.serverTimingAnchored},fairPlay:!!restored?.serverTimingAnchored,resumed:!!restored});
    if(!online()||(localFree&&offlineStart))return disconnectedStart();
    const policy=await config();
    if(localFree&&policy.networkUnavailable)return disconnectedStart();
@@ -53,10 +53,13 @@ function create(deps){
      const practice=mode==='daily_special'&&puzzle?.meta?.dailySpecialBinding?.rewardEligible===false;
      if(row.finished&&(practice||deps.completed?.(puzzle,mode,dailyDate)||await deps.completedAttempt?.(puzzle,mode,dailyDate,row.attempt_id,profile)))return {restored:null,fairPlay:false,replay:true};
      const serverProgress=restoreProgress(g,row.progress);
-     return {restored:{...restored,...serverProgress,puzzleId:puzzle.id,mode,dailyDate,attemptId:row.attempt_id,serverTimingAnchored:true,disconnected:false,timingUnverified:!!restored?.timingUnverified||row.verified===false},fairPlay:true};
+     // Every new game receives a timing envelope. A pre-existing server
+     // session returns its own attempt ID instead of the fresh proposed ID.
+     const resumed=!!restored||!!(row.attempt_id&&row.attempt_id!==g.attemptId);
+     return {restored:{...restored,...serverProgress,puzzleId:puzzle.id,mode,dailyDate,attemptId:row.attempt_id,serverTimingAnchored:true,disconnected:false,timingUnverified:!!restored?.timingUnverified||row.verified===false},fairPlay:true,resumed};
    }catch(error){
      if(error.status===409||error.status===422)throw error;
-     return {restored:{...restored,disconnected:true,timingUnverified:!!restored?.timingUnverified||!restored?.serverTimingAnchored,attemptId:g.attemptId},fairPlay:true};
+     return {restored:{...restored,disconnected:true,timingUnverified:!!restored?.timingUnverified||!restored?.serverTimingAnchored,attemptId:g.attemptId},fairPlay:true,resumed:!!restored};
    }
  }
  function start(g){stop();active=g;if(!g?.fairPlay||g.finished||g.pausedAt!=null)return;timer=deps.setInterval(()=>{if(active===g&&!g.finished&&g.pausedAt==null)send(g,'pulse');else stop()},heartbeatMs)}

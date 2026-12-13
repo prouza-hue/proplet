@@ -37,7 +37,7 @@
       const from=`a:${anonymousId}`,to=`p:${playerId}`,rows=read(from);
       save(to,[...read(to),...rows]);save(from,[]);
     }
-    function flush(){
+    function flush({leaving=false}={}){
       if(flushTimer!==null){cancel(flushTimer);flushTimer=null;}
       if(!request || isDisabled() || now()<retryAt)return Promise.resolve();
       if(!storage){
@@ -73,11 +73,14 @@
             if(batch.length===MAX_BATCH_SIZE)break;
           }
           batch.forEach(event=>attempted.add(event.id));
+          // Only short first-visit payloads and page exits need to survive unload.
+          const keepalive=leaving||batch.some(item=>item.headers?.['X-Proplet-Entry-Variant']==='B'&&
+            /^(first_steps_v1_direct_|first_board_experiment_started|entry_board_load_failed)/.test(item.event));
           try{
             if(target===DEFAULT_ENDPOINT&&batch.length>1){
-              await request(BATCH_ENDPOINT,{method:'POST',authProfile,headers:{...row.headers},body:JSON.stringify({events:batch.map(event=>({id:event.id,event_type:event.event,created_at:new Date(event.at).toISOString()}))})});
+              await request(BATCH_ENDPOINT,{method:'POST',keepalive,authProfile,headers:{...row.headers},body:JSON.stringify({events:batch.map(event=>({id:event.id,event_type:event.event,created_at:new Date(event.at).toISOString()}))})});
             }else{
-              await request(target,{method:'POST',body:JSON.stringify({event_type:row.event}),authProfile,
+              await request(target,{method:'POST',keepalive,body:JSON.stringify({event_type:row.event}),authProfile,
                 headers:{...row.headers,'X-Proplet-Event-ID':row.id,'X-Proplet-Event-Time':new Date(row.at).toISOString()}});
             }
             const completed=new Set(batch.map(event=>event.id));

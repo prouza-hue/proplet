@@ -304,6 +304,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     update({gesturePending:false});
     try{localStorage.setItem(HELPER_ONBOARD_KEY,'done')}catch{}
     gameEvent(g,'first_steps_v1_direct_drag');
+    if(typeof productAnalytics==='function')productAnalytics()?.flush();
   }
   function showGesture(g,options){
     if(g.firstStepsTelemetry?.provenance.entryAssignment?.variant!=='B'||g.found.length||g.isReplay||options.sharedChallenge||g.puzzle.meta?.archiveExperience||!ordinaryEntry())return;
@@ -315,14 +316,33 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     }
     g.directEntryCoach=true;
     message('');
-    gameEvent(g,'first_steps_v1_direct_coach');
-    if(!g.calmMode&&!global.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-      const first=g.puzzle.mask[0],adjacent=pNeighbours(first)[0];
-      g.coachAnimations=[first,adjacent].map((i,step)=>$('#board .cell[data-index="'+i+'"]')?.animate?.(
-        {outlineColor:['transparent','var(--primary)','transparent'],outlineStyle:'solid',outlineWidth:'2px',outlineOffset:'-5px'},
-        {duration:650,delay:300+step*300}
-      )).filter(Boolean);
-    }
+    // The board can be rendered behind the boot screen. Count the cue and
+    // play its single demonstration only once the player can actually see it.
+    global.__PROPLET_REVEAL_CURRENT_UI?.();
+    let remaining=80;
+    const present=()=>{
+      if(g!==game()||!g.directEntryCoach||!$('#screen-game.active'))return;
+      const coach=$('#directEntryCoach'),cell=$('#board .cell[data-index]');
+      function visible(el){
+        if(!el)return false;
+        const r=el.getBoundingClientRect();
+        return r.width>0&&r.height>0&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+      }
+      if(document.visibilityState==='hidden'||$('#propletBootScreen')||!visible(coach)||!visible(cell)){
+        if(--remaining>0)global.setTimeout(present,125);
+        return;
+      }
+      gameEvent(g,'first_steps_v1_direct_coach');
+      if(typeof productAnalytics==='function')productAnalytics()?.flush();
+      if(!g.dragging&&!g.hints&&!g.calmMode&&!global.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+        const [first,adjacent]=g.puzzle.answers[0].path;
+        g.coachAnimations=[first,adjacent].map((i,step)=>$('#board .cell[data-index="'+i+'"]')?.animate?.(
+          {outlineColor:['transparent','var(--primary)','transparent'],outlineStyle:'solid',outlineWidth:'2px',outlineOffset:'-5px'},
+          {duration:650,delay:300+step*300}
+        )).filter(Boolean);
+      }
+    };
+    global.requestAnimationFrame(present);
   }
   function afterStart(g,options={}){
     // Legacy presentation wrappers may not return startGame's promise. Close

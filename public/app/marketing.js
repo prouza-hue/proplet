@@ -184,9 +184,27 @@
   else if (['/', '/index.html'].includes(global.location.pathname) &&
            !(global.PROPLET_RUNTIME_META?.environment === 'preview' &&
              new URLSearchParams(global.location.search).get('ukazka') === 'posledni-tah')) {
-    // Let the player see the real UI first. The banner never locks play or moves focus.
-    let noticeScheduled = false;
-    const schedule = () => {if (noticeScheduled) return; noticeScheduled = true; showTimer = global.setTimeout(show, 800);};
+    // Only offer the optional choice on a menu. A small screen needs every
+    // cell and both controls. No consent is inferred while the notice waits.
+    let ready = false;
+    const playing = () => ['game', 'spojky'].includes(typeof currentScreen === 'string' ? currentScreen : global.history?.state?.screen);
+    function updateNotice() {
+      if (!ready || controller.status()) return;
+      if (showTimer) global.clearTimeout(showTimer);
+      if (playing()) {
+        if (banner) banner.hidden = true;
+        return;
+      }
+      showTimer = global.setTimeout(() => {
+        if (!playing() && !controller.status() && !global.openTransientModal?.()) show();
+      }, 800);
+    }
+    const schedule = () => {
+      if (ready) return;
+      ready = true;
+      doc.addEventListener?.('proplet:screen-changed', updateNotice);
+      if (!global.PropletFirstSteps?.directEntryPending?.()) updateNotice();
+    };
     const waitForUi = () => {
       if (global.__PROPLET_CURRENT_UI_READY) schedule();
       else global.addEventListener('proplet-ui-ready', schedule, {once:true});

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -41,8 +42,10 @@ if implemented:
     assert STARTER_DIAGNOSTIC_EVENT_NAMES == ('starter_v1_presentation_checked', 'starter_v1_idle', 'starter_v1_input_outcome')
     assert registry["request_fields"] == ["event_type"]
     assert registry["pii_policy"]["custom_properties_sent"] is False
-    assert '/app/analytics.js?v=usage20261008' in INDEX
-    assert "'/app/analytics.js?v=usage20261008'" in SW
+    # A revision must be present, unique and identical on a cold and offline start.
+    analytics_assets = re.findall(r'<script src="(/app/analytics\.js\?v=[\w.-]+)"', INDEX)
+    assert len(analytics_assets) == 1
+    assert re.findall(r"'(/app/analytics\.js\?v=[\w.-]+)'", SW) == analytics_assets
     assert "let productAnalyticsController=null;" in APP
     assert "function productAnalytics()" in APP
     assert "controller.track(eventType,properties)" in APP
