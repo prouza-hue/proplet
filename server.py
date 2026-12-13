@@ -121,7 +121,8 @@ BADGES = [
 ]
 
 FREE_DIFFICULTIES = ("easy", "medium", "hard", "hardcore", "mozkomor", "mozkokalypsa")
-ROLLING_DIFFICULTIES = ("easy", "medium", "hard", "hardcore")
+ORIGINAL_ROLLING_DIFFICULTIES = ("easy", "medium", "hard", "hardcore")
+ROLLING_DIFFICULTIES = FREE_DIFFICULTIES
 POINTS = {"daily": 100, "easy": 15, "medium": 25, "hard": 50, "hardcore": 100, "mozkomor": 150, "mozkokalypsa": 200}
 # Compatibility argument for the existing read-only account snapshot RPC.
 # Difficulty selection no longer depends on completed games.
@@ -978,7 +979,7 @@ def load_rolling_content() -> dict:
     extension = json.loads((ROOT / "data/rolling_content_gen6.json").read_text(encoding="utf-8"))
     rolling["batches"].extend(extension["batches"])
     for difficulty, puzzles in extension["puzzles"].items():
-        rolling["puzzles"][difficulty].extend(puzzles)
+        rolling["puzzles"].setdefault(difficulty, []).extend(puzzles)
     rolling["weeksReserved"] = len(rolling["batches"])
     rolling["reservedThrough"] = rolling["batches"][-1]["availableFrom"]
     return rolling
@@ -1035,15 +1036,28 @@ def _released_batches(as_of: date) -> tuple[list[dict], Optional[str]]:
     return released, (future[0].get("availableFrom") if future else None)
 
 
+def _rolling_metadata(source: dict, latest: Optional[dict]) -> dict:
+    # Keep the cached reserve immutable. A historical day still describes five boards.
+    meta = {k: v for k, v in source.items() if k not in {"batches", "puzzles"}}
+    if latest and latest.get("levels"):
+        meta["levelsPerDrop"] = len(latest["levels"])
+        if meta["levelsPerDrop"] > 5:
+            # The Gen4 rules describe one rotating bonus in a five-board week.
+            meta.pop("extraRotation", None)
+            meta["targetCooldownPolicy"] = {
+                "withinEachBatch": meta["levelsPerDrop"] - 1,
+                "semantics": "no target repeats inside one weekly drop",
+            }
+    return meta
+
+
 def released_puzzle_payload(as_of: date) -> dict:
     source = load_puzzles()
     payload = {k: v for k, v in source.items() if k != "free"}
     payload["free"] = {d: released_free_bank(d, as_of) for d in FREE_DIFFICULTIES}
-    rolling = dict(load_rolling_content())
-    rolling.pop("batches", None); rolling.pop("puzzles", None)
     released_batches, next_release = _released_batches(as_of)
     latest = released_batches[-1] if released_batches else None
-    payload["rollingContent"] = rolling
+    payload["rollingContent"] = _rolling_metadata(load_rolling_content(), latest)
     payload["contentStatus"] = {
         "asOf": as_of.isoformat(), "latestBatch": latest, "nextRelease": next_release,
         "availableFreeCounts": {d: len(payload["free"][d]) for d in FREE_DIFFICULTIES},
@@ -1056,15 +1070,14 @@ def released_rolling_payload(as_of: date) -> dict:
     source = load_rolling_content()
     released_batches, next_release = _released_batches(as_of)
     latest = released_batches[-1] if released_batches else None
-    additions = {
-        d: (
-            [p for p in source.get("puzzles", {}).get(d, []) if is_puzzle_released(p, as_of)]
-            if rolling_content_release_enabled()
-            else []
-        )
-        for d in ROLLING_DIFFICULTIES
-    }
-    meta = {k: v for k, v in source.items() if k not in {"batches", "puzzles"}}
+    additions = {}
+    for difficulty in ROLLING_DIFFICULTIES:
+        reserve = source.get("puzzles", {}).get(difficulty, []) if released_batches else []
+        boards = [p for p in reserve if is_puzzle_released(p, as_of)]
+        # Do not advertise new rows to clients before their first Monday.
+        if boards or difficulty in ORIGINAL_ROLLING_DIFFICULTIES:
+            additions[difficulty] = boards
+    meta = _rolling_metadata(source, latest)
     base = load_puzzles().get("free", {})
     return {
         "version": int(source.get("version") or 0), "asOf": as_of.isoformat(),
@@ -1735,8 +1748,7 @@ def cron_content_push(request: Request, authorization: Optional[str] = Header(de
     subscriptions = db_request("GET", "push_subscriptions", params={"select": "*", "content_enabled": "eq.true"})
     event_key = f"content:{batch.get('id')}"
     payload = {
-        "title": "✨ 5 nových Propletů",
-        "body": "Nová týdenní várka je venku. Jedna úroveň od každé obtížnosti a jedna navíc.",
+        **domain_content.weekly_push_copy(batch),
         "url": f"https://hrajproplet.cz/?open=free&new={batch.get('id')}&via=push-content",
         "tag": f"proplet-{event_key}",
     }
@@ -1869,7 +1881,7 @@ def health():
         "rollingContentCadence": load_rolling_content().get("cadence"),
         "rollingContentFirstRelease": load_rolling_content().get("firstRelease"),
         "rollingContentReservedThrough": load_rolling_content().get("reservedThrough"),
-        "rollingContentAvailableCounts": {d: len(released_free_bank(d, current_prague_date())) for d in ROLLING_DIFFICULTIES},
+        "rollingContentAvailableCounts": released_rolling_payload(current_prague_date())["availableFreeCounts"],
         "freeBaseLevelCounts": {d: len(load_puzzles().get("free", {}).get(d, [])) for d in FREE_DIFFICULTIES},
         "mozkomorUnlock": {**(load_puzzles().get("mozkomorUnlock") or {}),
                            "requiresDifficulty": None, "requiresCurrentBaseLevels": 0,

@@ -53,6 +53,35 @@ const batchBoards=Array.from({length:5},(_,i)=>({id:'weekly-'+i})),batchStarts=[
 const batchCtx={latestContentBatch:()=>({id:'native-weekly-five'}),latestContentUnplayed:()=>leftBoards,latestContentPuzzles:()=>batchBoards,startGame:(...args)=>batchStarts.push(args),nav:(...args)=>batchRoutes.push(args),currentGame:{contentBatchId:'native-weekly-five'}};
 vm.createContext(batchCtx);vm.runInContext(app.slice(app.indexOf('function startLatestContent('),app.indexOf('function renderNewContentBanner(')),batchCtx);batchCtx.startLatestContent();assert.equal(batchStarts[0][0],batchBoards[0]);assert.equal(batchStarts[0][3].contentBatchId,'native-weekly-five');leftBoards=batchBoards.slice(1);batchCtx.continueLatestContent();assert.equal(batchStarts[1][0],batchBoards[1],'continuation skips already completed batch boards');leftBoards=[];batchCtx.continueLatestContent();assert.equal(batchStarts.length,2,'completed batch does not start another rewarded run');assert.equal(batchRoutes.at(-1)[0],'free');
 console.log('PASS compact weekly entry preserves first-unfinished native batch and completed return');
+// An expanded drop must not force a player who chose an endgame back to Easy.
+const winter=keys.flatMap((difficulty,i)=>Array.from({length:i<3?2:4},(_,j)=>({id:difficulty+'-'+j,difficulty})));
+const newBatch={id:'expanded',availableFrom:'2026-12-21',levels:winter};
+remaining=16;fresh=true;bannerCtx.latestContentBatch=()=>newBatch;
+bannerCtx.renderNewContentBanner();bannerCtx.renderNewContentBanner('#todayNewContentBanner');
+for(const root of Object.values(roots)){
+ assert(root.innerHTML.includes('Pondělní novinky'));
+ assert(root.innerHTML.includes('Hotovo 2 z 18'));
+}
+let picks=0,activeResume=null;
+batchCtx.latestContentBatch=()=>newBatch;batchCtx.latestContentIsFresh=()=>true;
+batchCtx.resumableFreePuzzle=(diff,left)=>left.find(p=>p===activeResume&&p.difficulty===diff);
+batchCtx.chooseWeeklyDifficulty=()=>picks++;
+batchCtx.currentGame={contentBatchId:newBatch.id,puzzle:winter[14]};
+leftBoards=winter.filter(p=>p!==winter[14]);
+batchCtx.startLatestContent();assert.equal(picks,1,'both native weekly actions open a difficulty choice');
+assert.equal(batchCtx.weeklyResumeBatch(newBatch.id,winter[14]),newBatch.id);
+assert.equal(batchCtx.weeklyResumeBatch('expired',winter[14]),null);
+assert.equal(batchCtx.weeklyResumeBatch(newBatch.id,{id:'ordinary',difficulty:'easy'}),null);
+batchCtx.continueLatestContent();assert.equal(batchStarts.at(-1)[0],winter[15]);
+activeResume=winter[17];batchCtx.continueLatestContent();
+assert.equal(batchStarts.at(-1)[0],activeResume,'a saved weekly puzzle takes priority within the chosen difficulty');
+leftBoards=winter.slice(0,14);
+batchCtx.continueLatestContent();assert.equal(picks,2,'a completed row returns to the choice of remaining difficulties');
+batchCtx.currentGame.contentBatchId='expired';
+batchCtx.continueLatestContent();assert.equal(picks,2,'the old result must not continue in a different drop');
+leftBoards=[];batchCtx.startLatestContent();assert.equal(picks,2);
+assert.equal(batchStarts.length,4,'an obsolete or completed weekly entry cannot replay a board');
+console.log('PASS mixed weekly batch follows the selected difficulty, saved moves and the active week');
 const Progression=require('../../public/app/content/progression.js');let contentDate='2026-11-04';const realWindow=Progression.create({getPuzzleDB:()=>({contentStatus:{latestBatch:{availableFrom:'2026-11-02',levels:batchBoards.map(p=>({id:p.id,difficulty:'easy'}))}}}),getState:()=>({completed:{}}),sortedFreeBank:()=>batchBoards,getContentPreviewDate:()=>contentDate,addDaysISO:(date,days)=>new Date(Date.parse(date+'T12:00:00Z')+days*86400000).toISOString().slice(0,10)});assert.equal(realWindow.latestContentIsFresh(),true,'Wednesday retains the original Monday batch window');assert.equal(realWindow.latestContentUnplayed().length,5);contentDate='2026-11-09';assert.equal(realWindow.latestContentIsFresh(),false,'an expired batch does not reappear');
 
 

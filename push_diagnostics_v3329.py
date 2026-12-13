@@ -11,6 +11,7 @@ from urllib.parse import urlparse
 from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 import free_expansion_push as expansion_push
+from backend.content import weekly_push_copy
 
 try:
     from pywebpush import webpush
@@ -291,8 +292,7 @@ def install_push_diagnostics(
         return_players = return_player_ids() if not batch and not tajenka_id else set()
         if batch:
             payload = {
-                "title": "✨ Pondělní balíček je venku",
-                "body": "Pět nových desek právě přistálo. Vrať se do Propletu a vyber si, čím začneš.",
+                **weekly_push_copy(batch),
                 "url": f"{canonical_origin}/?open=free&new={batch.get('id')}&via=push-weekly",
                 "tag": f"proplet-content-{batch.get('id')}",
             }

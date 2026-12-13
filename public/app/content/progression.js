@@ -51,7 +51,19 @@
     function latestContentIsFresh(){const b=latestContentBatch(),today=getContentPreviewDate()||pragueDateISO();if(!b?.availableFrom)return false;return today>=b.availableFrom&&today<=addDaysISO(b.availableFrom,6)}
     function latestContentPuzzles(){
       const batch=latestContentBatch();if(!batch||!latestContentIsFresh())return[];
-      return (batch.levels||[]).map(row=>sortedFreeBank(row.difficulty).find(p=>p.id===row.id)).filter(Boolean);
+      // The drop order belongs to the publisher. Avoid sorting a full bank
+      // once per board, especially when a drop contains several of each kind.
+      const byDifficulty=new Map(),free=getPuzzleDB()?.free;
+      const levels=batch.levels||[];
+      const puzzles=levels.map(row=>{
+        if(!byDifficulty.has(row.difficulty)){
+          const bank=free?.[row.difficulty]||sortedFreeBank(row.difficulty);
+          byDifficulty.set(row.difficulty,new Map(bank.map(p=>[p.id,p])));
+        }
+        return byDifficulty.get(row.difficulty).get(row.id);
+      }).filter(Boolean);
+      // Partial cached data must not look like player completions.
+      return levels.length>5&&puzzles.length!==levels.length?[]:puzzles;
     }
     function latestContentUnplayed(){const state=readState();return latestContentPuzzles().filter(p=>!state.completed?.[`free:${p.id}`])}
     function newContentCount(diff){return latestContentUnplayed().filter(p=>p.difficulty===diff).length}

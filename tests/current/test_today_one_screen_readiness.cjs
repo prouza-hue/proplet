@@ -128,6 +128,8 @@ body.classList.toggle('account-progress-pending',false);
 observers.find(o=>o.targets.includes(body)).callback();flushFrames();
 assert.equal(rendered('free'),undefined,'the weekly entry takes the free-game slot when there is nothing to resume');
 assert.equal(weeklyTile.disabled,false);weeklyTile.click();assert.equal(newsStarts,1);
+newsAction.dataset.weeklyProgress='Hotovo 3 z 18';bannerChanged();flushFrames();
+assert.match(weeklyTile.getAttribute('aria-label'),/Pondělní novinky.*Vybrat obtížnost.*3 z 18/);
 resumeCard.hidden=false;bannerChanged();flushFrames();
 assert.equal(rendered('monday-five'),undefined,'unfinished games take priority even while the weekly offer is available');
 rendered('free').click();assert.equal(freeResumes,1);

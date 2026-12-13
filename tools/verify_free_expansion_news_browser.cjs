@@ -5,9 +5,9 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||process.env.PROPLET_PLAY
 const base=process.env.PROPLET_PREVIEW_ORIGIN||'http://127.0.0.1:8000';
 assert(['127.0.0.1','localhost'].includes(new URL(base).hostname),'loopback app only');
 const output=path.resolve(process.env.PROPLET_QA_OUTPUT||'artifacts/free-expansion-news');
-const release='free-expansion-600-20261102';
-const fixtureDay='2026-11-02';
-const series=[['easy','Snadná','easy.webp'],['medium','Střední','medium.webp'],['hard','Těžká','hard.webp'],
+const release='winter-20261213';
+const fixtureDay='2026-12-13';
+const series=[
  ['hardcore','Mozkožrout','hardcore.webp'],['mozkomor','Mozkomor','mozkomor.webp'],['mozkokalypsa','Mozkokalypsa','mozkokalypsa-series-ochre.svg']];
 const checks=[],errors=[],requests=[],screenshots=[],layouts=[];
 let allPassed=false;
@@ -28,7 +28,7 @@ async function context(browser,{onboarded=true,authenticated=false,holdBudget=fa
   if(authenticated&&!localStorage.getItem('proplet-v2-profile'))localStorage.setItem('proplet-v2-profile',JSON.stringify(profile));
   // Returning veteran already read these older, higher-priority feature notices.
   if(authenticated){
-   for(const id of ['archive-extra-v1','mozkokalypsa-100-v2'])localStorage.setItem('proplet:announcement:'+id+':account:'+profile.id,'1');
+   for(const id of ['archive-extra-v1','mozkokalypsa-100-v2','free-expansion-600-20261102'])localStorage.setItem('proplet:announcement:'+id+':account:'+profile.id,'1');
    localStorage.setItem('proplet:content-release:mk100-v2:account:'+profile.id,'1');
   }
   if(holdBudget&&!sessionStorage.getItem('announcement-qa-initialized')){
@@ -73,7 +73,7 @@ async function load(ctx){
 async function layout(page){
  return page.locator('#freeExpansionRelease').evaluate(dialog=>{
   const box=dialog.getBoundingClientRect(),style=getComputedStyle(dialog),title=dialog.querySelector('h2');
-  const content=[title,...dialog.querySelectorAll('p,strong,button')].map(node=>{
+  const content=[title,...dialog.querySelectorAll('p,strong,b,button')].map(node=>{
    const r=node.getBoundingClientRect();return {text:node.textContent.trim(),left:r.left,right:r.right,top:r.top,bottom:r.bottom,
     width:r.width,height:r.height,fontSize:getComputedStyle(node).fontSize,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};
   });
@@ -82,6 +82,7 @@ async function layout(page){
    background:style.backgroundColor,titleFamily:getComputedStyle(title).fontFamily,content,
    icons:[...dialog.querySelectorAll('.expansion-series img')].map(img=>({src:img.getAttribute('src'),loaded:img.complete&&img.naturalWidth>0})),
    labels:[...dialog.querySelectorAll('.expansion-series strong')].map(node=>node.textContent),
+   counts:[...dialog.querySelectorAll('.expansion-series b')].map(node=>Number(node.textContent)),
    focusedTitle:document.activeElement===title};
  });
 }
@@ -99,20 +100,24 @@ async function layout(page){
  try{
   if(!process.argv.includes('--flows-only')){
   const ctx=await context(browser),page=await load(ctx);
+  const counts=await page.evaluate(keys=>keys.map(key=>puzzleDB.free[key].filter(p=>p.id.startsWith('g6-winter-'+key+'-')).length),series.map(s=>s[0]));
+  check('three extensions available in the active bank',counts.every(n=>n>0));
   for(const theme of ['light','dark'])for(const viewport of [
    {width:320,height:740},{width:390,height:844},{width:690,height:900},{width:840,height:1024},{width:1280,height:900}]){
    await page.setViewportSize(viewport);
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;nav('free');document.querySelector('#difficultyCards [data-play-free="easy"]').focus()},theme);
    check(`native announcement opens ${viewport.width}/${theme}`,await page.evaluate(()=>PropletFreeExpansionRelease.open()));
-   await page.locator('#freeExpansionRelease[open]').waitFor();await page.evaluate(()=>document.fonts.ready);
+   await page.locator('#freeExpansionRelease[open]').waitFor();await page.evaluate(()=>Promise.all([document.fonts.ready,...Array.from(document.querySelectorAll("#freeExpansionRelease img"),i=>i.decode())]));
    const row=await layout(page);row.theme=theme;layouts.push(row);
    check(`dialog contained and readable ${viewport.width}/${theme}`,
     !row.pageOverflow&&!row.dialogOverflow&&row.box.left>=0&&row.box.right<=viewport.width+1&&row.box.top>=0&&row.box.bottom<=viewport.height+1
     &&row.content.every(item=>item.width>0&&item.height>0&&item.scrollWidth<=item.clientWidth+1));
-   check(`six correct loaded icons ${viewport.width}/${theme}`,row.icons.length===6&&row.icons.every((img,i)=>img.loaded&&img.src==='/difficulty/printshop/'+series[i][2]));
+   check(`three correct loaded icons ${viewport.width}/${theme}`,row.icons.length===3&&row.icons.every((img,i)=>img.loaded&&img.src==='/difficulty/printshop/'+series[i][2]));
    check(`approved labels, minimal copy and focus ${viewport.width}/${theme}`,JSON.stringify(row.labels)===JSON.stringify(series.map(s=>s[1]))&&row.focusedTitle
     &&await page.locator('#freeExpansionRelease .eyebrow').count()===0
-    &&await page.locator('#freeExpansionCopy').textContent()==='Po 100 v každé obtížnosti.');
+    &&JSON.stringify(row.counts)===JSON.stringify(counts)
+    &&await page.locator('#freeExpansionTitle').textContent()===counts.reduce((sum,n)=>sum+n)+' nových desek'
+    &&await page.locator('#freeExpansionCopy').textContent()==='Ve Volné hře můžeš pokračovat i tam, kde už bylo hotovo.');
    const file=path.join(output,`announcement-${viewport.width}-${theme}.png`);await page.screenshot({path:file});screenshots.push(file);
    await page.locator('#freeExpansionRelease .expansion-close').click();
    check(`close restores native opener ${viewport.width}/${theme}`,await page.evaluate(()=>document.activeElement?.dataset.playFree==='easy'&&!document.querySelector('#freeExpansionRelease').open));
@@ -126,8 +131,8 @@ async function layout(page){
   check('Escape closes and restores visible Today opener',await page.evaluate(()=>document.activeElement.id==='settingsHeaderBtn'&&!document.querySelector('#freeExpansionRelease').open));
   await page.evaluate(()=>PropletFreeExpansionRelease.open());
   await page.locator('#freeExpansionRelease [data-expansion-play]').click();
-  check('CTA reaches existing six-difficulty selection and focuses its first button',await page.evaluate(()=>currentScreen==='free'
-   &&document.querySelectorAll('#difficultyCards [data-play-free]').length===6&&document.activeElement.dataset.playFree==='easy'
+  check('CTA reaches existing six-difficulty selection and focuses the first expanded difficulty',await page.evaluate(()=>currentScreen==='free'
+   &&document.querySelectorAll('#difficultyCards [data-play-free]').length===6&&document.activeElement.dataset.playFree==='hardcore'
    &&!document.querySelector('#freeExpansionRelease').open));
   // Use the native Settings entry, not the announcement controller shortcut.
   await page.setViewportSize({width:390,height:844});
@@ -138,6 +143,25 @@ async function layout(page){
    check(`manual What is new includes the short 600 note ${theme}`,await page.locator('#releaseNewsDialog .release-news-levels').textContent().then(text=>/600 nových úrovní/.test(text)&&/Po\s+100 v\s+každé obtížnosti/.test(text)));
    const file=path.join(output,`manual-news-390-${theme}.png`);await page.screenshot({path:file});screenshots.push(file);
    await page.locator('#releaseNewsDialog .release-news-close').click();
+  }
+  // Use a non-first board so restarting the series cannot pass as resuming.
+  const saved=await page.evaluate(async()=>{
+   nav('free');
+   await startGame(puzzleDB.free.mozkomor[5],'free');
+   currentGame.path=[...currentGame.puzzle.answers[0].path];submitPath();
+   nav('daily');
+   return getState().inProgress['free:'+currentGame.puzzle.id];
+  });
+  check('pre-existing Mozkomor progress was saved',saved?.found?.length===1&&!!saved.attemptId);
+  for(const [difficulty] of series){
+   check('open direct choice for '+difficulty,await page.evaluate(()=>PropletFreeExpansionRelease.open()));
+   await page.locator('[data-expansion-choice="'+difficulty+'"] img').click();
+   await page.waitForFunction(d=>currentScreen==='game'&&currentGame?.puzzle.difficulty===d,difficulty);
+   check('direct choice starts ordinary Free play for '+difficulty,await page.evaluate(()=>currentGame.mode==='free'&&!document.querySelector('#freeExpansionRelease').open));
+   if(difficulty==='mozkomor')check('direct choice preserves the same board, attempt and solution path',
+    await page.evaluate(s=>currentGame.puzzle.id===s.puzzleId&&currentGame.attemptId===s.attemptId&&currentGame.moves===s.moves
+      &&JSON.stringify(currentGame.found)===JSON.stringify(s.found),saved));
+   await page.evaluate(()=>nav('daily'));
   }
   await ctx.close();
   }
@@ -163,12 +187,12 @@ async function layout(page){
    const state=await returning.evaluate(()=>({screen:currentScreen,profile:getProfile()?.id,completed:getProfile()?.stats?.totalCompleted,
     quiet:PropletFirstSteps.quiet(),mandatory:onboardingMandatory,onboarded:localStorage.getItem('proplet-v3-7-required-onboarding'),
     used:PropletAnnouncements.sessionUsed(),blocked:[...document.querySelectorAll('dialog[open],.modal:not(.hidden),.quality-modal:not(.hidden)')].map(el=>el.id),
-    pending:['archive-extra-v1','mozkokalypsa-100-v2','referrals-v1','november-2026-release-v1','free-expansion-600-20261102'].map(id=>[id,PropletAnnouncements.hasPending(id)])}));
+    pending:['archive-extra-v1','mozkokalypsa-100-v2','referrals-v1','november-2026-release-v1','winter-20261213'].map(id=>[id,PropletAnnouncements.hasPending(id)])}));
    fs.writeFileSync(path.join(output,'automatic-failure.json'),JSON.stringify(state,null,2));
    await returning.screenshot({path:path.join(output,'automatic-failure.png')});throw error;
   }
-  check('eligible returning account automatically receives the new announcement',await returning.evaluate(()=>PropletAnnouncements.sessionUsed()
-   &&localStorage.getItem('proplet:announcement:free-expansion-600-20261102:account:announcement-browser-fixture')==='1'));
+  check('eligible returning account automatically receives the new announcement',await returning.evaluate(release=>PropletAnnouncements.sessionUsed()
+   &&localStorage.getItem('proplet:announcement:'+release+':account:announcement-browser-fixture')==='1',release));
   await returning.locator('#freeExpansionRelease [data-expansion-close]').first().click();
   await returning.reload({waitUntil:'domcontentloaded'});await returning.waitForFunction(()=>window.__announcementAppReady);
   check('same-tab reload preserves automatic one-per-session budget',await returning.evaluate(()=>PropletAnnouncements.sessionUsed()&&!document.querySelector('#freeExpansionRelease[open]')));

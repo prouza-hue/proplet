@@ -533,12 +533,14 @@ with (
     health_fixture["rollingContentReservedThrough"] = "2026-11-23"
     # The additive Gen6 expansion changes only finite bank totals. Normalize
     # its explicitly verified delta before checking the captured API contract.
-    for difficulty, expected in zip(server.FREE_DIFFICULTIES, (500, 500, 500, 400, 250, 200)):
+    winter = dict(hardcore=140, mozkomor=160, mozkokalypsa=140)
+    for difficulty, expected in zip(server.FREE_DIFFICULTIES, (500, 500, 500, 540, 410, 340)):
+        delta = 100 + winter.get(difficulty, 0)
         assert health_fixture['freeBaseLevelCounts'][difficulty] == expected
-        health_fixture['freeBaseLevelCounts'][difficulty] -= 100
+        health_fixture['freeBaseLevelCounts'][difficulty] -= delta
         if difficulty in health_fixture['rollingContentAvailableCounts']:
-            health_fixture['rollingContentAvailableCounts'][difficulty] -= 100
-    assert health_fixture['mozkomorUnlock']['levels'] == 250
+            health_fixture['rollingContentAvailableCounts'][difficulty] -= delta
+    assert health_fixture['mozkomorUnlock']['levels'] == 410
     health_fixture['mozkomorUnlock']['levels'] = 150
     # The new edition adds its own counts/XP and intentionally removes gating.
     assert config_fixture['points'].pop('mozkokalypsa') == 200

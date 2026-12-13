@@ -107,6 +107,7 @@ function create(deps={}){
       mode:game.mode,
       difficulty:game.puzzle.difficulty,
       dailyDate:game.dailyDate||null,
+      ...(game.mode==='free'&&game.contentBatchId?{contentBatchId:game.contentBatchId}:{}),
       ...(game.mode==='daily_special'?{challengeKey:key,contentHash:game.puzzle.meta?.dailySpecialBinding?.contentHash||null,officialChallengeKey:game.puzzle.meta?.dailySpecialBinding?.officialChallengeKey||null}:{}),
       found:game.found.map(item=>({answerIndex:item.answerIndex,word:item.word,colorIndex:item.colorIndex,path:[...item.path]})),
       moves:game.moves||0,

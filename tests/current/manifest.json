@@ -31,6 +31,10 @@
         "runner": "python"
       },
       {
+        "path": "tests/current/test_winter_release.py",
+        "runner": "python"
+      },
+      {
         "path": "tests/current/test_completion_timestamp_http.py",
         "runner": "python"
       },

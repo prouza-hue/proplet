@@ -2,7 +2,7 @@
   "$schema": "./generation-manifest.schema.json",
   "schemaVersion": 1,
   "manifestId": "proplet-runtime-content",
-  "manifestVersion": 6,
+  "manifestVersion": 7,
   "validatorVersion": "proplet-content-s14-v1",
   "provenance": {
     "baselineCommit": "b8de402ad676b823f72a905289945eff6f6b3e6c",
@@ -28,6 +28,12 @@
       "sourceMain": "162a865c724b6c5a5402ccf83d338704d81c2401",
       "manufacturedContentHash": "dc3d73b05dc9ebc59d24b2c22ebed5a8954d1fcd3c29f5a5a38de31d3dcde855",
       "runtimeGeneration": 4
+    },
+    "freeWinterGen6": {
+      "batchId": "winter-20261213",
+      "sourceMain": "ce10e54e5e39566718c913b70522f1c0c91a9077",
+      "manufacturedContentHash": "db0552d7bc750ca3234e62d65383be44a16285c5ce364cf0e614b6cf92664d13",
+      "runtimeGeneration": 4
     }
   },
   "generation": {
@@ -37,15 +43,15 @@
     "generationKey": "gen4-v334-release-candidate",
     "dailyGeneration4From": "2026-08-24",
     "rollingFirstRelease": "2026-08-31",
-    "mozkomorLevels": 250
+    "mozkomorLevels": 410
   },
   "canonicalBuild": {
     "source": {
       "path": "data/puzzles.json",
       "role": "canonical-server-puzzle-source",
-      "sha256": "87f43f7e06202411c9172055b69620f54f9388393b4a9913ad956dd947699a9b",
-      "sizeBytes": 5496622,
-      "gitBlob": "60f95b80af3242020b2256858a42a174696c4dc0"
+      "sha256": "49ab73b7170dbad21755c33fde80ca205db4a37224e8ac035465473e67a62384",
+      "sizeBytes": 6222801,
+      "gitBlob": "10a90d72ac120c843b2d8a8777385d2529de9615"
     },
     "compatibilitySource": {
       "path": "data/archive/v3.33.5/puzzles.json.gz",
@@ -77,9 +83,9 @@
     "output": {
       "path": "public/puzzles.json",
       "role": "public-puzzle-runtime",
-      "sha256": "4515cea2fe24e6f2b447b91e58f754ee81eedcc1c3035db6dc722332a394dc40",
-      "sizeBytes": 4912496,
-      "gitBlob": "1f496a274cd880470bf186cf4f04c79438d920de"
+      "sha256": "7206d7079ba93f5868ee2b76c6349e53b244e1ef728c948674adba23de6f392d",
+      "sizeBytes": 5638675,
+      "gitBlob": "f6aeb22680c96a45234fbfde95a06084b6e6af14"
     },
     "dailyProjection": {
       "cutover": "2026-10-08",
@@ -138,6 +144,13 @@
       "role": "server-only-approved-dated-daily-gen6",
       "sha256": "e70408ef8f05791c8080d0284a471800d39f2f939070430bffdf8994590b9f45",
       "sizeBytes": 527719
+    },
+    {
+      "path": "data/rolling_content_gen6.json",
+      "role": "server-rolling-gen6",
+      "sha256": "604c684e355af64462fa339ae8a96d546a39ad2cee43dad8b0bf96d84575fc76",
+      "sizeBytes": 1003301,
+      "gitBlob": "038b600d36eeac044524d854ac61276e48a45401"
     }
   ],
   "generationInputs": [

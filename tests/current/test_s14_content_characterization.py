@@ -15,6 +15,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
+PRE_WINTER = {
+    "data/puzzles.json": (5_496_622, "87f43f7e06202411c9172055b69620f54f9388393b4a9913ad956dd947699a9b"),
+    "public/puzzles.json": (4_912_496, "4515cea2fe24e6f2b447b91e58f754ee81eedcc1c3035db6dc722332a394dc40"),
+}
+
 EXPECTED_FILES = {
     "data/puzzles.json": (4679666, "aa787d7acc45d868b79d416647f72b12487790b68f8185f7af77bca7efd6f232"),
     "public/puzzles.json": (4095540, "004b623b5f4d506fa10088a46560f625673fa4d97f2ad00c18b32161fe8433d2"),
@@ -42,6 +47,29 @@ for relative_path, (expected_size, expected_hash) in EXPECTED_FILES.items():
         # Verify the reviewed additive release before recovering the exact
         # historical bytes; all original source/output hashes stay protected.
         payload = json.loads(raw)
+        winter = payload.pop("freeWinterRelease")
+        assert winter["batchId"] == "winter-20261213" and winter["totalNewLevels"] == 440
+        assert winter["newLevelCounts"] == {
+            "easy": 0, "medium": 0, "hard": 0, "hardcore": 140, "mozkomor": 160, "mozkokalypsa": 140,
+        }
+        added_winter = []
+        for difficulty, count in winter["newLevelCounts"].items():
+            bank = payload["free"][difficulty]
+            assert payload["freeLevelCounts"][difficulty] == len(bank)
+            if count:
+                tail = bank[-count:]
+                assert [p["id"] for p in tail] == [f"g6-winter-{difficulty}-{i:03d}" for i in range(1, count + 1)]
+                assert all(p["meta"]["releaseBatch"] == winter["batchId"] for p in tail)
+                added_winter.extend(tail)
+                del bank[-count:]
+                payload["freeLevelCounts"][difficulty] = len(bank)
+        released = json.dumps(added_winter, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        assert sha256(released) == winter["releasedContentHash"]
+        assert payload["mozkomorUnlock"]["levels"] == 410
+        payload["mozkomorUnlock"]["levels"] = 250
+        prior = canonical_json(payload)
+        assert (len(prior), sha256(prior)) == PRE_WINTER[relative_path], relative_path
+
         expansion = payload.pop("freeExpansionRelease")
         assert expansion["batchId"] == "free-expansion-600-20261102"
         assert expansion["totalNewLevels"] == 600
