@@ -74,7 +74,7 @@ class Harness:
     def insert(self, table, row):
         with self.lock:
             if table == "push_delivery_log" and any(
-                    old["subscription_id"] == row["subscription_id"] and old["event_key"] == row["event_key"]
+                    old["id"] == row["id"] or (old["subscription_id"] == row["subscription_id"] and old["event_key"] == row["event_key"])
                     for old in self.tables[table]):
                 raise HTTPException(409, "synthetic unique subscription/event conflict")
             self.tables.setdefault(table, []).append(deepcopy(row))
@@ -229,8 +229,14 @@ class ExpansionPushTests(unittest.TestCase):
     def test_monday_size_and_delivery_identity_at_winter_cutover(self):
         for day, size, label in ((14, 5, "Pět nových desek"), (21, 18, "18 nových desek")):
             monday = datetime(2026, 12, day, 8, tzinfo=campaign.TZ)
-            batch = {"id": monday.strftime("%G-W%V"), "availableFrom": monday.date().isoformat(),
-                     "count": size, "levels": [{"id": f"board-{i}"} for i in range(size)]}
+            edition = json.loads((ROOT / "data/rolling_content_gen6.json").read_bytes())
+            batch = next(b for b in edition["batches"] if b["availableFrom"] == monday.date().isoformat())
+            self.assertEqual(len(batch["levels"]), size)
+            state = {"active": monday - timedelta(hours=5), "first_game": monday - timedelta(days=8),
+                     "last_send": None, "last_return": None, "last_weekly": None, "verified": {}}
+            reader = patch("backend.push_cadence.read_activity", return_value={"p:p-both": state})
+            reader.start()
+            self.addCleanup(reader.stop)
             h = self.harness(when=monday, choices={"both": (True, True)}, batch=batch)
             self.assertEqual(h.invoke()["sent"], 1)
             payload = h.messages[0]["payload"]

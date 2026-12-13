@@ -1731,65 +1731,8 @@ install_launch_push(
 def cron_content_push(request: Request, authorization: Optional[str] = Header(default=None)):
     if not CRON_SECRET or authorization != f"Bearer {CRON_SECRET}":
         raise HTTPException(401, "Neplatné cron oprávnění")
-    today = current_prague_date()
-    released, _ = _released_batches(today)
-    batch = released[-1] if released else None
-    if not batch:
-        return {"ok": True, "sent": 0, "message": "Zatím není žádný rolling content batch"}
-    release_date = _parse_content_date(batch.get("availableFrom"))
-    # A weekly cron may be retried later in the same release week, but must never announce
-    # an older drop after the next Monday has begun.
-    if not release_date or not (0 <= (today - release_date).days <= 6):
-        return {"ok": True, "sent": 0, "message": "Tento týden není nový content drop"}
-    if not push_ready():
-        return {"ok": False, "sent": 0, "message": "VAPID není nakonfigurovaný"}
-    if not push_preferences_schema_ready():
-        return {"ok": False, "sent": 0, "message": "Notifications v2 migrace ještě není nasazená", "migrationReady": False}
-    subscriptions = db_request("GET", "push_subscriptions", params={"select": "*", "content_enabled": "eq.true"})
-    event_key = f"content:{batch.get('id')}"
-    payload = {
-        **domain_content.weekly_push_copy(batch),
-        "url": f"https://hrajproplet.cz/?open=free&new={batch.get('id')}&via=push-content",
-        "tag": f"proplet-{event_key}",
-    }
-    sent = failed = removed = duplicate = 0
-    for sub in subscriptions:
-        delivery_id = _reserve_push_delivery(sub, event_key, "content")
-        if not delivery_id:
-            duplicate += 1
-            continue
-        info = {"endpoint": sub.get("endpoint"), "keys": {"p256dh": sub.get("p256dh"), "auth": sub.get("auth")}}
-        try:
-            webpush(subscription_info=info, data=json.dumps({**payload, "deliveryId": delivery_id}, ensure_ascii=False), vapid_private_key=VAPID_PRIVATE_KEY, vapid_claims={"sub": VAPID_SUBJECT}, ttl=86400)
-        except Exception as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            try:
-                db_delete("push_delivery_log", id=delivery_id)  # send did not succeed; a later cron may retry
-            except Exception:
-                pass
-            if status in (404, 410):
-                try:
-                    db_delete("push_subscriptions", id=sub["id"]); removed += 1
-                except Exception:
-                    pass
-            else:
-                failed += 1
-                logger.warning("Content push failed for subscription %s: %s", sub.get("id"), exc)
-            continue
-        sent += 1
-        try:
-            db_update("push_delivery_log", {"id": delivery_id}, {"status": "sent", "sent_at": datetime.now(TZ).isoformat()})
-        except Exception as exc:
-            # Keep the unique pending reservation. It is safer to miss bookkeeping than to
-            # duplicate a notification that the push provider already accepted.
-            logger.warning("Content push sent but delivery ledger update failed for %s: %s", sub.get("id"), exc)
-    return {
-        "ok": failed == 0,
-        "batch": batch.get("id"),
-        "releaseDate": batch.get("availableFrom"),
-        "sent": sent, "failed": failed, "removed": removed, "duplicate": duplicate,
-        "migrationReady": True,
-    }
+    # Only the single audited morning route may reserve automatic notifications.
+    return {"ok": True, "sent": 0, "skipped": "superseded-by-daily-push-v2"}
 
 
 @app.get("/api/health")
@@ -5591,42 +5534,8 @@ def push_unsubscribe(
 def cron_daily_push(request: Request, authorization: Optional[str] = Header(default=None)):
     if not CRON_SECRET or authorization != f"Bearer {CRON_SECRET}":
         raise HTTPException(401, "Neplatné cron oprávnění")
-    today = current_prague_date().isoformat()
-    snapshot = save_quality_snapshot_if_monday()
-    try:
-        housekeeping = db_rpc("proplet_launch_housekeeping")
-    except HTTPException:
-        housekeeping = None
-    if not push_ready():
-        return {"ok": False, "sent": 0, "message": "VAPID není nakonfigurovaný", "qualitySnapshot": snapshot, "housekeeping": housekeeping}
-    completed = {r.get("player_id") for r in db_select("results", mode="daily", daily_date=today)}
-    subscriptions = db_select("push_subscriptions")
-    sent = failed = removed = 0
-    payload = json.dumps({
-        "title": "☀️ Nový Proplet je tady",
-        "body": "Dnešní výzva čeká. Propleteš ji čistě?",
-        "url": "/?open=daily", "tag": f"proplet-daily-{today}"
-    }, ensure_ascii=False)
-    for sub in subscriptions:
-        if sub.get("daily_enabled", True) is False:
-            continue
-        if sub.get("player_id") in completed:
-            continue
-        info = {"endpoint": sub.get("endpoint"), "keys": {"p256dh": sub.get("p256dh"), "auth": sub.get("auth")}}
-        try:
-            webpush(subscription_info=info, data=payload, vapid_private_key=VAPID_PRIVATE_KEY, vapid_claims={"sub": VAPID_SUBJECT}, ttl=43200)
-            sent += 1
-        except Exception as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in (404, 410):
-                try:
-                    db_delete("push_subscriptions", id=sub["id"]); removed += 1
-                except Exception:
-                    pass
-            else:
-                failed += 1
-                logger.warning("Push failed for subscription %s: %s", sub.get("id"), exc)
-    return {"ok": True, "date": today, "sent": sent, "failed": failed, "removed": removed, "qualitySnapshot": snapshot, "housekeeping": housekeeping}
+    # Only the single audited morning route may reserve automatic notifications.
+    return {"ok": True, "sent": 0, "skipped": "superseded-by-daily-push-v2"}
 
 
 @app.get("/api/leaderboard")
