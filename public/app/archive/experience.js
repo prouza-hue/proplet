@@ -12,16 +12,22 @@ function archiveArt(){return '<img class="archive-art" src="/assets/archive/arch
 
 let configuration=null,installed=false,appReady=false,recovery=null,bank=null,loading=null,archiveState={diff:'easy',filter:'all',query:'',page:0},modalFocus=null;
 const STORE='proplet:archive-progress:v2',entries=new Map();
-let claimsState={identity:'',status:'unknown',claims:{},completed:new Set()},claimsFlight=null;
+let claimsState={identity:'',status:'unknown',claims:{},completed:new Set()},claimsFlight=null,nextRequest=null;
 const identity=()=>{const p=getProfile();return p?.id&&p?.token?p.id+':'+p.token:'guest';};
 function read(scope=playerScope()){try{return {progress:{},...JSON.parse(localStorage.getItem(STORE+':'+scope)||'{}')}}catch{return {progress:{}}}}
 function write(s,scope=playerScope()){localStorage.setItem(STORE+':'+scope,JSON.stringify(s))}
 const puzzleId=p=>typeof p==='string'?p:p.puzzleId||p.id||p.puzzle?.id;
 const row=p=>entries.get(puzzleId(p))||bank?.boards.find(b=>b.puzzleId===puzzleId(p));
-const slot=p=>row(p)?.rewardSlotKey;
 const completion=(p,state=getState(),claims=currentClaims())=>state.completed['free:'+puzzleId(p)]||(claims.completed.has(puzzleId(p))?{}:null);
-function currentClaims(){const id=identity();if(claimsState.identity!==id)claimsState={identity:id,status:id==='guest'?'guest':'unknown',claims:{},completed:new Set()};return claimsState;}
-const paid=p=>{const state=currentClaims();return state.status==='ready'?!!state.claims[slot(p)]:null;};
+function currentClaims(){
+ const id=identity();
+ if(claimsState.identity!==id){
+  claimsFlight=null;
+  claimsState={identity:id,status:id==='guest'?'guest':'unknown',claims:{},completed:new Set()};
+ }
+ return claimsState;
+}
+const paid=(r,state=currentClaims())=>state.status==='ready'&&historyKnown(state)?!!state.claims[r.rewardSlotKey]:null;
 // No speculative XP enters local statistics. Only a server result receipt credits it.
 function reward(){return 0;}
 function freshPuzzle(entry){
@@ -74,12 +80,85 @@ async function refreshClaims({force=false}={}){
  state.status='loading';
  const flight={identity:id,promise:null};claimsFlight=flight;
  flight.promise=api('/api/archive/claims',{authProfile:owner}).then(data=>{
-  if(identity()!==id)return currentClaims();
-  if(data?.editionId!==(bank?.editionId||'free-gen3-v1')||!data?.claims||!Array.isArray(data.completedPuzzleIds))throw Error('Neúplný přehled odměn');
+  if(claimsFlight!==flight||identity()!==id)return currentClaims();
+  if(data?.editionId!==EDITION||!data?.claims||typeof data.claims!=='object'||Array.isArray(data.claims)||!Array.isArray(data.completedPuzzleIds)||data.completedPuzzleIds.some(p=>typeof p!=='string'||!p))throw Error('Neúplný přehled odměn');
   claimsState={identity:id,status:'ready',claims:data.claims,completed:new Set(data.completedPuzzleIds)};return claimsState;
- }).catch(()=>{if(identity()===id)claimsState={identity:id,status:'unavailable',claims:{},completed:new Set()};return currentClaims();})
+ }).catch(()=>{if(claimsFlight===flight&&identity()===id)claimsState={identity:id,status:'unavailable',claims:{},completed:new Set()};return currentClaims();})
  .finally(()=>{if(claimsFlight===flight)claimsFlight=null;if(installed&&currentScreen==='archive')renderGrid();});
  return flight.promise;
+}
+// A historical XP slot can be paid while the corresponding G3 puzzle is still new.
+// Count exact board IDs, including local completions waiting in the sync queue.
+function historyKnown(claims){
+ if(claims.status==='guest')return !getProfile()?.id;
+ return claims.status==='ready'&&window.navigator?.onLine!==false;
+}
+function remaining(diff,localState){
+ if(!installed)return null;
+ if(diff!==undefined&&!Object.hasOwn(labels,diff))return 0;
+ const claims=currentClaims();
+ if(!bank||!historyKnown(claims))return null;
+ const state=localState||getState();
+ let count=0;
+ for(const r of bank.boards)if((diff===undefined||r.difficulty===diff)&&!completion(r,state,claims))count++;
+ return count;
+}
+function updateArchiveLink(localState){
+ const note=q('#axPlayArchive small');
+ if(!note||currentScreen!=='free')return;
+ const n=remaining(undefined,localState);
+ const copy=n===null?'':n===0?'Všechny desky hotové':n===1?'Zbývá 1 deska':n<5?'Zbývají '+n+' desky':'Zbývá '+n+' desek';
+ if(note.textContent!==copy)note.textContent=copy;
+}
+function notifyProgress(){
+ if(!installed)return;
+ updateArchiveLink();
+ document.dispatchEvent?.(new CustomEvent('proplet:archive-progress'));
+}
+async function prepareContinuation({force=false}={}){
+ if(!installed)return false;
+ const owner=identity(),known=!!bank&&historyKnown(currentClaims());
+ if(known&&!force)return true;
+ try{await Promise.all([loadBank(),refreshClaims({force})]);}
+ catch{return false;}
+ if(owner!==identity())return false;
+ notifyProgress();
+ return historyKnown(currentClaims());
+}
+function nextBoard(diff){
+ const claims=currentClaims(),state=getState();
+ let first,resume,latest=-1;
+ for(const r of bank.boards){
+  if(r.difficulty!==diff||completion(r,state,claims))continue;
+  if(!first||r.level<first.level)first=r;
+  const saved=state.inProgress?.['free:'+r.puzzleId];
+  if(saved&&saved.puzzleId===r.puzzleId&&saved.mode==='free'&&(saved.savedAt||0)>latest){
+   resume=r;latest=saved.savedAt||0;
+  }
+ }
+ return resume||first;
+}
+async function startNext(diff,{isCurrent=()=>true,source}={}){
+ if(!installed||!Object.hasOwn(labels,diff)||nextRequest||!isCurrent())return null;
+ const request={},owner=identity();
+ nextRequest=request;
+ const active=()=>nextRequest===request&&owner===identity()&&isCurrent();
+ try{
+  // Another device may have finished the offered board since the link appeared.
+  const ready=await prepareContinuation({force:true});
+  if(!active())return null;
+  if(!ready){showToast('Postup v Archivu teď nelze ověřit. Zkus to znovu po připojení.');return null;}
+  const r=nextBoard(diff);
+  if(!r)return null;
+  const archiveCurrent=()=>active()&&historyKnown(currentClaims())&&!completion(r);
+  const started=await start(r.puzzleId,{archiveCurrent,source});
+  if(!started)return null;
+  archiveState={diff,filter:'all',page:Math.floor((r.level-1)/40),query:''};
+  const win=q('#winModal');
+  win?.classList.add('hidden');win?.classList.remove('ax-archive-result');
+  return r.puzzleId;
+ }catch(error){if(active())showToast(error.message);return null;}
+ finally{if(nextRequest===request)nextRequest=null;}
 }
 function adoptGuest(scope){
  const guest=read('guest'),target=read(scope);target.progress={...guest.progress,...target.progress};write(target,scope);localStorage.removeItem(STORE+':guest');
@@ -129,7 +208,9 @@ function resultConfirmed(rec,receipt,owner){
  const g=currentGame;
  if(g?.puzzle?.id===rec.puzzleId&&g?.resultRecord?.attemptId===rec.attemptId&&g.archiveScope===owner.id){g.archiveAward=receipt.awardedPoints;renderResult(g);}
  if(installed&&currentScreen==='archive')renderGrid();
- refreshClaims({force:true}).catch(()=>{});
+ // A valid receipt already updates the current ledger. Refresh again on the
+ // next explicit continuation rather than spending two requests per puzzle.
+ if(claims.status!=='ready'&&(currentScreen==='free'||currentScreen==='archive'))prepareContinuation({force:true});
 }
 // One structure for every discovery destination. The action is an actual button;
 // the surrounding article is never a second, ambiguous hit target.
@@ -159,11 +240,12 @@ function placePlayExtra(card){
  if(card.nextElementSibling!==archive)archive.before(card);
  return true;
 }
-function free(){
+function free(localState){
  if(!installed)return;
  const root=q('#screen-free');if(!root)return;
  // Order is intentional: fresh content, current difficulties, Tajenka, Archive.
- if(!q('#axPlayArchive')){const el=document.createElement('div');el.id='axPlayArchive';el.innerHTML=root.classList.contains('play-compact')?'<button type="button" class="play-browse-link play-archive-link" data-archive-action="open"><span>Archiv</span><small>800 desek</small><span aria-hidden="true">→</span></button>':archiveEntry();(q('#playBrowseLinks')||root).append(el);}
+ if(!q('#axPlayArchive')){const el=document.createElement('div');el.id='axPlayArchive';el.innerHTML=root.classList.contains('play-compact')?'<button type="button" class="play-browse-link play-archive-link" data-archive-action="open">'+archiveArt()+'<span>Archiv<span class="ax-subtitle">Původní desky ve&nbsp;4&nbsp;obtížnostech</span></span><small></small><span aria-hidden="true">→</span></button>':archiveEntry();const links=q('#playBrowseLinks');if(links)links.prepend(el);else root.append(el);}
+ updateArchiveLink(localState);
  // The native play card keeps its next/resume level beside the action.
 }
 function seed(){
@@ -209,15 +291,19 @@ async function install(){
  }});
  document.addEventListener('click',onClick);
  document.addEventListener('proplet:account-changed',()=>{
-  currentClaims();closeModal();
+  nextRequest=null;currentClaims();closeModal();
   if(currentGame?.puzzle?.meta?.archiveExperience&&currentGame.archiveScope!==playerScope()){
    stopTimer();currentGame=null;q('#winModal')?.classList.add('hidden');q('#axResultStatus')?.remove();
    if(currentScreen==='game')nav('archive',{replace:true});
   }
-  refreshClaims({force:true});home();if(currentScreen==='archive')renderArchive();
+  home();notifyProgress();refreshOnReturn();if(currentScreen==='archive')renderArchive();
  });
- window.addEventListener('online',()=>{refreshClaims({force:true});});
- refreshClaims();
+ window.addEventListener('online',refreshOnReturn);
+ window.addEventListener('offline',()=>{notifyProgress();if(currentScreen==='archive')renderGrid();});
+ window.addEventListener('pageshow',refreshOnReturn);
+ window.addEventListener('focus',refreshOnReturn);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshOnReturn();});
+ if(currentScreen==='free')prepareContinuation();
  document.addEventListener('input',e=>{if(e.target.id==='axSearch'){archiveState.query=e.target.value.replace(/[^0-9]/g,'');archiveState.page=0;renderGrid();}});
  document.addEventListener('keydown',e=>{if(q('#archiveExperienceModal').classList.contains('hidden'))return;if(e.key==='Escape'){e.stopImmediatePropagation();closeModal();}if(e.key==='Tab'){const nodes=all('#archiveExperienceModal button,#archiveExperienceModal select,#archiveExperienceModal input');const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}},true);
  if(appReady)revealReadyArchive();
@@ -238,7 +324,15 @@ function recoverInstall(){
 document.addEventListener?.('proplet:ready',()=>{appReady=true;if(installed)revealReadyArchive();else return recoverInstall();},{once:true});
 document.addEventListener?.('proplet:screen-changed',recoverInstall);
 window.addEventListener?.('online',recoverInstall);
-function screen(name,previous){if(installed&&name==='archive'){if(previous!=='archive')refreshClaims({force:true});renderArchive();}}
+function refreshOnReturn(){
+ if(nextRequest)return;
+ if(currentScreen==='free'||currentScreen==='archive'||(currentGame?.finished&&currentGame.mode==='free'&&currentScreen==='game'&&bank))prepareContinuation({force:true});
+}
+function screen(name,previous){
+ if(!installed)return;
+ if(name==='free'&&previous!=='free')prepareContinuation({force:true});
+ if(name==='archive'){if(previous!=='archive')refreshClaims({force:true});renderArchive();}
+}
 async function renderArchive(){
  const root=q('#screen-archive');
  if(!bank){root.innerHTML='<div class="ax-loading">Otevírám Archiv…</div>';try{await loadBank()}catch(e){root.innerHTML='<h1>Archiv počká.</h1><p>Nepodařilo se načíst desky. Tvůj postup zůstává uložený.</p><button class="primary-btn" data-archive-action="retry">Zkusit znovu</button>';return;}}
@@ -251,11 +345,15 @@ async function renderArchive(){
 function renderGrid(){
  if(!q('#axBoardResults')||!bank)return;
  const claims=currentClaims(),localState=getState(),{diff,filter,query}=archiveState;
- const rewardFilter=q('[data-archive-filter="reward"]');if(rewardFilter){rewardFilter.disabled=claims.status!=='ready';rewardFilter.title=claims.status==='ready'?'':'Dostupnost odměn ověříme po připojení k účtu.';}
- const list=bank.boards.filter(r=>r.difficulty===diff&&(!query||String(r.level).includes(query))).filter(r=>filter==='unplayed'?!completion(r,localState,claims):filter==='reward'?paid(r)===false:true);
+ const known=historyKnown(claims),verified=known&&claims.status==='ready';
+ const unplayedFilter=q('[data-archive-filter="unplayed"]'),rewardFilter=q('[data-archive-filter="reward"]');
+ if(unplayedFilter){unplayedFilter.disabled=!known;unplayedFilter.title=known?'':'Postup ověříme po připojení k účtu.';}
+ if(rewardFilter){rewardFilter.disabled=!verified;rewardFilter.title=verified?'':'Dostupnost odměn ověříme po připojení k účtu.';}
+ const blocked=filter==='unplayed'&&!known||filter==='reward'&&!verified;
+ const list=blocked?[]:bank.boards.filter(r=>r.difficulty===diff&&(!query||String(r.level).includes(query))).filter(r=>filter==='unplayed'?!completion(r,localState,claims):filter==='reward'?paid(r,claims)===false:true);
  const pages=Math.max(1,Math.ceil(list.length/40));archiveState.page=Math.min(archiveState.page,pages-1);const offset=archiveState.page*40;
- const notice=claims.status==='ready'?'':claims.status==='guest'?'Hraj i bez účtu. XP ověříme po přihlášení.':claims.status==='loading'?'Ověřuji historické odměny…':'Odměny teď nelze ověřit. Hrát můžeš dál; XP potvrdí server po připojení.';
- q('#axBoardResults').innerHTML=(notice?'<p class="ax-legend" role="status">'+notice+'</p>':'')+'<div class="ax-board-grid">'+list.slice(offset,offset+40).map(r=>{const done=!!completion(r,localState,claims),claimed=paid(r),progress=localState.inProgress['free:'+r.puzzleId],xp=claimed===true?'XP získáno':claimed===false?'+'+r.rewardXp+' XP':claims.status==='guest'?'Hrát':'XP neověřeny';return '<button class="ax-board '+(claimed===true?'ax-paid':'')+'" data-archive-board="'+r.puzzleId+'" aria-label="'+labels[diff]+' deska '+r.level+', '+(done?'odehráno':progress?'rozehráno':'nehráno')+', '+xp+'">'+(done?'<i>'+ico('check')+'</i>':progress?'<i class="ax-progress-dot"></i>':'')+'<strong>'+r.level+'</strong><span>'+(progress?'Rozehráno':xp)+'</span></button>';}).join('')+(list.length?'':'<p class="ax-empty">'+(filter==='reward'&&claims.status!=='ready'?'Odměny nejdřív potřebujeme ověřit. Vyber zatím filtr Všechny.':'Zkus jiné číslo nebo filtr.')+'</p>')+'</div><div class="ax-grid-foot"><span>'+(list.length?(offset+1)+'–'+Math.min(offset+40,list.length)+' z '+list.length:'Žádné desky')+'</span><div><button data-archive-page="-1" aria-label="Předchozí desky" '+(archiveState.page===0?'disabled':'')+'>'+ico('back')+'</button><span>'+(archiveState.page+1)+' / '+pages+'</span><button data-archive-page="1" aria-label="Další desky" '+(archiveState.page===pages-1?'disabled':'')+'>'+ico('arrow')+'</button></div></div>';
+ const notice=verified?'':known?'Hraj i bez účtu. XP ověříme po přihlášení.':claims.status==='loading'?'Ověřuji postup a odměny…':'Postup na účtu a odměny teď nelze ověřit. Hrát můžeš dál. XP potvrdí server po připojení.';
+ q('#axBoardResults').innerHTML=(notice?'<p class="ax-legend" role="status">'+notice+'</p>':'')+'<div class="ax-board-grid">'+list.slice(offset,offset+40).map(r=>{const done=!!completion(r,localState,claims),claimed=paid(r,claims),progress=localState.inProgress['free:'+r.puzzleId],xp=claimed===true?'XP získáno':claimed===false?'+'+r.rewardXp+' XP':claims.status==='guest'?'Hrát':'XP neověřeny';return '<button class="ax-board '+(claimed===true?'ax-paid':'')+'" data-archive-board="'+r.puzzleId+'" aria-label="'+labels[diff]+' deska '+r.level+', '+(done?'odehráno':progress?'rozehráno':known?'nehráno':'postup neověřen')+', '+xp+'">'+(done?'<i>'+ico('check')+'</i>':progress?'<i class="ax-progress-dot"></i>':'')+'<strong>'+r.level+'</strong><span>'+(progress?'Rozehráno':xp)+'</span></button>';}).join('')+(list.length?'':'<p class="ax-empty">'+(blocked?'Vyber zatím filtr Všechny.':'Zkus jiné číslo nebo filtr.')+'</p>')+'</div><div class="ax-grid-foot"><span>'+(list.length?(offset+1)+'–'+Math.min(offset+40,list.length)+' z '+list.length:'Žádné desky')+'</span><div><button data-archive-page="-1" aria-label="Předchozí desky" '+(archiveState.page===0?'disabled':'')+'>'+ico('back')+'</button><span>'+(archiveState.page+1)+' / '+pages+'</span><button data-archive-page="1" aria-label="Další desky" '+(archiveState.page===pages-1?'disabled':'')+'>'+ico('arrow')+'</button></div></div>';
 }
 function modal(html,kind=''){
  const m=q('#archiveExperienceModal');if(m.classList.contains('hidden')){modalFocus=document.activeElement;document.body.dataset.axOldOverflow=document.body.style.overflow;document.body.style.overflow='hidden';}
@@ -267,17 +365,18 @@ function detail(id){
  const r=row(id);if(!r)return;const done=completion(r),progress=getState().inProgress['free:'+id],earned=paid(r),guest=!getProfile()?.token;
  const heading=earned===true?'Odměna už je tvoje':earned===false?'Čeká na tebe '+r.rewardXp+' XP':guest?'Zahraj si i bez účtu':'Odměna zatím není ověřená';
  const copy=earned===true?'Historickou odměnu za tuto úroveň už máš získanou. Desku si přesto můžeš zahrát kdykoli.':earned===false?'Tuhle odměnu ještě nemáš. Novější desky se počítají zvlášť.':guest?'Výsledek uložíme v tomto zařízení. Dostupnost historické odměny ověříme po přihlášení.':'Přehled odměn se nepodařilo načíst. Hrát můžeš; XP potvrdí server po připojení.';
- modal('<div class="ax-detail-heading">'+difficultyIconMarkup(r.difficulty,'ax-detail-art')+'<div><h2 id="axModalTitle">Deska '+r.level+'</h2><p>'+labels[r.difficulty]+' (Archiv)</p></div></div><div class="ax-detail-reward"><strong>'+heading+'</strong><p>'+copy+'</p></div><p class="ax-detail-state">'+(progress?'Rozehráno, '+progress.found.length+' slov nalezeno':done?'Tuto desku už máš odehranou.':'Tuto desku jsi ještě nehrál.')+'</p><button class="primary-btn big" data-archive-start="'+id+'">'+(progress?'Pokračovat':done?'Zahrát znovu':'Hrát desku '+r.level)+' →</button>','ax-detail');
+ modal('<div class="ax-detail-heading">'+difficultyIconMarkup(r.difficulty,'ax-detail-art')+'<div><h2 id="axModalTitle">Deska '+r.level+'</h2><p>'+labels[r.difficulty]+' (Archiv)</p></div></div><div class="ax-detail-reward"><strong>'+heading+'</strong><p>'+copy+'</p></div><p class="ax-detail-state">'+(progress?'Rozehráno, '+progress.found.length+' slov nalezeno':done?'Tuto desku už máš odehranou.':historyKnown(currentClaims())?'Tuto desku jsi ještě nehrál.':'Postup na účtu se zatím nepodařilo ověřit.')+'</p><button class="primary-btn big" data-archive-start="'+id+'">'+(progress?'Pokračovat':done?'Zahrát znovu':'Hrát desku '+r.level)+' →</button>','ax-detail');
 }
 function snapshot(g){const r=row(g.puzzle);return {solutionPolicyRevision:r.solutions.solutionPolicyRevision,found:g.found.map(f=>({word:f.word,path:[...f.path]})),revealed:g.archiveHints||[]};}
 function contract(g){return window.PropletArchiveSolutions.create(row(g.puzzle).puzzle,row(g.puzzle).solutions);}
 function choose(g,solutionId){g.puzzle.answers=structuredClone(row(g.puzzle).solutions.solutionSets[solutionId]);g.found.forEach(f=>{f.answerIndex=g.puzzle.answers.findIndex(a=>a.word===f.word&&samePath(a.path,f.path))});}
 function beforeSubmit(g,word,path){if(!g?.puzzle?.meta?.archiveExperience)return;const out=contract(g).submit(snapshot(g),word,path);if(out.accepted)choose(g,out.solutionIds[0]);}
 function hintUsed(g,pick,level){if(!g?.puzzle?.meta?.archiveExperience)return;g.archiveHints||=[];const hint={level,targetLength:pick.a.word.length,shownPath:pick.a.path.slice(0,level===1?1:level===2?3:pick.a.path.length)};if(level===3)hint.shownWord=pick.a.word;g.archiveHints.push(hint);}
-async function start(id){
- const owner=identity(),r=await loadEntry(id);if(owner!==identity())return;const p=freshPuzzle(r),saved=read().progress[id];
+async function start(id,{archiveCurrent,source}={}){
+ const owner=identity(),r=await loadEntry(id);if(owner!==identity()||(archiveCurrent&&!archiveCurrent()))return false;const p=freshPuzzle(r),saved=read().progress[id];
  if(saved){const c=window.PropletArchiveSolutions.create(r.puzzle,r.solutions),status=c.restore(saved);if(status.ok){p.answers=structuredClone(r.solutions.solutionSets[status.solutionIds[0]]);const state=getState(),progress=state.inProgress['free:'+id];if(progress){progress.found.forEach(f=>{f.answerIndex=p.answers.findIndex(a=>a.word===f.word&&samePath(a.path,f.path))});saveState(state);}}}
- closeModal();await startGame(p,'free',null,{archive:true});
+ closeModal();
+ return startGame(p,'free',null,{archive:true,archiveCurrent,archiveSource:source||'catalog'});
 }
 function prepareCompletion(g){const result=contract(g).evaluate(snapshot(g));if(!result.ok||!result.completed)throw Error('Archive solution is not a complete approved cover');g.archiveSolution={editionId:bank.editionId,solutionPolicyRevision:bank.solutionPolicyRevision,found:result.state.found};}
 function postWin(){q('#winModal').classList.add('hidden');q('#winModal').classList.remove('ax-archive-result');nav('archive',{replace:true});}
@@ -318,7 +417,7 @@ async function onClick(e){
  if(action==='rankings'){nav('leaderboard');return}
  if(action==='team'){if(window.PropletWeeklyCompetition){window.PropletWeeklyCompetition.open();return;}nav('leaderboard');await rankingsOrchestration().openWeeklyTeams();q('#xpRankingTitle')?.scrollIntoView({block:'start',behavior:'smooth'});}
 }
-window.PropletArchiveExperience={configure,isEnabled:()=>installed,announcement,refreshClaims,resultConfirmed,renderResult,adoptGuest,install,home,free,placePlayExtra,screen,reward,beforeSubmit,hintUsed,prepareCompletion,postWin,isTarget,loadBank,start,renderArchive,closeModal};
+window.PropletArchiveExperience={configure,isEnabled:()=>installed,announcement,refreshClaims,resultConfirmed,renderResult,adoptGuest,install,home,free,placePlayExtra,screen,reward,beforeSubmit,hintUsed,prepareCompletion,postWin,isTarget,loadBank,start,renderArchive,closeModal,remaining,prepareContinuation,startNext};
 })();
 
 

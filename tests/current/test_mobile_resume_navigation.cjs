@@ -70,12 +70,19 @@ async function resume(){
   const before=JSON.stringify(saved);let started=null,syncCalls=0;
   const context={getState:()=>saved,allowAccountGameStart:()=>true,freeOrder:()=>({enabled:()=>true,ready:()=>true,sync:async()=>{syncCalls++;}}),getProfile:()=>({token:'fixture'}),navigator:{onLine:true},showToast:message=>{throw new Error(message)},startGame:(puzzle,mode,date)=>{started={puzzle,mode,date}}};
   vm.createContext(context);
-  vm.runInContext(extract('function resumableFreePuzzle(','async function archivedFreePuzzle(')+extract('async function startFree(diff){','function showStarterDailyNudge(){'),context);
+  vm.runInContext(extract('function resumableFreePuzzle(','async function archivedFreePuzzle(')+extract('async function startFree(','function showStarterDailyNudge(){'),context);
   assert.equal(context.resumableFreePuzzle('hard',[other,target]).id,target.id);
   context.freeProgress=diff=>({resume:context.resumableFreePuzzle(diff,[other,target]),nextUnsolved:other,list:[other,target]});
   await context.startFree('hard');assert.equal(syncCalls,1);assert.equal(started.puzzle.id,target.id);assert.equal(started.puzzle.meta.level,319);assert.equal(started.mode,'free');assert.equal(started.date,null);assert.equal(JSON.stringify(saved),before,'resume selection must preserve saved words and elapsed time');
   // A completed saved board must no longer override the next candidate.
   saved.completed['free:'+target.id]={puzzleId:target.id};assert.equal(context.resumableFreePuzzle('hard',[other,target]),null);
+  // A sync between viewing the result and continuing may finish the last board.
+  started=null;let destination;
+  context.freeProgress=()=>({resume:null,nextUnsolved:null,list:[other,target]});
+  context.nav=screen=>{destination=screen};
+  await context.startFree('hard',{nextOnly:true});
+  assert.equal(destination,'free');assert.equal(started,null);
+  await context.startFree('hard');assert.equal(started.puzzle.id,other.id,'explicit replay remains available');
 }
 function startup(){
  for(const screen of ['daily','free','leaderboard','monthly','weekly','profile','archive','game']){

@@ -211,6 +211,14 @@
         "runner": "node"
       },
       {
+        "path": "tests/current/test_archive_continuation.cjs",
+        "runner": "node"
+      },
+      {
+        "path": "tests/current/test_archive_analytics.py",
+        "runner": "python"
+      },
+      {
         "path": "tests/current/test_announcement_queue.cjs",
         "runner": "node"
       },

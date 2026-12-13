@@ -94,7 +94,7 @@
       const evaluate=()=>{
         let g;
         try{g=currentGame}catch{return null}
-        if(!g?.finished||g.mode!=='free'||g.postStarterWarmup)return null;
+        if(!g?.finished||g.mode!=='free'||g.postStarterWarmup||g.puzzle?.meta?.archiveExperience)return null;
     
         const forced=previewOverride();
         const source=forced||g.puzzle?.difficulty;
@@ -112,6 +112,8 @@
           const recent=records.slice(-WINDOW_SIZE);
           const fast=recent.filter(r=>r.cleanSolve===true&&Number(r.elapsedMs||Infinity)<=rule.thresholdMs).length;
           if(fast<FAST_REQUIRED)return null;
+          // Keep the completion route visible when this difficulty runs out.
+          if(typeof freeProgress==='function'&&!freeProgress(source).nextUnsolved)return null;
           return {source,target:rule.target,thresholdMs:rule.thresholdMs,count,fast,forced:false};
         }
         return {source,target:rule.target,thresholdMs:rule.thresholdMs,count,fast:FAST_REQUIRED,forced:true};

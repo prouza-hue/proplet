@@ -154,7 +154,9 @@
     setClass(primary,'result-secondary-action',false);
     if(protectedFlow){restorePrimaryHandler(primary);return;}
     const daily=game?.mode==='daily',special=game?.mode==='daily_special',tajenka=game?.mode==='tajenka'||recap;
-    if(daily&&!recap){
+    const offerExtra=daily&&extra&&!extra.classList.contains('hidden')&&!extra.hidden;
+    const offerFree=daily&&game.justCompleted&&!game.isReplay&&!offerExtra&&!recap;
+    if(daily&&!recap&&!offerFree){
       setText(primary,'Zpět na Dnes');
       if(typeof closeWinToMenu==='function'){
         const previous=primaryHandlers.get(primary);
@@ -163,10 +165,10 @@
       }
     }else{
       restorePrimaryHandler(primary);
+      if(offerFree){setText(primary,'Přejít do Volné hry');if(menu)setText(menu,'Zpět na Dnes')}
       if((special||tajenka)&&!recap)setText(primary,'Zpět na Dnes');
     }
-    if(menu&&(daily||special||tajenka))menu.hidden=true;
-    const offerExtra=daily&&extra&&!extra.classList.contains('hidden')&&!extra.hidden;
+    if(menu&&(daily||special||tajenka))menu.hidden=!offerFree;
     if(offerExtra){
       setClass(primary,'result-secondary-action',true);
       if(primary.parentElement!==secondary||secondary.firstElementChild!==primary)secondary.prepend(primary);
