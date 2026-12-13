@@ -37,3 +37,45 @@ assert.equal(ctx.analyticsHeaders()['X-Proplet-Acquisition-ad'],undefined,'Trans
 
 const callbackConsent=marketing({storage,now:()=>now,enabled:()=>false,load(){throw Error('OAuth must not load Pixel')},send(){throw Error('OAuth must not send Pixel')},revoke(){}});
 callbackConsent.choose('granted');assert.equal(callbackConsent.consented(),true);assert.equal(callbackConsent.allowed(),false,'Consent survives OAuth while Pixel waits for URL cleanup');
+
+// A later explicit campaign cannot borrow the previous ad's identity in a reused tab.
+const root='https://hrajproplet.cz/';
+const visit=(href,store=storage)=>acquisition({storage:store,url:href,allowed:()=>allowed,now:()=>now});
+allowed=true;
+for(const next of [url.replace('utm_source=ig','utm_source=reddit'),url.replace('paid_social','email'),
+    url.replace('52523456','{ad.id}'),root+'?utm_source=fb',root+'?UTM_Campaign=other',
+    root+'?fbclid=another-click',url+'&utm_term=12345',url+'&UTM_SOURCE=fb']){
+  assert.deepEqual(visit(url).headers(),headers);
+  const second=visit(next);
+  assert.equal(parse(next),null);
+  assert.deepEqual(second.headers(),{});
+  assert.equal(memory.has(KEY),false);
+  assert.deepEqual(visit(root).headers(),{},'Clean navigation cannot restore a discarded attribution');
+  assert.deepEqual(second.filterHeaders(queueHeaders),queueHeaders,'Respect captured events from before the change of source');
+}
+assert.deepEqual(visit(url).headers(),headers);
+const unavailable=visit(root+'?utm_source=reddit',{...storage,removeItem(){throw Error('Storage unavailable')}});
+assert.deepEqual(unavailable.headers(),{});
+assert.deepEqual(unavailable.headers(),{},'Never fall back to a stale ad after a failed removal');
+const nextAd=url.replace('utm_source=ig','utm_source=fb').replace('52523456','52523457');
+const updated=visit(nextAd).headers();
+assert.equal(updated['X-Proplet-Acquisition-source'],'fb');
+assert.equal(updated['X-Proplet-Acquisition-ad'],'52523457');
+now+=86400000;
+assert.deepEqual(visit(nextAd).headers(),updated,'Reload preserves the original touch');
+assert.deepEqual(visit(root+'?auth=google&code=temporary&state=state').headers(),updated);
+assert.deepEqual(visit(root).headers(),updated,'Untagged same-tab navigation keeps the existing seven-day policy');
+now+=6*86400000;
+assert.deepEqual(visit(root).headers(),{},'A reload does not extend the seven-day attribution window');
+
+// The browser module must leave the active tab untouched until the visit is activated.
+const landingWindow={document:{prerendering:true},sessionStorage:storage,PropletMarketing:{consented:()=>true},
+  location:{href:root+'?utm_source=reddit',hostname:'hrajproplet.cz'}};
+vm.runInNewContext(fs.readFileSync(require.resolve('../../public/app/acquisition.js'),'utf8'),{window:landingWindow,URL});
+const previous=memory.get(KEY);
+assert.equal(Object.keys(landingWindow.PropletAcquisition.headers()).length,0);
+assert.equal(memory.get(KEY),previous);
+landingWindow.document.prerendering=false;
+assert.equal(Object.keys(landingWindow.PropletAcquisition.headers()).length,0);
+assert.equal(memory.has(KEY),false);
+console.log('PASS explicit campaign change, stale storage, prerender, same-tab continuation, OAuth and expiry');

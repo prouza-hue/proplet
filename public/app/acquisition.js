@@ -3,9 +3,14 @@
   const KEY = 'proplet-acquisition-v1';
   const TTL = 7 * 86400000;
   const FIELDS = {utm_source:'source', utm_campaign:'campaign', utm_content:'ad', utm_term:'adset'};
-  function parse(url) {
+  // Untagged URLs (including reloads and OAuth callbacks) keep the last paid
+  // touch. An explicit but unrecognised campaign must never inherit it.
+  function landing(url) {
     try {
       const params = new URL(url).searchParams;
+      const tags = [...params.keys()].map(k => k.toLowerCase()).filter(k => k.startsWith('utm_') || k === 'fbclid');
+      if (!tags.length) return undefined;
+      if (new Set(tags).size !== tags.length) return null;
       if (!['facebook','instagram','fb','ig'].includes(params.get('utm_source')) || params.get('utm_medium') !== 'paid_social') return null;
       const values = {};
       for (const [param, field] of Object.entries(FIELDS)) {
@@ -16,11 +21,13 @@
       return values;
     } catch {return null;}
   }
+  function parse(url) {return landing(url) ?? null;}
   function create({storage, url, allowed, now = Date.now}) {
-    const incoming = parse(url);
+    const incoming = landing(url);
     function headers() {
+      if (global?.document?.prerendering) return {};
       // Marketing attribution is opt-in; never persist full URLs or fbclid.
-      if (!allowed()) {try {storage.removeItem(KEY);} catch {} return {};}
+      if (!allowed() || incoming === null) {try {storage.removeItem(KEY);} catch {} return {};}
       let row;
       try {row = JSON.parse(storage.getItem(KEY) || 'null');} catch {}
       if (incoming && (!row || JSON.stringify(row.values) !== JSON.stringify(incoming))) {
