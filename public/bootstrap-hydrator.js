@@ -86,6 +86,22 @@
     return hydrationPromise;
   };
 
+  // Only an assigned direct entrant can use the separate playable copy.
+  // Leave the catalogue as descriptors, including this board on ordinary replay.
+  const directBoard=(descriptor,options)=>{
+    const board=puzzleDB.directEntryPuzzle,steps=window.PropletFirstSteps;
+    if(!window.__PROPLET_BOOTSTRAP_DELIVERED__||descriptor?.id!=='g4-e-009'||
+       board?.id!==descriptor.id||board.difficulty!=='easy'||!playablePuzzle(board)||
+       descriptor.difficulty!=='easy'||board.meta?.level!==descriptor.meta?.level||
+       !puzzleDB.free?.easy?.includes(descriptor)||!steps?.directEntryPending?.())return null;
+    const source=steps.captureFirstGame?.(descriptor,options)?.provenance;
+    const entry=source?.entryAssignment;
+    if(entry?.key!=='new-player-entry-v1'||entry.variant!=='B'||entry.boardId!==board.id||
+       !entry.firstStepsRunId||entry.firstStepsRunId!==source.firstStepsRunId||
+       source.assignment?.boardId!==board.id)return null;
+    return board;
+  };
+
   const installStartGate=()=>{
     try{
       if(typeof startGame!=='function'){
@@ -103,6 +119,10 @@
         const packagedSample=options.lastMoveSample&&window.PROPLET_LAST_MOVE_SAMPLE&&puzzle===window.PROPLET_LAST_MOVE_BOARD&&playablePuzzle(puzzle);
         const needsFull=!packagedSample&&!puzzle?.meta?.archiveExperience&&(mode==='free'||mode==='rescue')&&typeof puzzleDB!=='undefined'&&puzzleDB?.bootstrapSchema===1;
         if(!needsFull)return canonicalStartGame(puzzle,mode,dailyDate,options);
+        if(mode==='free'&&options.firstSteps===true){
+          const entry=directBoard(puzzle,options);
+          if(entry)return canonicalStartGame(entry,mode,dailyDate,options);
+        }
         return ensureFullDatabase().then(full=>{
           if(request!==pendingStart)return;
           if(requestedScreen!==null&&currentScreen!==requestedScreen)return;

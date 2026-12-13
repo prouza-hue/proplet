@@ -239,6 +239,10 @@
         "runner": "node"
       },
       {
+        "path": "tests/current/test_attempt_start_race.cjs",
+        "runner": "node"
+      },
+      {
         "path": "tests/current/test_first_game_measurement.cjs",
         "runner": "node"
       },

@@ -50,9 +50,10 @@
       const parsed=document.readyState!=='loading';
       const styled=[...document.querySelectorAll('link[rel="stylesheet"]')].every(link=>link.sheet||link.dataset.loadFailed==='1');
       const oneScreen=!document.body?.classList.contains('today-one-screen')||document.body.classList.contains('one-screen-ready');
-      const home=localLaunch||document.documentElement.dataset.archiveReady==='1'||homeFallback;
+      const boardReady=document.querySelector?.('#screen-game.active #board .cell');
+      const home=boardReady||localLaunch||document.documentElement.dataset.archiveReady==='1'||homeFallback;
       const fontsReady=localLaunch||document.fonts?.status!=='loading';
-      if(!error&&(!parsed||!styled||!oneScreen||!home||!fontsReady)){
+      if(!error&&(!parsed||!styled||(!oneScreen&&!boardReady)||!home||!fontsReady)){
         if(!revealRetry)revealRetry=setTimeout(()=>{revealRetry=0;window.__PROPLET_REVEAL_CURRENT_UI();},50);
         return;
       }
@@ -148,7 +149,7 @@
     window.__PROPLET_COLD_BOOTSTRAP_PREFETCH=coldBootstrapFetch;
 
     const hydrator=document.createElement('script');
-    hydrator.src='/bootstrap-hydrator.js?v=perf4123';
+    hydrator.src='/bootstrap-hydrator.js?v=entry4131r1';
     hydrator.async=false;
     hydrator.dataset.propletBootstrapHydrator='1';
     document.head.appendChild(hydrator);
@@ -248,7 +249,7 @@
 
   const loadExtras=async()=>{
     loadScript('/challenge-cta-v3333.js?v=archive4125r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=winter4130r1','propletRuntimeMeta',{wait:true});
+    await loadScript('/runtime-meta.js?v=entry4131r1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');

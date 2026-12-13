@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.0-winter4130r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.1-entry4131r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1318,7 +1318,23 @@ async function startTajenka(puzzle=tajenkaPuzzle,editionsScreen=null){
 }
 
 function newAttemptId(){try{return crypto.randomUUID()}catch{return `a-${Date.now()}-${Math.random().toString(36).slice(2,10)}`}}
-async function startAttemptTelemetry(g){if(g?.mode==='playtest'||g?.mode==='otisky')return;if(CONTENT_PREVIEW_DATE||GEN4_CANDIDATE_PREVIEW||GEN5_CANDIDATE_PREVIEW||isMozkomorQaDifficulty(g?.puzzle?.difficulty)||!g||g.mode==='rescue'||g.mode==='starter'||g.mode==='tajenka')return;try{await api('/api/attempt/start',{method:'POST',body:JSON.stringify({attempt_id:g.attemptId,puzzle_id:g.puzzle.id,challenge_key:challengeKey(g.mode,g.puzzle,g.dailyDate),mode:g.mode,difficulty:g.puzzle.difficulty})})}catch{}}
+// Register the attempt in the background. Bind delayed signals to this game
+// and actor, even if a different board opens while /start is in flight.
+const attemptStarts=new WeakMap();
+function attemptActorKey(){
+ const profile=getProfile();
+ return profile?.token?(profile.id?'p:'+profile.id:null):'a:'+getAnonymousId();
+}
+function startAttemptTelemetry(g){
+ if(g?.mode==='playtest'||g?.mode==='otisky')return;
+ if(CONTENT_PREVIEW_DATE||GEN4_CANDIDATE_PREVIEW||GEN5_CANDIDATE_PREVIEW||isMozkomorQaDifficulty(g?.puzzle?.difficulty)||!g||g.mode==='rescue'||g.mode==='starter'||g.mode==='tajenka')return;
+ try{
+  const start={actor:attemptActorKey(),direct:g.firstStepsTelemetry?.provenance.entryAssignment?.variant==='B'};
+  const body=JSON.stringify({attempt_id:g.attemptId,puzzle_id:g.puzzle.id,challenge_key:challengeKey(g.mode,g.puzzle,g.dailyDate),mode:g.mode,difficulty:g.puzzle.difficulty});
+  attemptStarts.set(g,start);
+  start.pending=api('/api/attempt/start',{method:'POST',body,keepalive:start.direct}).catch(()=>{}).finally(()=>{start.pending=null});
+ }catch{}
+}
 async function sendAttemptCheckpoint(eventType){
  if(currentGame?.mode==='otisky')return;
  if(currentGame?.mode==='playtest')return window.PropletPlaytest.record(eventType,currentGame);
@@ -1332,7 +1348,18 @@ async function sendAttemptCheckpoint(eventType){
   if(g.lastCheckpointKey===key&&now-(g.lastCheckpointAt||0)<1500)return;
   g.lastCheckpointKey=key;g.lastCheckpointAt=now;
  }
- try{await api('/api/attempt/checkpoint',{method:'POST',body:JSON.stringify({attempt_id:g.attemptId,event_type:eventType,elapsed_ms:Math.max(0,Math.round(gameElapsed(g))),found_words:foundWords})})}catch{}
+ try{
+  const start=attemptStarts.get(g),attemptId=g.attemptId;
+  const firstWord=eventType==='correct'&&foundWords===1;
+  const body=JSON.stringify({attempt_id:attemptId,event_type:eventType,elapsed_ms:Math.max(0,Math.round(gameElapsed(g))),found_words:foundWords});
+  const stillOwned=()=>g.attemptId===attemptId&&(!start||(start.actor&&start.actor===attemptActorKey()));
+  const send=()=>api('/api/attempt/checkpoint',{method:'POST',body,keepalive:firstWord&&!!start?.direct});
+  if(start?.pending)await start.pending;
+  if(!stillOwned())return;
+  const receipt=await send();
+  // Only an explicit no-op can be retried. Never repeat counted resumes/resets.
+  if(firstWord&&receipt?.ignored===true&&stillOwned())await send();
+ }catch{}
 }
 // Diagnostic phases are additive; legacy funnel events keep their meaning.
 let starterBootTrace=null;
@@ -1345,7 +1372,7 @@ async function ensureFirstStepsRuntime(){
   const script=document.createElement('script');let settled=false;
   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();firstStepsRuntimeReady()?resolve():reject(new Error('first-steps-contract'))};
   const timer=setTimeout(finish,10000);
-  script.src='/app/engagement/first-steps.js?v=first-gesture1';script.onload=finish;script.onerror=finish;
+  script.src='/app/engagement/first-steps.js?v=entry4131r1';script.onload=finish;script.onerror=finish;
   try{document.head.append(script)}catch{finish()}
  });
  try{await firstStepsRuntimeRequest}finally{firstStepsRuntimeRequest=null}
@@ -1463,7 +1490,8 @@ async function startGame(puzzle,mode,dailyDate,options={}){
  if(mode==='playtest')window.PropletPlaytest.attach(currentGame);
  Object.assign(currentGame,{fairPlay:!!prepared.fairPlay,serverTimingAnchored:!!restored?.serverTimingAnchored,disconnected:!!restored?.disconnected,timingUnverified:!!restored?.timingUnverified,mergedAttempts:!!restored?.mergedAttempts});
  $('#screen-game').classList.toggle('otisky-mode',mode==='otisky');$('#screen-game').classList.toggle('rescue-mode',mode==='rescue');$('#screen-game').classList.toggle('starter-mode',mode==='starter');$('#screen-game').classList.toggle('tajenka-mode',mode==='tajenka');$('#gameModeLabel').textContent=mode==='daily'?'Denní výzva':mode==='daily_special'?(puzzle.meta.dailySpecialBinding.rewardEligible?'Denní speciál':'Speciál (trénink)'):mode==='rescue'?'Záchrana série':mode==='starter'?'První Proplet':mode==='tajenka'?'Tajenka':mode==='playtest'?'Mozkokalypsa':'Volná hra';const levelNo=Number(puzzle.meta?.level)||null,firstStepsGame=window.PropletFirstSteps?.isFirstGame(currentGame);if(mode==='rescue'||mode==='starter')$('#gameDifficulty').textContent=mode==='rescue'?'🔥 6×6, jeden pokus':'🎓 Trénink 5×5';else if(mode==='tajenka')$('#gameDifficulty').innerHTML='<span class="tajenka-game-label">✦ Tajenka</span>';else if(mode==='otisky')$('#gameDifficulty').textContent=puzzle.title;else if(mode==='playtest')$('#gameDifficulty').innerHTML=window.PropletPlaytest.labelMarkup();else $('#gameDifficulty').innerHTML=`${difficultyIconMarkup(puzzle.difficulty,'game-difficulty-icon')}<span>${esc(DIFF[puzzle.difficulty].label)}${firstStepsGame?' (první hra)':mode==='free'&&levelNo?` ${levelNo}`:''}</span>`;
- $('#timer').textContent=mode==='rescue'?fmtCountdown(remaining):fmtTime(baseElapsedMs);message(restored?'Pokračuješ přesně tam, kde jsi skončil.':mode==='starter'||mode==='tajenka'?'':'Propleť všechna políčka. Slova můžou zatáčet.');$('#starterCoach')?.classList.toggle('hidden',mode!=='starter');nav('game');renderGameBoard();renderGameHUD();updateGameFeel();syncGameWakeLock();if(mode==='starter'){trackProductEvent('starter_started');updateStarterGuidance()}if(mode==='tajenka')renderTajenkaPhrase(currentGame);if(mode==='tajenka'&&!tajenkaRulesSeen())openTajenkaRules();else startTimer();if(mode!=='rescue'&&mode!=='starter')saveGameProgress();startAttemptTelemetry(currentGame).then(()=>{if(restored)sendAttemptCheckpoint('resume')});if(!review){window.PropletFirstSteps?.recordStarted(currentGame);runGameSessionHooks('afterStart',{...sessionEvent,game:currentGame})}window.PropletFirstSteps?.afterStart(currentGame,options);if((mode==='otisky'||!currentGame.isReplay)&&currentGame.found.length===puzzle.answers.length)queueMicrotask(()=>{if(currentGame?.puzzle===puzzle)finishGame()});
+ const resumed=prepared.resumed??!!restored;
+ $('#timer').textContent=mode==='rescue'?fmtCountdown(remaining):fmtTime(baseElapsedMs);message(resumed?'Pokračuješ přesně tam, kde jsi skončil.':mode==='starter'||mode==='tajenka'?'':'Propleť všechna políčka. Slova můžou zatáčet.');$('#starterCoach')?.classList.toggle('hidden',mode!=='starter');nav('game');renderGameBoard();renderGameHUD();updateGameFeel();syncGameWakeLock();if(mode==='starter'){trackProductEvent('starter_started');updateStarterGuidance()}if(mode==='tajenka')renderTajenkaPhrase(currentGame);if(mode==='tajenka'&&!tajenkaRulesSeen())openTajenkaRules();else startTimer();if(mode!=='rescue'&&mode!=='starter')saveGameProgress();startAttemptTelemetry(currentGame);if(resumed)sendAttemptCheckpoint('resume');if(!review){window.PropletFirstSteps?.recordStarted(currentGame);runGameSessionHooks('afterStart',{...sessionEvent,game:currentGame})}window.PropletFirstSteps?.afterStart(currentGame,options);if((mode==='otisky'||!currentGame.isReplay)&&currentGame.found.length===puzzle.answers.length)queueMicrotask(()=>{if(currentGame?.puzzle===puzzle)finishGame()});
  if(options.archiveSource&&puzzle.meta?.archiveExperience)trackProductEvent('archive_selected',{archiveSource:options.archiveSource,archiveDifficulty:puzzle.difficulty,puzzleId:puzzle.id,attemptId:currentGame.attemptId});
  trackStarterPhase(starterTrace,'ready');
  observeStarterPresentation(currentGame);
@@ -1655,7 +1683,8 @@ function message(t,kind=''){
  const el=$('#gameMessage');el.textContent=t;el.className=`game-message ${kind}`;
  if(currentGame?.directEntryCoach){
   const coach=document.createElement('span');coach.id='directEntryCoach';coach.textContent='Táhni přes sousední písmena.';
-  el.prepend(coach,t?' ':'');
+  el.prepend(coach,' ');
+  if(!t&&currentGame.puzzle.id==='g4-e-009')el.append('Najdi slovo ze čtyř písmen.');
  }
 }
 function setWinXpDisplay(text,detail=''){const el=$('#winXp');if(!el)return;el.classList.toggle('win-xp-total',!!detail);el.replaceChildren();if(!detail){el.textContent=text;return}const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=text;small.textContent=detail;el.append(strong,small)} function renderRunWinXp(g=currentGame){if(!g)return;if(window.PropletArchiveExperience?.renderResult(g))return;const baseXp=Math.max(0,Number(g.winBaseXpAwarded)||0),bonusXp=Math.max(0,Number(g.wordDiscoveryXpAwarded)||0);if(bonusXp>0){const totalXp=baseXp+bonusXp,detail=baseXp>0?`${baseXp} základ, +${bonusXp} bonus`:`+${bonusXp} bonusová slova`;setWinXpDisplay(`+${totalXp} XP`,detail)}else setWinXpDisplay(g.winXpFallbackText||`+${baseXp} XP`)}
@@ -3075,7 +3104,7 @@ function bind(){
  window.addEventListener('storage',e=>{if(e.key===SETTINGS_KEY){applyTheme(getSettings().theme);renderSettings();renderMagnifierControls();if(getSettings().magnifier===false)hideTouchMagnifier()}});
  if(typeof ResizeObserver!=='undefined'){const stage=$('#boardStage');if(stage){const ro=new ResizeObserver(()=>{if(currentScreen==='game')requestAnimationFrame(()=>{fitGameBoard();drawPaths()})});ro.observe(stage);window.__propletBoardResizeObserver=ro}}
  window.addEventListener('online',()=>{syncQueue({announce:false});refreshRollingContent().catch(()=>{});if(!tajenkaPuzzle)loadTajenkaFixture().finally(renderTajenkaEntry)});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(!currentGame?.finished)trackStarterPhase(currentGame?.starterTrace,'hidden','visibility');productAnalytics()?.flush();releaseGameWakeLock();pauseGameClock('hidden');sendAttemptCheckpoint('leave')}else{trackAppSession();productAnalytics()?.flush();resumeGameClock();syncGameWakeLock();if(getQueue().length)syncQueue({announce:false})}});window.addEventListener('blur',()=>{releaseGameWakeLock();pauseGameClock('blur')});window.addEventListener('focus',()=>{resumeGameClock();syncGameWakeLock()});window.addEventListener('pagehide',()=>{releaseGameWakeLock();pauseGameClock('pagehide');trackTajenkaAbandon();sendAttemptCheckpoint('leave')});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(!currentGame?.finished)trackStarterPhase(currentGame?.starterTrace,'hidden','visibility');productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('hidden');sendAttemptCheckpoint('leave')}else{trackAppSession();productAnalytics()?.flush();resumeGameClock();syncGameWakeLock();if(getQueue().length)syncQueue({announce:false})}});window.addEventListener('blur',()=>{releaseGameWakeLock();pauseGameClock('blur')});window.addEventListener('focus',()=>{resumeGameClock();syncGameWakeLock()});window.addEventListener('pagehide',()=>{productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('pagehide');trackTajenkaAbandon();sendAttemptCheckpoint('leave')});
 }
 
 const EXPECTED_PUZZLE_DB_VERSION=11;
@@ -3457,9 +3486,12 @@ async function boot(){
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
  if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
- // Direct entrants already need a real Free board. Share the in-flight
- // download with startGame, which still validates the full bank before play.
- if(puzzleDB.bootstrapSchema===1&&navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial&&window.PropletFirstSteps?.directEntryPending()){
+ // A fresh direct visit needs just the assigned board. The hydrator checks
+ // its provenance again and still falls back to the full bank if necessary.
+ const directVisit=!standaloneEntry&&!forcedTutorial&&window.PropletFirstSteps?.directEntryPending();
+ const quickEntry=directVisit&&window.PropletFirstSteps.entryHeaders?.()['X-Proplet-Entry-Variant']==='B'&&
+  !location.hash&&!['open','play','invite','auth','via','review','ref'].some(k=>entryParams.has(k));
+ if(puzzleDB.bootstrapSchema===1&&navigator.onLine!==false&&directVisit&&!(quickEntry&&puzzleDB.directEntryPuzzle?.id==='g4-e-009')){
   window.__PROPLET_FETCH_FULL_PUZZLE_DATA?.().catch(()=>{});
  }
  const requestedOpen=entryParams.get('open');
@@ -3471,7 +3503,7 @@ async function boot(){
   await Promise.allSettled([refreshDatedDaily(),refreshDatedSpecial()]);
   if(currentScreen!=='game')renderDaily();
  };
- if(!localLaunch){
+ if(!localLaunch&&!quickEntry){
   await Promise.allSettled([refreshDatedDaily(),refreshDatedSpecial()]);
   await loadTajenkaFixture();
   await freeOrder().configure();freeOrderLastRefreshAt=Date.now();
@@ -3485,7 +3517,7 @@ async function boot(){
  claimTelemetryAfterAuth();trackProductEvent('app_open');trackInboundCampaign();trackAppSession();
  renderDaily();renderFree();renderProfile();renderInstallUI();
  if(localLaunch&&navigator.onLine===false)loadTajenkaFixture().then(renderTajenkaEntry);
- if(localLaunch&&navigator.onLine!==false){
+ if((localLaunch||quickEntry)&&navigator.onLine!==false){
   refreshDailyAfterResume().catch(()=>{});
   loadTajenkaFixture().then(renderTajenkaEntry);
   refreshFreeOrder();
