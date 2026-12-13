@@ -24,10 +24,10 @@ assert "function canAutomaticallyUpdate()" in app
 assert "proplet-auto-update-${targetVersion}" in app
 assert "scheduleAutomaticUpdate(canonicalVersion)" in app
 assert "setInterval(checkForUpdate,5*60*1000)" in app
-assert "proplet_push_return_cohort" in migration and "proplet_push_return_cohort" in push
-assert "push-return" in push and '"push-return":"push_return_opened"' in app
+assert "proplet_push_return_cohort" in migration and "proplet_push_return_cohort" not in push
+assert "push-return" not in push and '"push-return":"push_return_opened"' in app
 assert "retentionTargeted" in push
 assert 'category not in {"daily", "return"}' in push and 'group["returnTargeted"] += 1' in push
 assert "atomicPushRegistrationV40126:true" in runtime
 
-print("PASS: v4.01.26 atomic push, direct 5xx visibility, measured clients and targeted return push.")
+print("PASS: v4.01.26 atomic push, direct 5xx visibility, measured clients and historical return reporting.")

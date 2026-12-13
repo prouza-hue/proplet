@@ -12,6 +12,7 @@ from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 import free_expansion_push as expansion_push
 from backend.content import weekly_push_copy
+from backend import push_cadence
 
 try:
     from pywebpush import webpush
@@ -82,14 +83,14 @@ def install_push_diagnostics(
         except HTTPException:
             return False
 
-    def reserve_delivery(sub: dict, event_key: str, category: str):
+    def reserve_delivery(sub: dict, event_key: str, category: str, slot=None):
         existing = db_select("push_delivery_log", subscription_id=sub["id"], event_key=event_key)
         if existing:
             row = existing[0]
             status = str(row.get("status") or "pending")
             # Both 3 November variants share one atomic per-device identity.
             # A pending/failed attempt may already have reached the provider.
-            if event_key == expansion_push.DELIVERY_KEY:
+            if slot or event_key == expansion_push.DELIVERY_KEY:
                 return row["id"], "duplicate"
             if status == "sent":
                 return row["id"], "duplicate"
@@ -97,7 +98,7 @@ def install_push_diagnostics(
                 return row["id"], "removed"
             db_update("push_delivery_log", {"id": row["id"]}, {"status": "pending", "sent_at": None})
             return row["id"], "retry"
-        delivery_id = str(uuid.uuid4())
+        delivery_id = slot or str(uuid.uuid4())
         row = {
             "id": delivery_id,
             "subscription_id": sub["id"],
@@ -111,7 +112,7 @@ def install_push_diagnostics(
         try:
             db_insert("push_delivery_log", row)
         except HTTPException as error:
-            if event_key == expansion_push.DELIVERY_KEY and error.status_code == 409:
+            if (slot or event_key == expansion_push.DELIVERY_KEY) and error.status_code == 409:
                 return delivery_id, "duplicate"
             raise
         return delivery_id, "new"
@@ -132,7 +133,7 @@ def install_push_diagnostics(
         except HTTPException:
             pass
 
-    def send_one(sub: dict, payload: dict, *, event_key: str, category: str, ttl: int):
+    def send_one(sub: dict, payload: dict, *, event_key: str, category: str, ttl: int, slot=None):
         is_expansion = payload.get("campaignId") == expansion_push.CAMPAIGN_ID
         if is_expansion and not expansion_push.in_window(now()):
             return "skippedWindow"
@@ -147,11 +148,18 @@ def install_push_diagnostics(
             event_key="content:extra-archive-launch-v1",
         ):
             return "duplicate"
-        delivery_id, reservation = reserve_delivery(sub, event_key, category)
+        delivery_id, reservation = reserve_delivery(sub, event_key, category, slot)
         if reservation == "duplicate":
             return "duplicate"
         if reservation == "removed":
             return "removed"
+        if slot:
+            # Re-read after reservation too. Never pass a transferred or revoked
+            # browser endpoint to the provider, even if the snapshot was valid.
+            fresh = db_select("push_subscriptions", id=sub["id"])
+            if not push_cadence.still_subscribed(sub, fresh, category == "content"):
+                mark_delivery(delivery_id, "skipped")
+                return "skippedConsent"
         info = {
             "endpoint": sub.get("endpoint"),
             "keys": {"p256dh": sub.get("p256dh"), "auth": sub.get("auth")},
@@ -218,19 +226,6 @@ def install_push_diagnostics(
                 housekeeping = None
         return snapshot, housekeeping
 
-    def return_player_ids() -> set[str]:
-        if not callable(db_rpc):
-            return set()
-        try:
-            rows = db_rpc("proplet_push_return_cohort", {
-                "p_inactive_days": 3,
-                "p_min_activation_age_days": 7,
-            }) or []
-            return {str(row.get("player_id")) for row in rows if row.get("player_id")}
-        except HTTPException as exc:
-            log.warning("Return push cohort unavailable: %s", exc.detail)
-            return set()
-
     @app.get("/api/cron/daily-push-v2")
     def cron_daily_push_v2(request: Request, authorization: Optional[str] = Header(default=None)):
         if not cron_secret or authorization != f"Bearer {cron_secret}":
@@ -270,6 +265,14 @@ def install_push_diagnostics(
             except Exception as exc:
                 log.warning("Unified weekly push lookup failed: %s", exc)
 
+        limited = today_date >= push_cadence.START
+        if limited:
+            if vercel_env != "production":
+                return {"ok": True, "sent": 0, "skipped": "not-production"}
+            if batch or today_date.weekday() == 0:
+                if not push_cadence.valid_monday(batch, today_date):
+                    return {"ok": False, "sent": 0, "skipped": "no-verified-edition"}
+
         if tajenka_id and not batch:
             completed = {
                 f"p:{row.get('player_id')}"
@@ -289,7 +292,14 @@ def install_push_diagnostics(
             except HTTPException:
                 pass
         subscriptions = db_select("push_subscriptions")
-        return_players = return_player_ids() if not batch and not tajenka_id else set()
+        recipients = subscriptions
+        if limited:
+            try:
+                recipients = push_cadence.select_devices(
+                    subscriptions, push_cadence.read_activity(), now(), bool(batch))
+            except Exception as exc:
+                log.warning("Morning notifications paused: %s", type(exc).__name__)
+                raise HTTPException(503, "Nelze bezpečně ověřit příjemce oznámení") from exc
         if batch:
             payload = {
                 **weekly_push_copy(batch),
@@ -318,9 +328,9 @@ def install_push_diagnostics(
             category = "daily"
         if today == expansion_push.DAY:
             event_key = expansion_push.DELIVERY_KEY
-        opted_in = already_completed = eligible = retention_targeted = 0
+        opted_in = already_completed = eligible = 0
         counts = {"sent": 0, "failed": 0, "removed": 0, "duplicate": 0}
-        for sub in subscriptions:
+        for sub in recipients:
             if expansion_window:
                 fresh = db_select("push_subscriptions", id=sub["id"])
                 if not fresh:
@@ -341,23 +351,16 @@ def install_push_diagnostics(
             target_payload, target_category = payload, category
             if expansion_variant:
                 target_payload, target_category = expansion_push.payload(canonical_origin), "content"
-            elif not batch and not tajenka_id and str(sub.get("player_id") or "") in return_players:
-                target_payload = {
-                    "title": "🧩 Proplet na tebe čeká",
-                    "body": "Dnešní výzva i nové desky jsou připravené. Navážeš tam, kde jsi skončil?",
-                    "url": f"{canonical_origin}/?open=daily&via=push-return",
-                    "tag": f"proplet-daily-{today}",
-                }
-                target_category = "return"
-                retention_targeted += 1
-            outcome = send_one(sub, target_payload, event_key=event_key, category=target_category, ttl=86400 if (batch or tajenka_id) else 43200)
+            slot = push_cadence.reservation_id(cron_secret, actor_key, today) if limited else None
+            outcome = send_one(sub, target_payload, event_key=event_key, category=target_category,
+                               ttl=86400 if (batch or tajenka_id) else 43200, slot=slot)
             counts[outcome] = counts.get(outcome, 0) + 1
         return {
             "ok": counts["failed"] == 0,
             "date": today,
             "eventKey": event_key,
             "category": category,
-            "retentionTargeted": retention_targeted,
+            "retentionTargeted": 0,
             "batch": batch.get("id") if batch else None,
             "tajenka": tajenka_id,
             "subscriptions": len(subscriptions),

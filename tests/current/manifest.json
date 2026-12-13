@@ -27,6 +27,10 @@
         "runner": "python"
       },
       {
+        "path": "tests/current/test_push_cadence.py",
+        "runner": "python"
+      },
+      {
         "path": "tests/current/test_free_expansion.py",
         "runner": "python"
       },
