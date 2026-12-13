@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.12.5-archive4125r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.0-winter4130r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -882,7 +882,7 @@ function saveGameProgress(){
  if(currentGame?.mode==='playtest')return window.PropletPlaytest.persist(currentGame);
  const session=gameSession();if(session)return session.saveProgress(currentGame);
  const g=currentGame;if(!g||g.finished||g.mode==='rescue'||g.mode==='starter')return;if(g.mode==='tajenka')return saveTajenkaGameProgress(g);const key=challengeKey(g.mode,g.puzzle,g.dailyDate),s=getState();s.inProgress=s.inProgress||{},elapsed=gameElapsed(g);
- s.inProgress[key]={puzzleId:g.puzzle.id,mode:g.mode,difficulty:g.puzzle.difficulty,dailyDate:g.dailyDate||null,found:g.found.map(f=>({answerIndex:f.answerIndex,word:f.word,colorIndex:f.colorIndex,path:[...f.path]})),moves:g.moves||0,hints:g.hints||0,wrongAttempts:g.wrongAttempts||0,maxHintLevel:g.maxHintLevel||0,cleanSolve:(g.hints||0)===0,elapsedMs:Math.round(elapsed),attemptId:g.attemptId||null,serverTimingAnchored:!!g.serverTimingAnchored,disconnected:!!g.disconnected,timingUnverified:!!g.timingUnverified,wordDiscoveryXpAwarded:Math.max(0,Number(g.wordDiscoveryXpAwarded)||0),helperOffered:!!g.helperOffered,helperHintUsed:!!g.helperHintUsed,postStarterWarmup:!!g.postStarterWarmup,savedAt:Date.now()};saveState(s);g.lastAutosaveAt=Date.now();
+ s.inProgress[key]={puzzleId:g.puzzle.id,mode:g.mode,difficulty:g.puzzle.difficulty,dailyDate:g.dailyDate||null,...(g.mode==='free'&&g.contentBatchId?{contentBatchId:g.contentBatchId}:{}),found:g.found.map(f=>({answerIndex:f.answerIndex,word:f.word,colorIndex:f.colorIndex,path:[...f.path]})),moves:g.moves||0,hints:g.hints||0,wrongAttempts:g.wrongAttempts||0,maxHintLevel:g.maxHintLevel||0,cleanSolve:(g.hints||0)===0,elapsedMs:Math.round(elapsed),attemptId:g.attemptId||null,serverTimingAnchored:!!g.serverTimingAnchored,disconnected:!!g.disconnected,timingUnverified:!!g.timingUnverified,wordDiscoveryXpAwarded:Math.max(0,Number(g.wordDiscoveryXpAwarded)||0),helperOffered:!!g.helperOffered,helperHintUsed:!!g.helperHintUsed,postStarterWarmup:!!g.postStarterWarmup,savedAt:Date.now()};saveState(s);g.lastAutosaveAt=Date.now();
 }
 function saveTajenkaGameProgress(g=currentGame){
  if(!g||g.mode!=='tajenka'||g.finished||g.tajenkaScope&&g.tajenkaScope!==playerScope())return;
@@ -977,6 +977,8 @@ function initNavigation(){
   const modal=openTransientModal();
   if(modal){
    if(modal.id==='tajenkaEditionsDialog')window.PropletDailyTajenka.close();
+   else if(modal.id==='weeklyDifficultyDialog')modal.close();
+   else if(modal.id==='freeExpansionRelease')window.PropletFreeExpansionRelease?.close();
    else if(currentScreen==='spojky'&&modal.matches?.('.sj-dialog[open]'))modal.close();
    else if(modal.id==='winModal'&&(window.PropletDailyTajenka?.isReview()||tajenkaRecapOpen&&tajenkaRecapFromEditions))await closeWinAndContinue();
    else if(modal.id==='archiveExperienceModal')globalThis.PropletArchiveExperience.closeModal();
@@ -1031,8 +1033,8 @@ function bindPwaBack(dismissModal){
  syncWatcher();
 }
 function transientModals(){return ['archiveExperienceModal','tajenkaRulesModal','winModal','accountNudgeModal','progressGuardModal','pushNudgeModal','installNudgeModal','profileModal','teamMembershipModal','passwordModal','hintModal','supportModeModal','helperOfferModal','rescueOfferModal','onboardingModal','wordReportModal','validWordFailsafeModal','playedLevelsModal','levelDetailModal','mk100LaunchPreview','freeRefreshAnnouncement','dailyExtraIntro'].map(id=>document.getElementById(id)).filter(Boolean)}
-function openTransientModal(){return document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
-function closeTransientModals(){window.PropletDailyTajenka?.close();globalThis.PropletArchiveExperience?.closeModal();window.PropletAchievementDetails?.close();window.PropletRefreshRelease?.close();window.PropletContentRelease?.close();if(typeof dailySpecialUIController!=='undefined')dailySpecialUIController?.closeIntro();transientModals().forEach(el=>el.classList.add('hidden'))}
+function openTransientModal(){return document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||document.querySelector('#weeklyDifficultyDialog[open],#freeExpansionRelease[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
+function closeTransientModals(){document.querySelector('#weeklyDifficultyDialog[open]')?.close();window.PropletFreeExpansionRelease?.close();window.PropletDailyTajenka?.close();globalThis.PropletArchiveExperience?.closeModal();window.PropletAchievementDetails?.close();window.PropletRefreshRelease?.close();window.PropletContentRelease?.close();if(typeof dailySpecialUIController!=='undefined')dailySpecialUIController?.closeIntro();transientModals().forEach(el=>el.classList.add('hidden'))}
 function goBackFromGame(){
  if(currentScreen!=='game')return;
  if(currentGame?.mode!=='rescue')saveGameProgress();hideGameUndo();stopTimer();
@@ -1155,15 +1157,87 @@ function latestContentIsFresh(){return progression().latestContentIsFresh()}
 function latestContentPuzzles(){return progression().latestContentPuzzles()}
 function latestContentUnplayed(){return progression().latestContentUnplayed()}
 function newContentCount(diff){return progression().newContentCount(diff)}
-function startLatestContent(){const batch=latestContentBatch(),list=latestContentUnplayed(),all=latestContentPuzzles(),p=list[0]||all[0];if(p)startGame(p,'free',null,{contentBatchId:batch?.id||null})}
-function continueLatestContent(){const batch=latestContentBatch(),p=latestContentUnplayed()[0];if(p&&currentGame?.contentBatchId===batch?.id)startGame(p,'free',null,{contentBatchId:batch.id});else nav('free',{replace:true})}
+function startLatestContent(){
+ const batch=latestContentBatch(),left=latestContentUnplayed();
+ if(!batch||!left.length)return;
+ if(batch.levels?.length>5)return chooseWeeklyDifficulty(batch,left);
+ return startGame(left[0],'free',null,{contentBatchId:batch.id});
+}
+function weeklyPuzzle(diff,left){
+ return resumableFreePuzzle(diff,left)||left.find(p=>p.difficulty===diff);
+}
+function weeklyResumeBatch(id,puzzle){
+ const batch=latestContentBatch();
+ return batch?.id===id&&latestContentIsFresh()&&batch.levels?.some(row=>row.id===puzzle.id&&row.difficulty===puzzle.difficulty)?id:null;
+}
+function chooseWeeklyDifficulty(batch,left){
+ if(!allowAccountGameStart()||document.querySelector('#weeklyDifficultyDialog[open]'))return;
+ const dialog=document.createElement('dialog'),scope=playerScope(),state=getState();
+ dialog.id='weeklyDifficultyDialog';
+ dialog.setAttribute('aria-labelledby','weeklyDifficultyTitle');
+ dialog.setAttribute('aria-describedby','weeklyDifficultyPrompt');
+ const rows=Object.entries(DIFF).map(([key,d])=>{
+  const total=batch.levels.filter(row=>row.difficulty===key).length;
+  if(!total)return '';
+  const remaining=left.filter(p=>p.difficulty===key).length;
+  const resume=remaining&&resumableFreePuzzle(key,left,state);
+  const status=remaining?(resume?'Pokračovat':'Hrát'):'Hotovo';
+  return `<button type="button" class="play-tile" data-diff="${key}"${remaining?'':' disabled'} aria-label="${esc(d.label)}. Hotovo ${total-remaining} z ${total}.${remaining?' '+status+'.':''}">${difficultyIconMarkup(key,'weekly-art')}<span>${esc(d.label)}${resume?'<small>Rozehráno</small>':''}</span><b>${total-remaining} / ${total}</b><i aria-hidden="true">${remaining?'→':'✓'}</i></button>`;
+ }).join('');
+ dialog.innerHTML=`<button type="button" class="weekly-close" aria-label="Zavřít výběr">×</button>
+  <h2 id="weeklyDifficultyTitle" tabindex="-1">Pondělní novinky</h2>
+  <p id="weeklyDifficultyPrompt">Vyber si obtížnost.</p>
+  <div class="weekly-choices">${rows}</div>`;
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.addEventListener('click',event=>{
+  if(event.target===dialog||event.target.closest('.weekly-close')){dialog.close();return}
+  const choice=event.target.closest('[data-diff]');
+  if(!choice||choice.disabled||!dialog.open)return;
+  dialog.close();
+  // The account may have synced or the Prague week rolled over while open.
+  if(playerScope()!==scope||latestContentBatch()?.id!==batch.id)return;
+  const puzzle=weeklyPuzzle(choice.dataset.diff,latestContentUnplayed());
+  if(puzzle)startGame(puzzle,'free',null,{contentBatchId:batch.id});
+  else startLatestContent();
+ });
+ document.body.append(dialog);
+ dialog.showModal();
+ dialog.querySelector('h2').focus({preventScroll:true});
+}
+function weeklyNext(game){
+ const batch=latestContentBatch();
+ if(!batch||game.contentBatchId!==batch.id)return {};
+ const left=latestContentUnplayed();
+ if(batch.levels?.length>5&&left.length){
+  const puzzle=weeklyPuzzle(game.puzzle.difficulty,left);
+  return {puzzle,choose:!puzzle};
+ }
+ return {puzzle:left[0]};
+}
+function weeklyResultAction(game){
+ const next=weeklyNext(game);
+ return next.puzzle?'Další nová deska':next.choose?'Vybrat další obtížnost':'Zpět k Volné hře';
+}
+function continueLatestContent(){
+ const {puzzle,choose}=weeklyNext(currentGame);
+ if(puzzle)return startGame(puzzle,'free',null,{contentBatchId:currentGame.contentBatchId});
+ nav('free',{replace:true});
+ if(choose)startLatestContent();
+}
 function renderNewContentBanner(selector='#newContentBanner'){
  const root=$(selector);if(!root)return;root.classList.add('hidden');root.innerHTML='';
  const batch=latestContentBatch();if(!batch||!latestContentIsFresh())return;
  const left=latestContentUnplayed();
  if(!left.length)return;
  const compact=root.id==='newContentBanner'&&$('#screen-free')?.classList.contains('play-compact');
- root.innerHTML=compact?'<button type="button" id="playNewContentBtn" class="play-news-strip" aria-label="Pondělní pětka. Hrát novinky."><img src="/assets/navigation/monday-five-v1.webp" alt="" width="34" height="34"><strong>Pondělní pětka</strong><span class="play-news-action">Hrát<span class="play-news-long"> novinky</span><svg class="play-news-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></button>':`<div class="new-content-main"><div class="new-content-spark">✨</div><div><span class="eyebrow">PONDĚLNÍ NOVINKY</span><h2>Pondělní pětka je tady</h2></div></div><div class="new-content-actions"><button id="${root.id==='newContentBanner'?'playNewContentBtn':'playTodayNewContentBtn'}" class="primary-btn">Hrát novinky</button></div>`;
+ const total=batch.levels?.length||batch.count,expanded=total>5,done=total-left.length;
+ const title=total===5?'Pondělní pětka':'Pondělní novinky';
+ const detail=done?`Hotovo ${done} z ${total}`:`${total} desek`;
+ const info=expanded?`data-weekly-progress="${detail}" aria-haspopup="dialog"`:'';
+ const action=expanded?`${detail}. Vybrat obtížnost`:'Hrát novinky';
+ root.innerHTML=compact?
+  `<button type="button" id="playNewContentBtn" class="play-news-strip" ${info} aria-label="${title}. ${action}."><img src="/assets/navigation/monday-five-v1.webp" alt="" width="34" height="34"><strong>${title}</strong><span class="play-news-action">${expanded?done+' / '+total:'Hrát<span class="play-news-long"> novinky</span>'}<svg class="play-news-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></button>`:
+  `<div class="new-content-main"><div class="new-content-spark"></div><div><h2>${title}</h2></div></div><div class="new-content-actions"><button id="${root.id==='newContentBanner'?'playNewContentBtn':'playTodayNewContentBtn'}" class="primary-btn" ${info}>${expanded?'Vybrat obtížnost':'Hrát novinky'}</button></div>`;
  root.classList.remove('hidden');root.querySelector(compact?'.play-news-strip':'.primary-btn').onclick=()=>{trackProductEvent('content_drop_cta_clicked');startLatestContent()};
 }
 
@@ -1383,7 +1457,7 @@ async function startGame(puzzle,mode,dailyDate,options={}){
  }
  const totalLimit=options.rescueTotalLimitMs||30000,remaining=options.limitMs||totalLimit,restored=prepared.restored,sessionEvent={puzzle,mode,dailyDate,options,restored,data:Object.create(null)};if(!review)runGameSessionHooks('beforeStart',sessionEvent);options=sessionEvent.options||options;const found=restored?.found||[],used=new Map();found.forEach(f=>f.path.forEach(i=>used.set(i,f.colorIndex)));
  let baseElapsedMs=mode==='rescue'?Math.max(0,totalLimit-remaining):(restored?.elapsedMs||0);
- currentGame={starterTrace,puzzle,mode,dailyDate,tajenkaScope:mode==='tajenka'?scope:null,tajenkaReview:review,tajenkaEditionsScreen:options.tajenkaEditionsScreen,kdoRecovery:options.kdoRecovery===true,found,used,path:[],wrongPath:[],dragging:false,lastPointer:null,moves:restored?.moves||0,start:performance.now(),pausedAt:null,pauseReason:null,baseElapsedMs,elapsedMs:baseElapsedMs,finished:false,lastFound:[],hints:restored?.hints||0,wrongAttempts:restored?.wrongAttempts||0,maxHintLevel:restored?.maxHintLevel||0,cleanSolve:(restored?.hints||0)===0,attemptId:mode==='starter'?null:(restored?.attemptId||newAttemptId()),wordDiscoveryXpAwarded:Math.max(0,Number(restored?.wordDiscoveryXpAwarded)||0),rescueFinished:false,rescueTotalLimitMs:totalLimit,rescueOffsetMs:baseElapsedMs,lastAutosaveAt:Date.now(),lastProgressAt:performance.now(),helperOffered:!!restored?.helperOffered,helperHintUsed:!!restored?.helperHintUsed,nextHintSource:'manual',isReplay:mode==='tajenka'?!!tajenkaCompletion(puzzle):!!getState().completed[challengeKey(mode,puzzle,dailyDate)],contentBatchId:options.contentBatchId||null,postStarterWarmup:!!(options.postStarterWarmup||restored?.postStarterWarmup),starterHardDirect:!!options.starterHardDirect,starterHintUsed:false,starterHintOfferShown:false,starterTrackedWordCount:0,starterGuidePath:[],undoSnapshot:null};
+ currentGame={starterTrace,puzzle,mode,dailyDate,tajenkaScope:mode==='tajenka'?scope:null,tajenkaReview:review,tajenkaEditionsScreen:options.tajenkaEditionsScreen,kdoRecovery:options.kdoRecovery===true,found,used,path:[],wrongPath:[],dragging:false,lastPointer:null,moves:restored?.moves||0,start:performance.now(),pausedAt:null,pauseReason:null,baseElapsedMs,elapsedMs:baseElapsedMs,finished:false,lastFound:[],hints:restored?.hints||0,wrongAttempts:restored?.wrongAttempts||0,maxHintLevel:restored?.maxHintLevel||0,cleanSolve:(restored?.hints||0)===0,attemptId:mode==='starter'?null:(restored?.attemptId||newAttemptId()),wordDiscoveryXpAwarded:Math.max(0,Number(restored?.wordDiscoveryXpAwarded)||0),rescueFinished:false,rescueTotalLimitMs:totalLimit,rescueOffsetMs:baseElapsedMs,lastAutosaveAt:Date.now(),lastProgressAt:performance.now(),helperOffered:!!restored?.helperOffered,helperHintUsed:!!restored?.helperHintUsed,nextHintSource:'manual',isReplay:mode==='tajenka'?!!tajenkaCompletion(puzzle):!!getState().completed[challengeKey(mode,puzzle,dailyDate)],contentBatchId:options.contentBatchId||(mode==='free'&&restored?.contentBatchId?weeklyResumeBatch(restored.contentBatchId,puzzle):null),postStarterWarmup:!!(options.postStarterWarmup||restored?.postStarterWarmup),starterHardDirect:!!options.starterHardDirect,starterHintUsed:false,starterHintOfferShown:false,starterTrackedWordCount:0,starterGuidePath:[],undoSnapshot:null};
  currentGame.firstStepsTelemetry=review?null:(window.PropletFirstSteps?.captureFirstGame(puzzle,options)||null);
  if(mode==='otisky'){currentGame.otisky=options.otisky;currentGame.isReplay=options.otisky.completed.includes(options.otisky.board)}
  if(mode==='playtest')window.PropletPlaytest.attach(currentGame);
@@ -1670,7 +1744,7 @@ async function finishGame(){
  const celebratedMk=newAchievements.filter(a=>a.group==='mozkokalypsa').map(a=>a.id);
  positionWinBadges();
  if(celebratedMk.length&&!g.postStarterWarmup){const latest=getState();latest.mozkokalypsaCelebrated=[...new Set([...(Array.isArray(latest.mozkokalypsaCelebrated)?latest.mozkokalypsaCelebrated:[]),...celebratedMk])];saveState(latest)}
- configureWinReplay(g.mode,g.dailyDate,rec);$('#winShareBtn').classList.toggle('hidden',!!g.postStarterWarmup);$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent=g.postStarterWarmup?'Zůstat ve Volné hře':(g.mode==='daily'||g.mode==='daily_special')?'← Dnes':'← Menu';$('#winPrimaryBtn').textContent=g.postStarterWarmup?'☀️ Jdu na dnešní výzvu':g.mode==='daily_special'?'Zpět na Dnes':g.mode==='daily'?'Vybrat další hru':g.mode==='free'&&g.contentBatchId?(latestContentUnplayed().length?'Hrát další nový':'Zpět k Volné hře'):'Hraj další úroveň';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();confetti();fx('win');renderDaily();renderFree();renderProfile();
+ configureWinReplay(g.mode,g.dailyDate,rec);$('#winShareBtn').classList.toggle('hidden',!!g.postStarterWarmup);$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent=g.postStarterWarmup?'Zůstat ve Volné hře':(g.mode==='daily'||g.mode==='daily_special')?'← Dnes':'← Menu';$('#winPrimaryBtn').textContent=g.postStarterWarmup?'☀️ Jdu na dnešní výzvu':g.mode==='daily_special'?'Zpět na Dnes':g.mode==='daily'?'Vybrat další hru':g.mode==='free'&&g.contentBatchId?weeklyResultAction(g):'Hraj další úroveň';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();confetti();fx('win');renderDaily();renderFree();renderProfile();
  if(g.puzzle?.meta?.archiveExperience){
   if(getProfile()?.token)syncQueue({announce:false,waitForProfile:false}).catch(()=>{});
  }else if(g.mode==='free'&&!g.postStarterWarmup){

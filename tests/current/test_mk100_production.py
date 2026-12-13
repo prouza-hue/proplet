@@ -12,7 +12,7 @@ baseline = read('content/gen6/mozkokalypsa-100/production-boundaries.json')
 digest = lambda value: hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode()).hexdigest()
 assert data['freeGeneration'] == 4
 for difficulty, expected in baseline['free'].items():
-    assert digest([p for p in data['free'][difficulty] if not p['id'].startswith(('g6-refresh-', 'g6-expansion-'))]) == expected, difficulty
+    assert digest([p for p in data['free'][difficulty] if not p['id'].startswith(('g6-refresh-', 'g6-expansion-', 'g6-winter-'))]) == expected, difficulty
 correction = read('content/editorial-corrections/g4-d-042-20261019.json')
 for key,expected in baseline['preserved'].items():
     actual = data.get(key)

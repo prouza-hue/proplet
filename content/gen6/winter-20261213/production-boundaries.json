@@ -1,0 +1,137 @@
+{
+  "sourceMain": "ce10e54e5e39566718c913b70522f1c0c91a9077",
+  "batchId": "winter-20261213",
+  "manufacturedContentHash": "db0552d7bc750ca3234e62d65383be44a16285c5ce364cf0e614b6cf92664d13",
+  "free": {
+    "easy": "6526c701d8316d42dfe809a080ba32b199a92d24675fea43f00507acc1ab76fa",
+    "medium": "f98f5e41f232f74e76d3b259707632d81bdd8aaeaee5778300207d689d9b0868",
+    "hard": "9a540f9719a02746b364e82066a4bdeca6be06aacf59254a8d93daab077ee56d",
+    "hardcore": "0bd17fed28bd279ca01fde0e5c1d454e772e6bc05c295290c2ac5bfcbee70539",
+    "mozkomor": "016a3352aa5f73b63b02ebadf352f730b0dfca13b87c97db2e376af92feff5b7",
+    "mozkokalypsa": "199bb09972b5bed4f363954472ff404128d5f7cf174c5da16ab17bdee3842425"
+  },
+  "counts": {
+    "easy": 500,
+    "medium": 500,
+    "hard": 500,
+    "hardcore": 400,
+    "mozkomor": 250,
+    "mozkokalypsa": 200
+  },
+  "maxLevels": {
+    "easy": 533,
+    "medium": 533,
+    "hard": 532,
+    "hardcore": 432,
+    "mozkomor": 250,
+    "mozkokalypsa": 200
+  },
+  "preserved": {
+    "version": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+    "generatedAt": "370757f9e9997e24b2e5b4eb11adc43126cd1af95226c8731a506db4641cdbbb",
+    "dictionarySize": "d68bf29fb4c1a9469c2f80fbca43bcfb70a4b835ee530c0a4da1e869cc987d4d",
+    "dailyRotationSize": "4e47eb5525df25f94da777993dafa41d9ab2bfa80a89e28f76d42cd46ab082e7",
+    "freeGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "freeLevelsPerDifficulty": "983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389",
+    "dailyGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "lexiconVersion": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "vocabularyVersion": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "vocabularyTierCounts": "b06c6a34bf01956efda76426ec590168aa7670814d17f811f622728850b1724e",
+    "tieredDailyFrom": "db12b9e5eb0e277ca499221304be7059df7b4d6d7a33cca131e1c6587e5b13d6",
+    "dailyGeneration2From": "db12b9e5eb0e277ca499221304be7059df7b4d6d7a33cca131e1c6587e5b13d6",
+    "dailyTieredFromVersion": "1f0d0fed66f2b73129a7fec78662615db2147b6c4c2eacb9b4b4bb52b3c0ebeb",
+    "dailyMigration": "21dccfacc94c186d4e055d5a6b9f8fa2f3fbb79192be6d8a8d48ed3915553d9d",
+    "freeTieredFromVersion": "0e563a4930857bd404e607355f7e4a47f8054ba60d083abe7b9ef6d3e1a1a17b",
+    "freeExtendedFromVersion": "327e5a9098bf5e17266cb4009f1b1421b769aa2f99101f0edc9c4d919eb51c44",
+    "freeMigration": "3a1d15d052cb29a1daf7f574bfb63929fe637ae5d51bd93aeb3c507afaf36058",
+    "dailyGeneration3From": "9d7b2faba38cb560ae6c4f63acf8f541cc24d83b688dd62f5e860f3fb0050a72",
+    "dailyRotationBaseDate": "2024c306bda50424575081bfa7d40d0ba40c56f8004a81fe87b173432ddaa415",
+    "dailyCadence": "9b3b6d9c1299cf90b5be48cdab282f74167a22ec79d4e873c3a2f51d6a087330",
+    "freeProgression": "17a9e5efffcfb310f9bee1a64f31be181d9f88a531e9748c7875db9572e2757c",
+    "daily": "cd4a1f6a1ff6372be85499dedc0c2abf0bc9765870dbde0688629fab48b2a111",
+    "rescue": "282cbeaed79f68af922f8dde76a8712249c0a417799fb96d5c73efa7dc27e00a",
+    "starter": "adf309690a8d21939727abdde7a519fa13d2d93b57eae3a32ccdc4e46b9ab1c1",
+    "legacyFreeIndex": "0d412683c160da78730ad1b8039dec1bd9870679d047a2119cc349d201fcb6a5",
+    "contentGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "generationKey": "1d7f834805757e8a8d58cc5cb10288b56100da5f9e58871f6aae08eeb42e712c",
+    "targetCooldownPolicy": "a68891b5e434b5b77752e4b574a521036c710c319b88eda78789f91e0f8182f6",
+    "archive": "4c31473a0001efcc7cb8df55cfb97304a43bc91fe9c17f79483d091721aa0177",
+    "release": "c011e61573a8a219ea54d128ba506f1ad0203ea175ca08dac2da1f7bd59b7e1d",
+    "dailyGeneration4From": "2024c306bda50424575081bfa7d40d0ba40c56f8004a81fe87b173432ddaa415",
+    "mozkokalypsaRelease": "6e1e8b46464b21e33fc3853d0913bbc658ac586ac4d79fa84c77410a71611fd9",
+    "freeRefreshRelease": "c74b9712b11b4dad7e14813e672c11298831ae14fe51998e7f978515995fc4f7",
+    "freeExpansionRelease": "e6447082323eed838bdf8c6b27c8fc8f6f3d388ea0f0c9d4d154ae99fee9651f"
+  },
+  "publicPreserved": {
+    "version": "4fc82b26aecb47d2868c4efbe3581732a3e7cbcc6c2efb32062c08170a05eeb8",
+    "generatedAt": "370757f9e9997e24b2e5b4eb11adc43126cd1af95226c8731a506db4641cdbbb",
+    "dictionarySize": "d68bf29fb4c1a9469c2f80fbca43bcfb70a4b835ee530c0a4da1e869cc987d4d",
+    "dailyRotationSize": "4e47eb5525df25f94da777993dafa41d9ab2bfa80a89e28f76d42cd46ab082e7",
+    "freeGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "freeLevelsPerDifficulty": "983bd614bb5afece5ab3b6023f71147cd7b6bc2314f9d27af7422541c6558389",
+    "dailyGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "lexiconVersion": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "vocabularyVersion": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+    "vocabularyTierCounts": "b06c6a34bf01956efda76426ec590168aa7670814d17f811f622728850b1724e",
+    "tieredDailyFrom": "db12b9e5eb0e277ca499221304be7059df7b4d6d7a33cca131e1c6587e5b13d6",
+    "dailyGeneration2From": "db12b9e5eb0e277ca499221304be7059df7b4d6d7a33cca131e1c6587e5b13d6",
+    "dailyTieredFromVersion": "1f0d0fed66f2b73129a7fec78662615db2147b6c4c2eacb9b4b4bb52b3c0ebeb",
+    "dailyMigration": "21dccfacc94c186d4e055d5a6b9f8fa2f3fbb79192be6d8a8d48ed3915553d9d",
+    "freeTieredFromVersion": "0e563a4930857bd404e607355f7e4a47f8054ba60d083abe7b9ef6d3e1a1a17b",
+    "freeExtendedFromVersion": "327e5a9098bf5e17266cb4009f1b1421b769aa2f99101f0edc9c4d919eb51c44",
+    "freeMigration": "3a1d15d052cb29a1daf7f574bfb63929fe637ae5d51bd93aeb3c507afaf36058",
+    "dailyGeneration3From": "9d7b2faba38cb560ae6c4f63acf8f541cc24d83b688dd62f5e860f3fb0050a72",
+    "dailyRotationBaseDate": "2024c306bda50424575081bfa7d40d0ba40c56f8004a81fe87b173432ddaa415",
+    "dailyCadence": "9b3b6d9c1299cf90b5be48cdab282f74167a22ec79d4e873c3a2f51d6a087330",
+    "freeProgression": "17a9e5efffcfb310f9bee1a64f31be181d9f88a531e9748c7875db9572e2757c",
+    "daily": "cf3e42d10fcde62a5dcb89bd63177d7ede0f620d6a3322d51b5092831ec1a261",
+    "rescue": "282cbeaed79f68af922f8dde76a8712249c0a417799fb96d5c73efa7dc27e00a",
+    "starter": "adf309690a8d21939727abdde7a519fa13d2d93b57eae3a32ccdc4e46b9ab1c1",
+    "legacyFreeIndex": "0d412683c160da78730ad1b8039dec1bd9870679d047a2119cc349d201fcb6a5",
+    "contentGeneration": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+    "generationKey": "1d7f834805757e8a8d58cc5cb10288b56100da5f9e58871f6aae08eeb42e712c",
+    "targetCooldownPolicy": "a68891b5e434b5b77752e4b574a521036c710c319b88eda78789f91e0f8182f6",
+    "archive": "4c31473a0001efcc7cb8df55cfb97304a43bc91fe9c17f79483d091721aa0177",
+    "release": "c011e61573a8a219ea54d128ba506f1ad0203ea175ca08dac2da1f7bd59b7e1d",
+    "dailyGeneration4From": "2024c306bda50424575081bfa7d40d0ba40c56f8004a81fe87b173432ddaa415",
+    "mozkokalypsaRelease": "6e1e8b46464b21e33fc3853d0913bbc658ac586ac4d79fa84c77410a71611fd9",
+    "freeRefreshRelease": "c74b9712b11b4dad7e14813e672c11298831ae14fe51998e7f978515995fc4f7",
+    "freeExpansionRelease": "e6447082323eed838bdf8c6b27c8fc8f6f3d388ea0f0c9d4d154ae99fee9651f",
+    "datedDaily": "162ae00308398a0ac7230298cc48b718f78e1181cfb0a1cbd727b20f51d9c8f4"
+  },
+  "mozkomorUnlock": {
+    "requiresDifficulty": null,
+    "requiresCurrentBaseLevels": 0,
+    "persistentOnceEarned": false,
+    "levels": 250,
+    "xpPerFirstCompletion": 150
+  },
+  "routePrefixes": {
+    "easy": {
+      "count": 500,
+      "hash": "baa5c467bbd3088f16d8a0055e5ee4741ee0c37fb10a2fe7ed26a560111d6093"
+    },
+    "medium": {
+      "count": 500,
+      "hash": "6458c1a2769e829bd8d45006480a92b6aef7fb234001d8792fb5c74b6c30556a"
+    },
+    "hard": {
+      "count": 500,
+      "hash": "ff6d43f62678fe2c14a210cedc156d56f0d4fd601a1afb97934873f2faf72032"
+    },
+    "hardcore": {
+      "count": 400,
+      "hash": "5772d84ac222048a67107c2f0f3864107327a6c46bcf894ecd9bd875306f4a45"
+    },
+    "mozkomor": {
+      "count": 250,
+      "hash": "199d4eb5eaefbfc6f984738d0272264e093ba1326abf0c84f275cea34c528132"
+    },
+    "mozkokalypsa": {
+      "count": 200,
+      "hash": "8bb1356f7b90c65f80d6c749c9df2188448bb86857bf350b0086512aab680221"
+    }
+  },
+  "rollingSha256": "6e956ee5dfe26ee90e23e9c76ff86ec89b7361895c87f2dd9177ea5ea41a1a4c",
+  "priorReserveSha256": "0261b3185ef590c8fbd04313fce181ce3cefe86fb46252354bdc26ffdddd11ca"
+}

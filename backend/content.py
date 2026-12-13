@@ -160,6 +160,20 @@ def free_puzzle_info(data: dict, rolling: dict, puzzle_id: str, difficulties: It
     return None
 
 
+def weekly_push_copy(batch: dict) -> dict[str, str]:
+    # Both cron entry points announce the same published batch.
+    count = len(batch.get("levels") or []) or batch.get("count", 5)
+    if count == 5:
+        return {
+            "title": "✨ Pondělní balíček je venku",
+            "body": "Pět nových desek právě přistálo. Vrať se do Propletu a vyber si, čím začneš.",
+        }
+    return {
+        "title": "✨ Pondělní novinky",
+        "body": f"{count} nových desek ve všech šesti obtížnostech. Čím dnes začneš?",
+    }
+
+
 def released_free_bank(data: dict, rolling: dict, difficulty: str, as_of: Optional[date]) -> list[dict]:
     base = list(data.get("free", {}).get(difficulty, []))
     if rolling.get("releaseEnabled", True) is False:

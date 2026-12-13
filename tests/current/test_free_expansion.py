@@ -18,27 +18,31 @@ assert digest(frozen["boards"]) == frozen["contentHash"] == boundary["manufactur
 assert source["freeGeneration"] == source["contentGeneration"] == 4
 assert source["free"] == public["free"]
 assert source["freeExpansionRelease"]["totalNewLevels"] == 600
-assert source["freeLevelCounts"] == dict(zip(DIFFICULTIES, (500, 500, 500, 400, 250, 200)))
-assert set(source) == set(boundary["preserved"]) | {"free", "freeLevelCounts", "mozkomorUnlock", "freeExpansionRelease"}
+assert source["freeLevelCounts"] == dict(zip(DIFFICULTIES, (500, 500, 500, 540, 410, 340)))
+assert set(source) == set(boundary["preserved"]) | {"free", "freeLevelCounts", "mozkomorUnlock", "freeExpansionRelease", "freeWinterRelease"}
 for field, expected in boundary["preserved"].items():
     assert digest(source[field]) == expected, field
 for field, expected in boundary["publicPreserved"].items():
     assert digest(public[field]) == expected, field
 assert {k: v for k, v in source["mozkomorUnlock"].items() if k != "levels"} == {
     k: v for k, v in boundary["mozkomorUnlock"].items() if k != "levels"}
-assert source["mozkomorUnlock"]["levels"] == 250
+assert source["mozkomorUnlock"]["levels"] == 410
 assert hashlib.sha256((ROOT / "data/rolling_content_v1.json").read_bytes().replace(b"\r\n", b"\n")).hexdigest() == boundary["rollingSha256"]
 by_id = {p["id"]: p for p in frozen["boards"]}
 all_ids = set()
 for d in DIFFICULTIES:
     old_count = boundary["counts"][d]
-    old, added = source["free"][d][:old_count], source["free"][d][old_count:]
+    old, added = source["free"][d][:old_count], source["free"][d][old_count:old_count + 100]
     assert digest(old) == boundary["free"][d], d
     assert len(added) == 100
     assert len({p["meta"]["level"] for p in source["free"][d]}) == len(source["free"][d])
     route_prefix = boundary["routePrefixes"][d]
     assert digest(routes["routes"][d][:route_prefix["count"]]) == route_prefix["hash"]
-    assert routes["routes"][d][route_prefix["count"]:] == [p["id"] for p in added]
+    start = route_prefix["count"]
+    assert routes["routes"][d][start:start + 100] == [p["id"] for p in added]
+    tail = source["free"][d][old_count + 100:]
+    assert routes["routes"][d][start + 100:] == [p["id"] for p in tail]
+    assert [p["id"] for p in tail] == [f"g6-winter-{d}-{i:03d}" for i in range(1, len(tail) + 1)]
     assert set(routes["routes"][d]) == {p["id"] for p in source["free"][d]}
     for index, p in enumerate(added, 1):
         assert p["id"] not in all_ids

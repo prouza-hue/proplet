@@ -226,6 +226,20 @@ class ExpansionPushTests(unittest.TestCase):
         h.after_insert = None
         self.assertEqual(h.invoke()["duplicate"], 1)
 
+    def test_monday_size_and_delivery_identity_at_winter_cutover(self):
+        for day, size, label in ((14, 5, "Pět nových desek"), (21, 18, "18 nových desek")):
+            monday = datetime(2026, 12, day, 8, tzinfo=campaign.TZ)
+            batch = {"id": monday.strftime("%G-W%V"), "availableFrom": monday.date().isoformat(),
+                     "count": size, "levels": [{"id": f"board-{i}"} for i in range(size)]}
+            h = self.harness(when=monday, choices={"both": (True, True)}, batch=batch)
+            self.assertEqual(h.invoke()["sent"], 1)
+            payload = h.messages[0]["payload"]
+            self.assertIn(label, payload["body"])
+            self.assertIn(f"open=free&new={batch['id']}&via=push-weekly", payload["url"])
+            self.assertEqual(h.tables["push_delivery_log"][0]["event_key"], f"content:{batch['id']}")
+            self.assertEqual(h.invoke()["duplicate"], 1)
+            self.assertEqual(len(h.messages), 1)
+
     def test_other_dates_preview_auth_and_existing_weekday_selection(self):
         h = self.harness(environment="preview")
         self.assertTrue(h.invoke()["preview"])

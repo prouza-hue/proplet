@@ -104,6 +104,12 @@ if(hasOwners){
   assert.strictEqual(content.latestContentIsFresh(),true);
   assert.deepStrictEqual(content.latestContentPuzzles().map(p=>p.id),['batch-1','batch-2']);
   assert.deepStrictEqual(content.latestContentUnplayed().map(p=>p.id),['batch-2']);
+  const winter=Array.from({length:6},(_,i)=>({id:'extra-'+i,difficulty:i%2?'hard':'easy'}));
+  contentDB.contentStatus.latestBatch.levels=winter;
+  contentDB.free={easy:winter.filter(p=>p.difficulty==='easy'),hard:winter.filter(p=>p.difficulty==='hard').reverse()};
+  assert.deepStrictEqual(content.latestContentPuzzles(),winter,'published order survives a different bank order');
+  contentDB.free.hard.pop();
+  assert.deepStrictEqual(content.latestContentUnplayed(),[],'partial data must not count missing rows as already played');
   contentDB.contentStatus.latestBatch.availableFrom='2026-08-20';
   assert.strictEqual(content.latestContentIsFresh(),false,'stale release batch stayed fresh');
 }

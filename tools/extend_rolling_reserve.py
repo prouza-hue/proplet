@@ -1,172 +1,145 @@
-"""Append five new Gen6 free boards per Monday to the private rolling reserve.
+"""Append complete, reviewed Gen6 Mondays to the private rolling reserve.
 
-Run from the repo root: python -m tools.extend_rolling_reserve --weeks 8
-Review the Czech target sets before committing. Never move or republish base levels.
+python -m tools.extend_rolling_reserve --weeks 1 --verified-dir ../weekly-build
+
+Use six <difficulty>.json arrays in release order, with Gen6 manufacture evidence
+and final g6-weekly-<iso-week>-<slot> IDs (1–18 in catalog order). Profile
+ordinals start at 1 per row in this edition. The separate editorial and solver
+receipt is content/gen6/weekly-<first Monday YYYY-MM-DD>/verification.json.
+By default only validate. Pass --apply to update the reserve and its manifest.
 """
 import argparse
-from collections import Counter, deque
 from datetime import date, timedelta
 import json
-import random
+from pathlib import Path
 
-from tools.daily_specials.core import transformed_hash
+from proplet_content.io import atomic_write_bytes
 from tools.daily_specials.independent import check
-from tools.free_expansion.catalog import ExpansionCatalog, ExpansionExposure, difficulty_prefixes
-from tools.free_expansion.manufacture import composition_errors
-from tools.gen5.catalog import ROOT, digest, profile_for, read_json, tier_mix_ok
-from tools.gen5.validation import geometry_errors, structural
-from tools.measure_gen4_ambiguity import board_metrics
-
-DIFFICULTIES = ('easy', 'medium', 'hard', 'hardcore')
-PATH = ROOT / 'data/rolling_content_gen6.json'
+from tools.free_expansion.integrate import digest, encoded, read, record_bytes
+from tools.winter import mk
+from tools.winter.catalog import (ROOT, DIFFICULTIES, WEEKLY, ExpansionCatalog,
+                                  ExpansionExposure, profile_for)
+from tools.winter.integrate import ROLLING, require, reserved_levels
+from tools.winter.manufacture import accept
 
 
-def candidate(template, eligible, weight, catalog, rng):
-    # Reuse calibrated Gen6 geometry only. Replace every word, preserve its
-    # lexical tier and transform the paths together to keep the calibrated mask.
-    flip_x = rng.choice([False, True])
-    flip_y = rng.choice([False, True])
-    rows, cols = template['rows'], template['cols']
-    def transform(cell):
-        y, x = divmod(cell, cols)
-        return (rows - 1 - y if flip_y else y) * cols + (cols - 1 - x if flip_x else x)
-
-    letters = [''] * (rows * cols)
-    answers = []
-    blocked = catalog.words(template)
-    for original in template['answers']:
-        old = original['word'].casefold()
-        pool = eligible.get((len(old), catalog.entries[old]['tier']), ())
-        options = [w for w in pool if w not in blocked]
-        if not options:
-            return None
-        chosen = rng.choices(options, weights=[weight[w] for w in options])[0]
-        blocked.update(catalog.variants[chosen])
-        path = [transform(cell) for cell in original['path']]
-        for cell, char in zip(path, chosen.upper()):
-            letters[cell] = char
-        answers.append({'word': chosen.upper(), 'path': path})
-    rng.shuffle(answers)
-    return dict(rows=rows, cols=cols, mask=sorted(transform(i) for i in template['mask']),
-                letters=letters, answers=answers, lengths=[len(a['word']) for a in answers],
-                difficulty=template['difficulty'])
+def reviewed_inputs(directory, verification, weeks):
+    require(1 <= weeks <= 26, "Supply 1–26 additional weeks")
+    require(verification.get("allPassed") is True and verification.get("editorialApproved") is True,
+            "Missing solver verification or editorial approval")
+    inputs = {}
+    for d in DIFFICULTIES:
+        row = read(directory / f"{d}.json")
+        require(isinstance(row, list) and len(row) == WEEKLY[d] * weeks
+                and all(p["difficulty"] == d for p in row), f"Incomplete or misplaced {d} boards")
+        inputs[d] = row
+    require(verification.get("contentHash") == digest([p for d in DIFFICULTIES for p in inputs[d]]),
+            "Reviewed weekly content hash mismatch")
+    return inputs
 
 
-def generate_board(catalog, exposure, solver, difficulty, ordinal, blocked, rng, templates, recent_templates):
-    profile = profile_for(catalog, difficulty, ordinal)
-    forbidden = exposure.forbidden(difficulty) | blocked
-    eligible = {}
-    weights = {}
-    for w, entry in sorted(catalog.eligible(difficulty).items()):
-        if w in forbidden:
-            continue
-        eligible.setdefault((len(w), entry['tier']), []).append(w)
-        weights[w] = exposure.weight(difficulty, w)
-    pool = [b for b in templates[difficulty] if b['id'] not in recent_templates[difficulty] and
-            b['meta']['geometryProfile'] == profile['geometry_profile']]
-    if not pool:
-        raise ValueError(f'No available {difficulty} template for profile {profile["geometry_profile"]}')
-    for _ in range(6000):
-        template = rng.choice(pool)
-        board = candidate(template, eligible, weights, catalog, rng)
-        if not board:
-            continue
-        words = catalog.words(board)
-        if composition_errors(catalog, words) or not tier_mix_ok(words, catalog.entries, profile['policy']):
-            continue
-        if digest(sorted(words)) in catalog.historical_words_hashes or transformed_hash(board) in catalog.historical_shapes:
-            continue
-        if geometry_errors(structural(board), profile):
-            continue
-        score = board_metrics(board, difficulty_prefixes(catalog), 4)['localAmbiguityScore']
-        if not profile['ambiguity'][0] <= score <= profile['ambiguity'][1]:
-            continue
-        proof = solver.verify(board, seconds=15, node_limit=2_000_000)
-        if proof['status'] != 'unique' or not proof['targetPathsUnique']:
-            continue
-        proof2 = check(board, solver.words, seconds=30, node_limit=2_000_000)
-        if not (proof2['status'] == 'unique' and proof2['targetPathsUnique'] and proof2['uniqueCoverMatchesTargets']
-                and proof['candidateCount'] == proof2['candidateCount']):
-            continue
-        board['meta'] = dict(contentGeneration=catalog.free_generation, generatorGeneration=6,
-                             lexiconVersion=3, geometryProfile=profile['geometry_profile'],
-                             geometryTemplate=template['id'], localAmbiguityScore=score,
-                             wideUniquenessDictionarySize=len(solver.words), verifiedUnique=True)
-        return board
-    raise RuntimeError(f'No approved {difficulty} board for ordinal {ordinal}')
-
-
-def extend(weeks):
-    legacy = read_json(ROOT / 'data/rolling_content_v1.json')
-    reserve = read_json(PATH) if PATH.exists() else {
-        'version': 2, 'batches': [], 'puzzles': {d: [] for d in DIFFICULTIES}}
-    catalog = ExpansionCatalog()
+def append_weeks(reserve, inputs, first, weeks, released_count, catalog):
     solver = catalog.solver()
-    # Keep lexical caps and cooldowns across runs without consuming a word's
-    # lifetime allowance forever. This window exceeds every profile cooldown.
-    recent_boards = deque(maxlen=130)
-    # A rolling window also allows future editions to continue indefinitely.
-    recent_templates = {d: [] for d in DIFFICULTIES}
-    last_level = dict(catalog.last_level)
-    def remember(board):
-        recent_boards.append(board)
-        difficulty = board['difficulty']
-        recent = recent_templates[difficulty]
-        recent.append(board['meta']['geometryTemplate'])
-        del recent[:-48]
-        last_level[difficulty] = max(last_level[difficulty], board['meta']['level'])
-        catalog.historical_shapes.add(transformed_hash(board))
-        catalog.historical_words_hashes.add(digest(sorted(catalog.words(board))))
-
-    for batch in reserve['batches']:
-        for level in batch['levels']:
-            board = next(b for b in reserve['puzzles'][level['difficulty']] if b['id'] == level['id'])
-            remember(board)
-    templates = {d: [b for b in catalog.base[d] if b['id'].startswith('g6-expansion-')]
-                 for d in DIFFICULTIES}
-    existing = legacy['batches'] + reserve['batches']
-    latest = date.fromisoformat(existing[-1]['availableFrom'])
-    next_extra = (DIFFICULTIES.index(existing[-1]['extraDifficulty']) + 1) % 4
-    released_count = sum(len(batch['levels']) for batch in existing)
+    require(solver.hash == reserve["recognitionDictionaryHash"], "Recognition dictionary changed")
+    exposure = ExpansionExposure(catalog)
+    previous_mk = list(catalog.history[mk.MK])
+    mk_layouts = set()
     for week in range(weeks):
-        day = latest + timedelta(weeks=week + 1)
-        if day.weekday() != 0:
-            raise ValueError('Previous production release was not a Monday')
-        extra = DIFFICULTIES[(next_extra + week) % 4]
-        week_id = day.strftime('%G-W%V')
-        slots = [*DIFFICULTIES, extra]
-        batch = dict(id=week_id, availableFrom=day.isoformat(), count=len(slots),
-                     extraDifficulty=extra, byDifficulty=dict(Counter(slots)), levels=[])
-        blocked = set()
-        exposure = ExpansionExposure(catalog, recent_boards)
-        for index, d in enumerate(slots, 1):
-            ordinal = len(reserve['puzzles'][d]) + 1
-            rng = random.Random(f'proplet-rolling-gen6-{week_id}-{index}')
-            board = generate_board(catalog, exposure, solver, d, ordinal, blocked, rng, templates, recent_templates)
-            board['id'] = f'g6-weekly-{week_id.lower()}-{index}'
-            number = last_level[d] + 1
-            board['meta'].update(level=number, rollingContent=True, availableFrom=day.isoformat(),
-                                 releaseBatch=week_id, releaseIndex=released_count + index, generationKey='weekly-gen6')
-            reserve['puzzles'][d].append(board)
-            batch['levels'].append(dict(id=board['id'], difficulty=d, level=number))
-            remember(board)
-            exposure.add(board)
-            for w in catalog.words(board):
-                blocked.update(catalog.variants[w])
-            print(week_id, index, d, ' '.join(a['word'] for a in board['answers']), flush=True)
-        reserve['batches'].append(batch)
-        released_count += len(slots)
-    reserve.update(firstRelease=reserve['batches'][0]['availableFrom'], weeksReserved=len(reserve['batches']),
-                   reservedThrough=reserve['batches'][-1]['availableFrom'], recognitionDictionaryHash=solver.hash)
-    temporary = PATH.with_suffix('.tmp')
-    temporary.write_text(json.dumps(reserve, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-    temporary.replace(PATH)
+        day = first + timedelta(weeks=week)
+        week_id = day.strftime("%G-W%V")
+        levels, blocked = [], set()
+        for d in DIFFICULTIES:
+            for i in range(WEEKLY[d]):
+                ordinal = week * WEEKLY[d] + i + 1
+                board = inputs[d][ordinal - 1]
+                ident = f"g6-weekly-{week_id.lower()}-{len(levels) + 1}"
+                meta = board["meta"]
+                evidence = meta["manufacture"]
+                proof = evidence["verification"]
+                require(meta["generatorGeneration"] == 6 and meta["lexiconVersion"] == 3
+                        and evidence["lexiconSha256"] == catalog.lexicon_hash
+                        and evidence["profileOrdinal"] == ordinal
+                        and meta["geometryProfile"] == profile_for(catalog, d, ordinal)["geometry_profile"]
+                        and proof["dictionaryHash"] == solver.hash and proof["status"] == "unique"
+                        and proof["targetPathsUnique"] is True, f"Unverified Gen6 puzzle {ident}")
+                accept(catalog, solver, exposure, board, ordinal, catalog.historical_ids,
+                       catalog.historical_words_hashes, catalog.historical_shapes, expected_id=ident)
+                if d == mk.MK:
+                    index = evidence["mk"]["selectedPlacement"]["geometryPoolIndex"]
+                    require(type(index) is int and 0 <= index < len(mk.pool()), "Invalid MK layout index")
+                    layout = mk.validate(board, previous_mk, catalog)["canonicalTilingHash"]
+                    require(layout not in mk_layouts, "Repeated MK layout in this edition")
+                    mk_layouts.add(layout)
+                    previous_mk.append(board)
+                words = catalog.words(board)
+                require(not words & blocked, f"Repeated target or spelling variant on {day}")
+                for word in words:
+                    blocked.update(catalog.variants[word])
+                proof2 = check(board, solver.words, seconds=30, node_limit=2_000_000)
+                require(proof2["status"] == "unique" and proof2["targetPathsUnique"] is True
+                        and proof2["uniqueCoverMatchesTargets"] is True
+                        and proof["candidateCount"] == proof2["candidateCount"],
+                        f"Independent proof failed for {ident}")
+
+                released_count += 1
+                # Keep the private manufacturing and editorial traces out of the player payload.
+                runtime = {k: board[k] for k in ("id", "difficulty", "rows", "cols", "mask",
+                                                "letters", "answers", "lengths")}
+                runtime["meta"] = dict(level=meta["level"], contentGeneration=catalog.free_generation,
+                    generatorGeneration=6, lexiconVersion=3, geometryProfile=meta["geometryProfile"],
+                    localAmbiguityScore=evidence["ambiguity"]["localAmbiguityScore"],
+                    verifiedUnique=True, wideUniquenessDictionarySize=len(solver.words),
+                    rollingContent=True, generationKey="weekly-gen6", releaseBatch=week_id,
+                    availableFrom=day.isoformat(), releaseIndex=released_count)
+                reserve["puzzles"][d].append(runtime)
+                levels.append(dict(id=ident, difficulty=d, level=meta["level"]))
+        reserve["batches"].append(dict(id=week_id, availableFrom=day.isoformat(),
+                                       count=len(levels), byDifficulty=WEEKLY, levels=levels))
+    reserve.update(weeksReserved=len(reserve["batches"]), reservedThrough=day.isoformat())
 
 
-if __name__ == '__main__':
+def extend(weeks, verified_dir, *, apply=False):
+    reserve_path = ROOT / ROLLING
+    manifest_path = ROOT / "content/generation-manifest.json"
+    original, old_manifest = reserve_path.read_bytes(), manifest_path.read_bytes()
+    reserve, manifest = json.loads(original), json.loads(old_manifest)
+    record, = (r for r in manifest["runtimeArtifacts"] if r["path"] == ROLLING)
+    expected = {}
+    record_bytes(expected, original)
+    require(all(record.get(k) == v for k, v in expected.items()), "Reserve differs from the generation manifest")
+    legacy = read(ROOT / "data/rolling_content_v1.json")
+    existing = legacy["batches"] + reserve["batches"]
+    latest = date.fromisoformat(existing[-1]["availableFrom"])
+    require(latest.weekday() == 0 and reserve["reservedThrough"] == latest.isoformat()
+            and existing[-1]["byDifficulty"] == WEEKLY and len(existing[-1]["levels"]) == 18,
+            "Expected an integrated six-row Monday reserve")
+    first = latest + timedelta(weeks=1)
+    receipt = read(ROOT / "content/gen6" / f"weekly-{first}" / "verification.json")
+    inputs = reviewed_inputs(verified_dir, receipt, weeks)
+    catalog = ExpansionCatalog(after_integration=True)
+    require(catalog.free_generation == 4, "Unexpected runtime generation")
+    append_weeks(reserve, inputs, first, weeks, sum(len(b["levels"]) for b in existing), catalog)
+    reserved_levels(catalog.base, legacy, reserve)
+    updated = encoded(reserve, pretty=True)
+    record_bytes(record, updated)
+    manifest["manifestVersion"] += 1
+    if apply:
+        require(reserve_path.read_bytes() == original and manifest_path.read_bytes() == old_manifest,
+                "Reserve or manifest changed during verification")
+        atomic_write_bytes(reserve_path, updated)
+        try:
+            atomic_write_bytes(manifest_path, encoded(manifest, pretty=True))
+        except OSError:
+            atomic_write_bytes(reserve_path, original)
+            raise
+    return dict(applied=apply, weeks=weeks, firstRelease=first.isoformat(),
+                reservedThrough=reserve["reservedThrough"], contentHash=receipt["contentHash"])
+
+
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--weeks', type=int, required=True)
+    parser.add_argument("--weeks", type=int, required=True)
+    parser.add_argument("--verified-dir", type=Path, required=True)
+    parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    if not 1 <= args.weeks <= 26:
-        parser.error('Supply 1–26 additional weeks')
-    extend(args.weeks)
+    print(json.dumps(extend(args.weeks, args.verified_dir, apply=args.apply)))
