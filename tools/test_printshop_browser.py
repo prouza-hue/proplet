@@ -1,5 +1,6 @@
 import json, os, time, urllib.request
 from playwright.sync_api import sync_playwright
+from verify_archive_continuation import verify_viewport as verify_archive
 
 from urllib.parse import urlparse
 URL=os.environ.get('TEST_URL','http://127.0.0.1:8765').rstrip('/')
@@ -120,6 +121,10 @@ with sync_playwright() as p:
         result[label]={'base':base,'free':free,'errors':errors}
         assert not errors,(label,errors)
         ctx.close()
+    # Reuse the pinned Chromium process. The archive journey owns a separate
+    # context with all API and asset requests intercepted, including the clock.
+    verify_archive(browser, 320, 568)
+    verify_archive(browser, 1366, 850)
     browser.close()
 
 with open(f'{OUT}/summary.json','w',encoding='utf-8') as f: json.dump(result,f,ensure_ascii=False,indent=2)

@@ -189,7 +189,11 @@
     "first_steps_v1_direct_coach",
     "first_steps_v1_direct_drag",
     "spojky_started",
-    "spojky_completed"
+    "spojky_completed",
+    "free_exhausted",
+    "archive_offer_shown",
+    "archive_opened",
+    "archive_selected"
   ],
   "starter_presentation_context": {
     "events": ["starter_v1_presentation_checked", "starter_v1_idle"],
@@ -201,6 +205,8 @@
     "privacy": "Static UI allowlist only; no arbitrary DOM IDs, classes, text, URLs or input values. These fields are stripped from all other events."
   },
   "bounded_provenance_headers": {
+    "X-Proplet-Archive-Source": ["free", "result", "return", "catalog", "next"],
+    "X-Proplet-Archive-Difficulty": ["easy", "medium", "hard", "hardcore", "mozkomor", "mozkokalypsa"],
     "X-Proplet-Referral-Source": [
       "daily",
       "tajenka",

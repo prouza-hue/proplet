@@ -11,7 +11,10 @@ runtime = (root / "public" / "runtime-meta.js").read_text(encoding="utf-8")
 # Gen4 has its own visible progression and its own per-board XP economy.
 assert "done=slots.actual.size" in runtime_source
 assert "nextUnsolved=list.find(p=>!slots.actual.has" in runtime_source
-assert "const q=freeProgress(diff),p=q.resume||q.nextUnsolved||q.list[0]" in app
+# Only an explicit replay may fall back to board one. After a win the caller
+# requests a fresh board, even if a concurrent sync exhausted the list.
+assert "const q=freeProgress(diff),p=q.resume||q.nextUnsolved||(nextOnly?null:q.list[0])" in app
+assert "startFree(diff,{nextOnly:true})" in app
 warmup = app.split("function startStarterWarmup(){", 1)[1].split("function ", 1)[0]
 assert "const q=freeProgress('easy'),p=q.resume||q.nextUnsolved||q.list[0]" in warmup
 assert "return info&&slots.actual.has(info.level)?0" in app

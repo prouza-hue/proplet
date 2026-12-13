@@ -10,6 +10,10 @@ TABLES = {'product_events', 'puzzle_attempts', 'hint_events', 'helper_events', '
 ONBOARDING_VERSIONS = frozenset({'board-v2', 'board-v3-short'})
 REFERRAL_SOURCES = frozenset({'daily', 'tajenka', 'win', 'home', 'profile', 'announcement', 'landing'})
 REFERRAL_COPY_METHODS = frozenset({'copy_button', 'share_fallback', 'no_native'})
+ARCHIVE_SOURCES = frozenset({'free', 'result', 'return', 'catalog', 'next'})
+ARCHIVE_LEVELS = {'e': 'easy', 'm': 'medium', 'h': 'hard', 'x': 'hardcore'}
+FREE_DIFFICULTIES = frozenset((*ARCHIVE_LEVELS.values(), 'mozkomor', 'mozkokalypsa'))
+ARCHIVE_EVENTS = frozenset({'free_exhausted', 'archive_offer_shown', 'archive_opened', 'archive_selected'})
 STARTER_PRESENTATION_FIELDS = ('starter_presentation_stage', 'starter_obscurer', 'starter_obscurer_tag', 'starter_viewport_width', 'starter_viewport_height')
 
 
@@ -32,6 +36,12 @@ def request_context(request, environment):
     referral_copy = request.headers.get('x-proplet-referral-copy-method', '')
     if referral_source in REFERRAL_SOURCES: details['referral_entry_source'] = referral_source
     if referral_copy in REFERRAL_COPY_METHODS: details['referral_copy_method'] = referral_copy
+    archive_source = request.headers.get('x-proplet-archive-source', '')
+    archive_difficulty = request.headers.get('x-proplet-archive-difficulty', '')
+    if archive_source in ARCHIVE_SOURCES:
+        details['archive_source'] = archive_source
+    if archive_difficulty in FREE_DIFFICULTIES:
+        details['archive_difficulty'] = archive_difficulty
     marketing_gate = request.headers.get('x-proplet-marketing-gate', '')
     if marketing_gate in {'eligible', 'unknown_parameter', 'auth_url', 'nonproduction', 'non_game_path'}:
         details['marketing_gate'] = marketing_gate
@@ -107,10 +117,27 @@ def request_context(request, environment):
     }
 
 
+def _archive_context(event, details):
+    # API defaults can still describe the game behind a menu or result screen.
+    # Only an actual selection can carry a board and link to an existing attempt.
+    safe = {k: details[k] for k in ('auth_at_event', 'archive_source', 'archive_difficulty') if k in details}
+    if event == 'archive_selected':
+        puzzle = details.get('puzzle_id', '')
+        match = re.fullmatch(r'g3-([emhx])-(00[1-9]|0[1-9][0-9]|1[0-9]{2}|200)', puzzle)
+        if match and details.get('run_id'):
+            safe.update(puzzle_id=puzzle, run_id=details['run_id'], archive_difficulty=ARCHIVE_LEVELS[match[1]])
+    return safe
+
+
 def enrich(table, row):
     provenance = context.get()
     if table not in TABLES or not provenance:return row
     details={**provenance.get('_event_context',{})}
+    if table == 'product_events' and row.get('event_type') in ARCHIVE_EVENTS:
+        details = _archive_context(row['event_type'], details)
+    else:
+        details.pop('archive_source', None)
+        details.pop('archive_difficulty', None)
     if table!='product_events' or row.get('event_type') not in {'starter_v1_presentation_checked','starter_v1_idle'}:
         for key in STARTER_PRESENTATION_FIELDS:details.pop(key,None)
     if table!='product_events' or row.get('event_type')!='starter_v1_input_outcome':details.pop('starter_input_outcome',None)
