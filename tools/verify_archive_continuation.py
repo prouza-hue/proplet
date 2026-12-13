@@ -101,16 +101,16 @@ document.addEventListener('DOMContentLoaded',observeEvents,{once:true});
 """
 
 
-def exercise(page, total, args):
+def exercise(page, total, dark, output):
     events = []
     primary = page.locator("#winPrimaryBtn")
     easy = page.locator('#difficultyCards [data-play-free="easy"]')
 
     def check(view):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), view
-        if args.output:
+        if output:
             page.evaluate("document.fonts.ready")
-            page.screenshot(path=args.output / f"{view}.png", animations="disabled")
+            page.screenshot(path=output / f"{view}.png", animations="disabled")
 
     def boot():
         page.goto(ORIGIN + "/?open=free", wait_until="domcontentloaded")
@@ -149,7 +149,7 @@ def exercise(page, total, args):
         assert page.evaluate("currentGame.puzzle.meta.archiveExperience && freeProgress('easy').done") == total
 
     boot()
-    if args.dark:
+    if dark:
         page.evaluate("applyTheme('dark',{persist:true})")
     check("free")
     page.evaluate("""()=>{
@@ -232,6 +232,27 @@ def exercise(page, total, args):
     assert {e["archiveSource"] for e in events if e["type"] == "free_exhausted"} == {"result", "return"}
 
 
+def verify_viewport(browser, width, height, *, dark=False, output=None):
+    handle, total = local_routes()
+    errors = []
+    ctx = browser.new_context(viewport={"width": width, "height": height},
+                              timezone_id="Europe/Prague", locale="cs-CZ", service_workers="block",
+                              is_mobile=width <= 832, has_touch=width <= 832,
+                              reduced_motion="reduce", color_scheme="dark" if dark else "light")
+    try:
+        ctx.route("**/*", handle)
+        ctx.add_init_script(INIT.replace("FIXTURE_DAY", DAY))
+        page = ctx.new_page()
+        page.clock.set_fixed_time(datetime.fromisoformat(DAY + "T12:00:00+00:00"))
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.set_default_timeout(12000)
+        exercise(page, total, dark, output)
+        assert not errors, errors
+    finally:
+        ctx.close()
+    print(f"PASS Archive continuation, guest resume, Daily and analytics ({width}x{height})")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--width", type=int, default=390)
@@ -239,29 +260,15 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--dark", action="store_true")
     args = parser.parse_args()
-    handle, total = local_routes()
-    errors = []
     with sync_playwright() as pw:
         executable = os.getenv("PROPLET_BROWSER_EXECUTABLE")
         channel = None if executable or Path(pw.chromium.executable_path).exists() else "chrome"
         browser = pw.chromium.launch(executable_path=executable, channel=channel,
                                      args=["--disable-background-networking", "--host-resolver-rules=MAP * ~NOTFOUND"])
         try:
-            ctx = browser.new_context(viewport={"width": args.width, "height": args.height},
-                                      timezone_id="Europe/Prague", locale="cs-CZ", service_workers="block",
-                                      is_mobile=args.width <= 832, has_touch=args.width <= 832,
-                                      reduced_motion="reduce", color_scheme="dark" if args.dark else "light")
-            ctx.route("**/*", handle)
-            ctx.add_init_script(INIT.replace("FIXTURE_DAY", DAY))
-            page = ctx.new_page()
-            page.clock.set_fixed_time(datetime.fromisoformat(DAY + "T12:00:00+00:00"))
-            page.on("pageerror", lambda error: errors.append(str(error)))
-            page.set_default_timeout(12000)
-            exercise(page, total, args)
-            assert not errors, errors
+            verify_viewport(browser, args.width, args.height, dark=args.dark, output=args.output)
         finally:
             browser.close()
-    print(f"PASS Archive continuation, guest resume, Daily and analytics ({args.width}x{args.height})")
 
 
 if __name__ == "__main__":
