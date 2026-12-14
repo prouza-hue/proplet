@@ -5753,6 +5753,10 @@ from backend import patrons
 patrons.install(app, auth_player=auth_player, require_admin=require_admin, db_rpc=db_rpc,
                 enforce_rate_limit=enforce_rate_limit)
 
+from backend import spojky_poll
+spojky_poll.install(app, auth_player=auth_player, db_rpc=db_rpc,
+                    enforce_rate_limit=enforce_rate_limit, environment=VERCEL_ENV)
+
 from backend import spojky_competition
 spojky_competition.install(globals())
 

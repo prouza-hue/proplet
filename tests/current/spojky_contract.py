@@ -40,3 +40,18 @@ def normalize_spojky_calendar(contract):
     assert [(p["name"], p["in"], p["required"]) for p in rankings["get"]["parameters"]] == [
         ("boardId", "query", True), ("offset", "query", False), ("authorization", "header", False),
     ]
+
+
+    poll = contract["paths"].pop("/api/spojky/poll")
+    assert set(poll) == {"post"}
+    assert poll["post"]["parameters"] == claim["parameters"]
+    assert poll["post"]["requestBody"]["content"]["application/json"]["schema"]["$ref"] == "#/components/schemas/SpojkyPollCommand"
+    command = contract["components"]["schemas"].pop("SpojkyPollCommand")
+    assert set(command["required"]) == {"action", "ticket"}
+    assert set(command["properties"]) == {"action", "guest", "ticket", "activity", "answers"}
+    assert command["properties"]["action"]["enum"] == ["claim", "shown", "dismiss", "submit", "adopt"]
+    ballot = contract["components"]["schemas"].pop("SpojkyBallot")
+    assert set(ballot["properties"]) == {"rating", "frequency", "modes", "note"}
+    assert set(ballot["required"]) == {"rating", "frequency", "modes"}
+    assert ballot["properties"]["note"]["maxLength"] == 300
+    assert command["additionalProperties"] is ballot["additionalProperties"] is False

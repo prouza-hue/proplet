@@ -8,6 +8,7 @@
       {"path":"tests/current/test_spojky_pilot_boards.cjs","runner":"node"},
       {"path":"tests/current/test_spojky_calendar.py","runner":"python"},
       {"path":"tests/current/test_spojky_competition.py","runner":"python"},
+      {"path":"tests/current/test_spojky_poll.py","runner":"python"},
       {"path":"tests/current/test_spojky_clock.cjs","runner":"node"},
       {"path":"tests/current/test_spojky_score_client.cjs","runner":"node"},
       {"path":"tests/current/test_spojky_score_preview.py","runner":"python"},
