@@ -79,3 +79,26 @@ landingWindow.document.prerendering=false;
 assert.equal(Object.keys(landingWindow.PropletAcquisition.headers()).length,0);
 assert.equal(memory.has(KEY),false);
 console.log('PASS explicit campaign change, stale storage, prerender, same-tab continuation, OAuth and expiry');
+
+// Use both browser adapters. No scripts or analytics ever leave this fixture.
+const cookieStore = new Map(), local = {getItem:k=>cookieStore.get(k),setItem:(k,v)=>cookieStore.set(k,v),removeItem:k=>cookieStore.delete(k)};
+const client = {localStorage:local,sessionStorage:storage,location:new URL(url),addEventListener(){},
+  document:{querySelectorAll:()=>[],createElement:()=>({}),head:{appendChild(){}}}};
+const run = name=>vm.runInNewContext(fs.readFileSync(require.resolve('../../public/app/'+name+'.js'),'utf8'),{window:client,URL,Date});
+local.setItem(CONSENT_KEY,JSON.stringify({value:'granted',at:1}));
+run('acquisition');run('marketing');
+assert.equal(client.PropletMarketing.status(),null);
+client.PropletMarketing.choose('granted');
+assert.equal(client.PropletAcquisition.headers()['X-Proplet-Acquisition-ad'],'52523456','A new paid landing can obtain fresh consent');
+client.PropletMarketing.choose('denied');
+assert.equal(memory.has(KEY),false,'Withdraw immediately even when no further events occur');
+client.PropletMarketing.choose('granted');
+assert.equal(Object.keys(client.PropletAcquisition.headers()).length,0,'Regrant alone cannot revive the previous landing');
+assert.equal(memory.has(KEY),false);
+client.location=new URL('https://hrajproplet.cz/privacy.html');
+delete client.PropletAcquisition;
+storage.setItem(KEY,'cached');
+run('marketing');
+client.PropletMarketing.choose('denied');
+assert.equal(memory.has(KEY),false,'Privacy settings revoke the stored campaign without loading the game');
+console.log('PASS immediate same-tab and privacy-page attribution revocation');

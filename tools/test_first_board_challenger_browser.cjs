@@ -14,11 +14,11 @@ const policy='challenger_rollout_20261007';
    {mobile:true,variant:'B',width:390},{mobile:true,variant:'B',width:768},{mobile:false,variant:'B',width:1440}
   ]){
    await fetch(url+'/__fixture/control',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reset:true,firstSteps:true,firstBoardPolicy:policy,entryVariant:variant})});
+   const cold=width===320;
    const fixtureRun=crypto.randomUUID();
-   const ctx=await browser.newContext({viewport:mobile?{width,height:844}:{width:1440,height:variant==='B'?900:1000},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',extraHTTPHeaders:{'X-Proplet-Fixture-Run':fixtureRun}});
+   const ctx=await browser.newContext({viewport:mobile?{width,height:cold?568:844}:{width:1440,height:variant==='B'?900:1000},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',extraHTTPHeaders:{'X-Proplet-Fixture-Run':fixtureRun}});
    // The smallest viewport must work before the optional cookie choice,
    // even with the canonical bank unavailable and no prior browser state.
-   const cold=width===320;
    if(!cold)await ctx.addInitScript(()=>{if(!localStorage.getItem('proplet-v3-15-anonymous-id'))localStorage.setItem('proplet-v3-15-anonymous-id','synthetic-2');localStorage.setItem('proplet-marketing-consent-v1',JSON.stringify({value:'denied',at:Date.parse('2026-09-15T09:00:00Z')}));});
    await ctx.route('**/*',r=>['127.0.0.1','localhost'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
    if(cold)await ctx.route('**/puzzles.json*',r=>r.abort());
@@ -66,10 +66,24 @@ const policy='challenger_rollout_20261007';
     if(cold){
      await page.locator('#propletBootScreen').waitFor({state:'detached'});
      await page.waitForTimeout(950); // Past the normal consent timer.
-     assert.equal(await page.locator('.marketing-consent:visible').count(),0);
+     const optional=page.locator('.marketing-consent:visible');
+     assert.equal(await optional.count(),1,'Offer the optional choice on the first direct board');
+     const choices=await optional.locator('[data-choice]').evaluateAll(nodes=>nodes.map(el=>{
+       const b=el.getBoundingClientRect();
+       return [el.dataset.choice,b.width,b.height,el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))];
+     }));
+     assert.deepEqual(choices.map(row=>row[0]),['granted','denied']);
+     assert(Math.abs(choices[0][1]-choices[1][1])<=1 && choices.every(([,w,h,hit])=>w>=90&&h>=44&&hit));
+     assert(await page.locator('#board .cell[data-index]').evaluateAll(cells=>cells.length>0&&cells.every(el=>{
+       const b=el.getBoundingClientRect();
+       return b.width>=38&&el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+     })),'All first-board letters remain playable before the choice');
      assert.equal(await page.evaluate(()=>localStorage.getItem('proplet-marketing-consent-v1')),null);
      await page.locator('#hintBtn').click({trial:true});
      await solve(0,1);
+     await optional.waitFor({state:'hidden'});
+     assert.equal(await page.evaluate(()=>localStorage.getItem('proplet-marketing-consent-v1')),null,'Playing is not consent');
+     assert.equal(await page.evaluate(()=>typeof window.fbq),'undefined');
      await page.locator('#backFromGame').click();
      await page.locator('.marketing-consent [data-choice=denied]').click({timeout:5000});
      assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('proplet-marketing-consent-v1')).value),'denied');
