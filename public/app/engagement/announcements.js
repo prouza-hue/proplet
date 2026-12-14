@@ -10,7 +10,9 @@
   const SESSION_KEY='proplet:announcements:session:v1';
   const RECEIPT_PREFIX='proplet:announcement:';
   const receiptKey=(id,account)=>RECEIPT_PREFIX+id+':account:'+account;
-  const automaticAllowed=(c,minimumCompleted=5)=>!!c?.ready&&!!c.account&&c.authenticated===true&&c.completed>=minimumCompleted
+  const automaticAllowed=(c,minimumCompleted=5,allowGuest=false)=>!!c?.ready
+    &&((!!c.account&&c.authenticated===true)||(allowGuest===true&&!c.account&&!c.authenticated))
+    &&c.completed>=minimumCompleted
     &&c.onboarded===true&&!c.quiet&&!c.blocked&&!c.hidden&&!c.incoming
     &&['daily','free'].includes(c.screen);
   function create(deps){
@@ -25,7 +27,7 @@
     }
     function hasPending(id,context=deps.context()){
       const entry=entries.get(id);
-      try{return !!entry&&!!context.account&&(entry.repeatable===true||!seen(id,context.account))&&entry.eligible(context)}
+      try{return !!entry&&(!!context.account||entry.allowGuest===true)&&(entry.repeatable===true||!seen(id,context.account))&&entry.eligible(context)}
       catch(error){deps.onError?.(error);return false}
     }
     function acknowledge(id,account=deps.context()?.account){
@@ -47,13 +49,13 @@
         if(context.firstStepsPending===true)return false;
         if(context.firstStepsPending===false)return automaticAllowed({...context,quiet:false});
       }
-      return automaticAllowed(context,entry.minimumCompleted);
+      return automaticAllowed(context,entry.minimumCompleted,entry.allowGuest);
     };
     const nextEntry=context=>[...entries.values()].sort((a,b)=>(b.priority||0)-(a.priority||0)).find(entry=>(entry.nonModal===true||!sessionUsed())&&entryAllowed(entry,context)&&hasPending(entry.id,context));
     async function kick(){
       const context=deps.context();cancelStale(context);
       if(busy){rerun=true;return false}
-      if(!automaticAllowed({...context,quiet:false},0))return false;
+      if(!automaticAllowed({...context,quiet:false},0,true))return false;
       const entry=nextEntry(context);
       if(!entry)return false;
       const ticket={account:context.account,entry};busy=ticket;
