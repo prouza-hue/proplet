@@ -1,5 +1,5 @@
 {
-  "revision": "monthly-collections-2027-q1-v1",
+  "revision": "monthly-collections-2027-q1-approved-20261214",
   "source": {
     "commit": "edca88a6a201890d31c779f0be824288809fc3aa",
     "branch": "preview/monthly-competition-20261014",
@@ -93,7 +93,7 @@
           "rank": 3,
           "role": "prince",
           "title": "Kníže ledna",
-          "quote": "První svetr mi babička upletla i přes víčko. Tři dny jsme pili vodu.",
+          "quote": "Svetr je od babičky. Prý abych zase nevychladl.",
           "asset": "/rewards/monthly/2027-01/prince-v1.webp",
           "character": "Měděný kníže-konvička v pleteném kabátku s korunkou na víčku"
         }
@@ -116,7 +116,7 @@
           "rank": 2,
           "role": "knight",
           "title": "Rytíř února",
-          "quote": "Měl jsem přijít potichu. Kdo mi teda dal tu řehtačku?",
+          "quote": "Mám tajné poslání. Teda měl jsem, než mi dali řehtačku.",
           "asset": "/rewards/monthly/2027-02/knight-v1.webp",
           "character": "Rytíř v malované škrabošce s pentlemi a dřevěnou řehtačkou"
         },
@@ -124,7 +124,7 @@
           "rank": 3,
           "role": "prince",
           "title": "Kníže února",
-          "quote": "To nevržou housle. To já zkouším polku.",
+          "quote": "Prý tančím jako prkno. To beru osobně.",
           "asset": "/rewards/monthly/2027-02/prince-v1.webp",
           "character": "Dřevěný medvědí kníže s bronzovou korunkou a zdviženou tlapou"
         }
