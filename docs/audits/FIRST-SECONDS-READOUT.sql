@@ -44,6 +44,7 @@ WITH params AS (
          e.context->>'run_id' AS run_id,
          coalesce(e.anonymous_id=a.anonymous_id OR (e.anonymous_id IS NULL AND e.player_id=a.player_id),false) AS owned,
          (e.event_type IN ('first_board_experiment_started','first_board_experiment_completed')
+           OR starts_with(e.event_type,'first_steps_v1_demo_')
            OR (starts_with(e.event_type,'first_steps_v1_direct_') AND e.event_type NOT IN
                ('first_steps_v1_direct_requested','first_steps_v1_direct_data_ready'))) AS needs_attempt
   FROM cohort a JOIN public.product_events e ON e.environment='production' AND e.is_test=false
@@ -90,6 +91,7 @@ WITH params AS (
              OR (e.run_id=l.first_id AND e.ctx->>'puzzle_id'=a.puzzle)) AS ok,
            CASE WHEN e.event='first_steps_v1_direct_interrupted' THEN 'stop_'||(e.ctx->>'reason')
                 WHEN starts_with(e.event,'first_steps_v1_direct_') THEN replace(e.event,'first_steps_v1_direct_','')
+                WHEN starts_with(e.event,'first_steps_v1_demo_') THEN replace(e.event,'first_steps_v1_','')
                 WHEN e.event IN ('first_board_experiment_started','first_board_experiment_completed',
                                  'entry_board_load_failed','valid_nonsolution_detected') THEN e.event END AS tag
   ) t
@@ -146,6 +148,22 @@ scored AS (
          count(*) FILTER (WHERE instrumented AND 'move'=ANY(tags)) AS moved,
          count(*) FILTER (WHERE instrumented AND 'correct'=ANY(tags)) AS correct,
          count(*) FILTER (WHERE instrumented AND won) AS completed,
+         -- The first touch prevents any later demo on this attempt, even if
+         -- events share a timestamp. Early touch is inferred, subject to loss.
+         -- Ended and interrupted can overlap when a repeat is interrupted.
+         count(*) FILTER (WHERE 'demo_eligible'=ANY(tags)) AS demo_eligible,
+         count(*) FILTER (WHERE tags @> ARRAY['demo_eligible','touch']
+           AND NOT tags && ARRAY['demo_shown','demo_ended','demo_interrupted','demo_repeated']) AS touch_before_demo,
+         count(*) FILTER (WHERE 'demo_shown'=ANY(tags)) AS demo_shown,
+         count(*) FILTER (WHERE 'demo_ended'=ANY(tags)) AS demo_ended,
+         count(*) FILTER (WHERE 'demo_interrupted'=ANY(tags)) AS demo_interrupted,
+         count(*) FILTER (WHERE 'demo_repeated'=ANY(tags)) AS demo_repeated,
+         count(*) FILTER (WHERE tags @> ARRAY['demo_shown','move']) AS moved_after_demo,
+         count(*) FILTER (WHERE tags @> ARRAY['demo_shown','correct']) AS correct_after_demo,
+         count(*) FILTER (WHERE 'demo_shown'=ANY(tags) AND won) AS won_after_demo,
+         count(*) FILTER (WHERE tags @> ARRAY['demo_eligible','move']) AS moved_if_eligible,
+         count(*) FILTER (WHERE tags @> ARRAY['demo_eligible','correct']) AS correct_if_eligible,
+         count(*) FILTER (WHERE 'demo_eligible'=ANY(tags) AND won) AS won_if_eligible,
          count(*) FILTER (WHERE 'invalid'=ANY(tags)) AS invalid,
          count(*) FILTER (WHERE 'valid_nonsolution_detected'=ANY(tags)) AS non_target,
          count(*) FILTER (WHERE 'repeat_tap'=ANY(tags)) AS repeat_tap,
@@ -163,6 +181,8 @@ scored AS (
          coalesce(sum(duplicates),0)::bigint AS extra_rows,
          count(*) FILTER (WHERE missing_receipt OR (first_id IS NOT NULL AND NOT 'first_board_experiment_started'=ANY(tags))
            OR (won IS TRUE)<>('first_board_experiment_completed'=ANY(tags))
+           OR ('demo_shown'=ANY(tags) AND NOT 'demo_eligible'=ANY(tags))
+           OR (tags && ARRAY['demo_ended','demo_interrupted','demo_repeated'] AND NOT 'demo_shown'=ANY(tags))
            OR (instrumented AND (NOT 'requested'=ANY(tags)
              OR (first_id IS NOT NULL AND NOT tags @> ARRAY['data_ready','rendered'])
              OR ('touch'=ANY(tags) AND NOT 'available'=ANY(tags))

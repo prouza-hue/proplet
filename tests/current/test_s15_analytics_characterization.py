@@ -52,6 +52,11 @@ if implemented:
         "first_steps_v1_direct_idle_5",
         "first_steps_v1_direct_idle_15",
         "first_steps_v1_direct_interrupted",
+        "first_steps_v1_demo_eligible",
+        "first_steps_v1_demo_shown",
+        "first_steps_v1_demo_ended",
+        "first_steps_v1_demo_interrupted",
+        "first_steps_v1_demo_repeated",
     ]
     assert STARTER_DIAGNOSTIC_EVENT_NAMES == ('starter_v1_presentation_checked', 'starter_v1_idle', 'starter_v1_input_outcome')
     assert registry["request_fields"] == ["event_type"]
@@ -89,7 +94,7 @@ from backend import analytics as product_analytics
 
 events = product_analytics.load_registry()["events"]
 assert len(FIXTURE["events"]) == 157
-assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 23
+assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 28
 assert len(events) == len(set(events))
 inserted = []
 

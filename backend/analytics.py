@@ -213,6 +213,11 @@ EMBEDDED_EVENT_NAMES = (
     "first_steps_v1_direct_idle_5",
     "first_steps_v1_direct_idle_15",
     "first_steps_v1_direct_interrupted",
+    "first_steps_v1_demo_eligible",
+    "first_steps_v1_demo_shown",
+    "first_steps_v1_demo_ended",
+    "first_steps_v1_demo_interrupted",
+    "first_steps_v1_demo_repeated",
 )
 
 

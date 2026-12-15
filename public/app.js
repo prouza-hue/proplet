@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.5-entry4135r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.6-trace4136r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1385,7 +1385,7 @@ async function ensureFirstStepsRuntime(){
   const script=document.createElement('script');let settled=false;
   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();firstStepsRuntimeReady()?resolve():reject(new Error('first-steps-contract'))};
   const timer=setTimeout(finish,10000);
-  script.src='/app/engagement/first-steps.js?v=entry4135r1';script.onload=finish;script.onerror=finish;
+  script.src='/app/engagement/first-steps.js?v=trace4136r1';script.onload=finish;script.onerror=finish;
   try{document.head.append(script)}catch{finish()}
  });
  try{await firstStepsRuntimeRequest}finally{firstStepsRuntimeRequest=null}

@@ -262,7 +262,7 @@
 
   const loadExtras=async()=>{
     loadScript('/challenge-cta-v3333.js?v=archive4125r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=entry4135r1','propletRuntimeMeta',{wait:true});
+    await loadScript('/runtime-meta.js?v=trace4136r1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');

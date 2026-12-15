@@ -35,3 +35,11 @@ html.tiskarna-ui #winModal.first-steps-win.starter-win #winPrimaryBtn{min-height
  #screen-game.first-steps-training #starterCoachTitle{font-size:23px}
  #screen-game.first-steps-training #starterCoachCopy{font-size:15px;line-height:1.4}
 }
+
+/* Visual ink only. Keep the letters, real path and hit targets untouched. */
+#directTrace{position:absolute;inset:0;z-index:4;width:100%;height:100%;pointer-events:none;color:#ffd583}
+#directTrace *{pointer-events:none}
+#directTrace rect{fill:#fff0bc;fill-opacity:.13;stroke:currentColor}
+#directTrace line{stroke:currentColor}
+#directTrace circle{fill:#ffedbc;stroke:#aa6a20;stroke-width:1}
+@media (prefers-reduced-motion:reduce){#directTrace{display:none}}
