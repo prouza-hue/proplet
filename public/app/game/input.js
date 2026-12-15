@@ -141,8 +141,11 @@ function create(deps={}){
       if(!pointer.drag&&Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)<8)return true;
       beginDrag(game);
     }
-    const events=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[event];
-    for(const item of events)samplePointer(item.clientX,item.clientY);
+    // Some WebKit touch moves expose the API but carry no extra samples.
+    const samples=event.getCoalescedEvents?.();
+    if(samples?.length){
+      for(const item of samples)samplePointer(item.clientX,item.clientY);
+    }else samplePointer(event.clientX,event.clientY);
     return true;
   }
   function pointerUp(event){
