@@ -75,7 +75,7 @@
           batch.forEach(event=>attempted.add(event.id));
           // Only short first-visit payloads and page exits need to survive unload.
           const keepalive=leaving||batch.some(item=>item.headers?.['X-Proplet-Entry-Variant']==='B'&&
-            /^(first_steps_v1_direct_|first_board_experiment_started|entry_board_load_failed)/.test(item.event));
+            /^(first_steps_v1_direct_|first_board_experiment_started|first_board_experiment_completed|valid_nonsolution_detected|entry_board_load_failed)/.test(item.event));
           try{
             if(target===DEFAULT_ENDPOINT&&batch.length>1){
               await request(BATCH_ENDPOINT,{method:'POST',keepalive,authProfile,headers:{...row.headers},body:JSON.stringify({events:batch.map(event=>({id:event.id,event_type:event.event,created_at:new Date(event.at).toISOString()}))})});

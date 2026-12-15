@@ -199,6 +199,20 @@ EMBEDDED_EVENT_NAMES = (
     "archive_offer_shown",
     "archive_opened",
     "archive_selected",
+    "first_steps_v1_direct_requested",
+    "first_steps_v1_direct_data_ready",
+    "first_steps_v1_direct_rendered",
+    "first_steps_v1_direct_available",
+    "first_steps_v1_direct_touch",
+    "first_steps_v1_direct_link",
+    "first_steps_v1_direct_move",
+    "first_steps_v1_direct_repeat_tap",
+    "first_steps_v1_direct_short",
+    "first_steps_v1_direct_invalid",
+    "first_steps_v1_direct_correct",
+    "first_steps_v1_direct_idle_5",
+    "first_steps_v1_direct_idle_15",
+    "first_steps_v1_direct_interrupted",
 )
 
 

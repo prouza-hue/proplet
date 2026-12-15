@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.4-poll4134r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.5-entry4135r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -856,6 +856,8 @@ function syncGamePauseCover(){
 }
 function pauseGameClock(reason='background'){
  gameInputController?.resetStarter();
+ if(currentGame?.firstStepsTelemetry&&!currentGame.finished&&currentScreen==='game')
+  window.PropletFirstSteps?.interrupt?.(currentGame,reason);
  if(currentGame)currentGame.pauseEpoch=(currentGame.pauseEpoch||0)+1;
  const session=gameSession();if(session){const paused=session.pause(reason,{screen:currentScreen,onUpdateActive:updateActive});syncGamePauseCover();if(paused)fairPlay().pause(currentGame);return paused}
  const g=currentGame;if(!g||g.finished||g.pausedAt!=null||currentScreen!=='game')return false;const now=performance.now(),elapsed=gameElapsed(g);g.baseElapsedMs=elapsed;g.elapsedMs=elapsed;g.start=now;g.pausedAt=now;g.pauseReason=reason;g.dragging=false;g.lastPointer=null;g.path=[];stopTimer();updateActive();if(g.mode==='rescue'){g.rescueElapsedMs=elapsed;saveRescueProgress(g)}else saveGameProgress();return true;
@@ -1332,7 +1334,18 @@ function startAttemptTelemetry(g){
   const start={actor:attemptActorKey(),direct:g.firstStepsTelemetry?.provenance.entryAssignment?.variant==='B'};
   const body=JSON.stringify({attempt_id:g.attemptId,puzzle_id:g.puzzle.id,challenge_key:challengeKey(g.mode,g.puzzle,g.dailyDate),mode:g.mode,difficulty:g.puzzle.difficulty});
   attemptStarts.set(g,start);
-  start.pending=api('/api/attempt/start',{method:'POST',body,keepalive:start.direct}).catch(()=>{}).finally(()=>{start.pending=null});
+  const send=()=>api('/api/attempt/start',{method:'POST',body,keepalive:start.direct});
+  start.pending=send().catch(error=>{
+   if(!start.direct||g!==currentGame||g.finished||start.actor!==attemptActorKey())return;
+   window.PropletFirstSteps?.interrupt?.(g,'attempt_failed');
+   if(error?.status&&error.status<500)return;
+   // /start is idempotent by actor + attempt ID. Never retry under a new owner.
+   const retry=()=>{
+    if(currentGame===g&&!g.finished&&start.actor===attemptActorKey())return send().catch(()=>{});
+   };
+   if(navigator.onLine===false)window.addEventListener('online',retry,{once:true});
+   else return retry();
+  }).finally(()=>{start.pending=null});
  }catch{}
 }
 async function sendAttemptCheckpoint(eventType){
@@ -1372,7 +1385,7 @@ async function ensureFirstStepsRuntime(){
   const script=document.createElement('script');let settled=false;
   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();firstStepsRuntimeReady()?resolve():reject(new Error('first-steps-contract'))};
   const timer=setTimeout(finish,10000);
-  script.src='/app/engagement/first-steps.js?v=entry4131r1';script.onload=finish;script.onerror=finish;
+  script.src='/app/engagement/first-steps.js?v=entry4135r1';script.onload=finish;script.onerror=finish;
   try{document.head.append(script)}catch{finish()}
  });
  try{await firstStepsRuntimeRequest}finally{firstStepsRuntimeRequest=null}
@@ -1444,6 +1457,8 @@ async function startGame(puzzle,mode,dailyDate,options={}){
  const starterTrace=mode==='starter'?(starterBootTrace&&!starterBootTrace.seen.has('ready')&&!starterBootTrace.seen.has('failed')?starterBootTrace:createStarterTrace()):null;
  trackStarterPhase(starterTrace,'requested');
  try{
+ if(mode==='free'&&options.firstSteps&&puzzle?.answers?.length&&puzzle.letters?.length&&puzzle.mask?.length)
+  window.PropletFirstSteps?.dataReady?.(puzzle);
  if(starterTrace){if(!puzzle?.answers?.length||!puzzle?.letters?.length||!puzzle?.mask?.length)throw new Error('starter-data');trackStarterPhase(starterTrace,'data_ready')}
  pauseGameClock('switch');
  $('#tajenkaHintBanner')?.remove();
@@ -1633,14 +1648,19 @@ function updateActive(){
 function samePath(a,b){return a.length===b.length&&a.every((v,i)=>v===b[i])}
 function submitPath(){
  if(!currentGame||currentGame.finished||currentGame.pausedAt!=null)return;
- const g=currentGame,word=currentWord(),path=[...g.path];if(!word){trackStarterInput('empty');g.path=[];return updateActive()}const minLength=g.mode==='starter'&&g.puzzle.meta?.starterVersion===3?3:4;if(word.length<minLength){trackStarterInput('invalid');g.path=[];message(`Slova mají aspoň ${minLength} písmena.`);renderGameBoard();renderGameHUD();$('#currentWord').textContent='—';return}
+ const g=currentGame,word=currentWord(),path=[...g.path];
+ if(g.firstStepsTelemetry)window.PropletFirstSteps?.submitted?.(g,path.length);
+ if(!word){trackStarterInput('empty');g.path=[];return updateActive()}const minLength=g.mode==='starter'&&g.puzzle.meta?.starterVersion===3?3:4;if(word.length<minLength){trackStarterInput('invalid');g.path=[];message(`Slova mají aspoň ${minLength} písmena.`);renderGameBoard();renderGameHUD();$('#currentWord').textContent='—';return}
  g.moves++;
  globalThis.PropletArchiveExperience?.beforeSubmit(g,word,path);
  const ai=g.puzzle.answers.findIndex((a,i)=>!g.found.some(f=>f.answerIndex===i)&&a.word===word&&samePath(a.path,g.path));
  const wordIndex=g.puzzle.answers.findIndex((a,i)=>!g.found.some(f=>f.answerIndex===i)&&a.word===word),alreadyFound=g.found.some(f=>f.word===word);
  let wrong=false;
  trackStarterInput(ai>=0?'correct':'invalid');
- if(ai>=0){const colorIndex=g.found.length%COLORS.length;g.found.push({answerIndex:ai,word,colorIndex,path});path.forEach(i=>g.used.set(i,colorIndex));g.lastFound=path;g.lastProgressAt=performance.now();if(g.mode==='tajenka'){g.lastTajenkaReveal=ai;trackProductEvent('tajenka_word_found')}else sendAttemptCheckpoint('correct');message(word==='KIVI'?'✓ KIVI je pták, KIWI ovoce.':`✓ ${word}`,'good');fx('correct')}
+ if(ai>=0){const colorIndex=g.found.length%COLORS.length;g.found.push({answerIndex:ai,word,colorIndex,path});path.forEach(i=>g.used.set(i,colorIndex));g.lastFound=path;g.lastProgressAt=performance.now();if(g.mode==='tajenka'){g.lastTajenkaReveal=ai;trackProductEvent('tajenka_word_found')}else{
+   if(g.found.length===1&&g.firstStepsTelemetry)window.PropletFirstSteps?.correct?.(g);
+   sendAttemptCheckpoint('correct');
+  }message(word==='KIVI'?'✓ KIVI je pták, KIWI ovoce.':`✓ ${word}`,'good');fx('correct')}
  else if(wordIndex>=0){g.wrongAttempts=(g.wrongAttempts||0)+1;message(`„${word}“ je správné slovo, ale tahle cesta se do plochy nevejde.`,'bad');wrong=true;fx('wrong')}
  else if(alreadyFound){g.wrongAttempts=(g.wrongAttempts||0)+1;message(`„${word}“ už máš. Hledej dál.`,'bad');wrong=true;fx('wrong')}
  else{g.wrongAttempts=(g.wrongAttempts||0)+1;message(g.mode==='starter'?`„${word}“ do řešení této desky nepatří. Hledáš vybraná slova, která zaplní celou plochu.`:`„${word}“ do tohohle Propletu nezapadá.`,'bad');wrong=true;fx('wrong')}
@@ -1758,7 +1778,9 @@ async function finishGame(){
   finishing.finishing=false;saveGameProgress();if(finishing.fairPlayError){message(finishing.fairPlayError);return}retryPendingFinish(finishing);message('Všechna slova jsou uložená. Čekám na potvrzení dokončení a času po připojení; do času se započítá i doba odpojení.');return;
  }
  if(finishing.tajenkaReview)return finishTajenkaGame(finishing);
- const g=currentGame,completion={game:g,data:Object.create(null)};await runGameCompletionHooks('before',completion);if(g?.puzzle?.meta?.archiveExperience)globalThis.PropletArchiveExperience.prepareCompletion(g);if(g?.mode==='starter'){const out=await finishStarterGame(g);await runGameCompletionHooks('after',completion);return out}if(g?.mode==='tajenka'){const out=await finishTajenkaGame(g);await runGameCompletionHooks('after',completion);return out}postWinEngagementNudgeShown=false;g.finished=true;g.justCompleted=true;g.elapsedMs=gameElapsed(g);stopTimer();releaseGameWakeLock();g.starterGuidePath=[];$('#tajenkaWinPhrase')?.classList.add('hidden');$('#winDetails')?.classList.remove('hidden');renderGameBoard();renderGameHUD();updateGameFeel();await sleep(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?220:760);if(g.puzzle?.meta?.archiveExperience&&(currentGame!==g||g.archiveScope!==playerScope()))return;const key=challengeKey(g.mode,g.puzzle,g.dailyDate),statsBefore=effectiveStats(),state=getState(),old=state.completed[key];
+ const g=currentGame,completion={game:g,data:Object.create(null)};await runGameCompletionHooks('before',completion);if(g?.puzzle?.meta?.archiveExperience)globalThis.PropletArchiveExperience.prepareCompletion(g);if(g?.mode==='starter'){const out=await finishStarterGame(g);await runGameCompletionHooks('after',completion);return out}if(g?.mode==='tajenka'){const out=await finishTajenkaGame(g);await runGameCompletionHooks('after',completion);return out}postWinEngagementNudgeShown=false;g.finished=true;g.justCompleted=true;
+ if(g.firstStepsTelemetry)g.firstStepsTelemetry.completedAt=Math.round(performance.timeOrigin+performance.now());
+ g.elapsedMs=gameElapsed(g);stopTimer();releaseGameWakeLock();g.starterGuidePath=[];$('#tajenkaWinPhrase')?.classList.add('hidden');$('#winDetails')?.classList.remove('hidden');renderGameBoard();renderGameHUD();updateGameFeel();await sleep(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?220:760);if(g.puzzle?.meta?.archiveExperience&&(currentGame!==g||g.archiveScope!==playerScope()))return;const key=challengeKey(g.mode,g.puzzle,g.dailyDate),statsBefore=effectiveStats(),state=getState(),old=state.completed[key];
  const pendingBadgeRollout=g.mode==='free'&&g.puzzle.difficulty==='mozkokalypsa'&&pendingMozkokalypsaRollout(state.completed);
  const dailyGenerationUpgrade=g.mode==='daily'&&!!old&&old.puzzleId!==g.puzzle.id;
  const dailyReplay=g.mode==='daily'&&!!old&&!dailyGenerationUpgrade,specialPractice=g.mode==='daily_special'&&g.puzzle.meta?.dailySpecialBinding?.rewardEligible===false,specialReplay=g.mode==='daily_special'&&!!old;
@@ -2017,6 +2039,7 @@ function gameInput(){
  const factory=window.PropletGameInput;if(!factory?.create)return null;
  gameInputController=factory.create({
   getGame:()=>gameSession()?.get()||currentGame,neighbours:i=>pNeighbours(i),updateActive,ensureAudio,fx,hideUndo:hideGameUndo,clearHints:clearHintTrace,submit:()=>submitPath(),firstInput:trackStarterInput,feedback:text=>message(text),
+  onTouch:g=>window.PropletFirstSteps?.touch?.(g),
   onDrag:g=>window.PropletFirstSteps?.completeGesture?.(g),
   query:$,documentObj:document,windowObj:window,navigatorObj:navigator,colors:COLORS,escapeHtml:esc,getSettings,
  });return gameInputController;
@@ -2076,11 +2099,11 @@ function analyticsHeaders(eventType,properties){
   if(['NONE','DIV','BUTTON','IFRAME','DIALOG','SVG','CANVAS','BODY','HTML','SPAN','INPUT','OTHER'].includes(properties?.starterObscurerTag))starterHeaders['X-Proplet-Starter-Obscurer-Tag']=properties.starterObscurerTag;
   for(const [property,header]of[['starterViewportWidth','X-Proplet-Starter-Viewport-Width'],['starterViewportHeight','X-Proplet-Starter-Viewport-Height']])if(Number.isInteger(properties?.[property])&&properties[property]>0&&properties[property]<=8192)starterHeaders[header]=String(properties[property]);
  }
- const gameHeaders=puzzleId?{'X-Proplet-Puzzle':puzzleId,'X-Proplet-Run':properties?.attemptId||g?.attemptId||'','X-Proplet-Hints':String(g?.hints||0),'X-Proplet-Elapsed-Ms':String(Math.round(g?.elapsedMs||0))}:{};
+ const gameHeaders=puzzleId?{'X-Proplet-Puzzle':puzzleId,'X-Proplet-Run':properties?.attemptId??g?.attemptId??'','X-Proplet-Hints':String(g?.hints||0),'X-Proplet-Elapsed-Ms':String(Math.round(g?.elapsedMs||0))}:{};
  const experimentKey=/^[a-z0-9_-]{1,64}$/.test(properties?.experimentKey||'')?properties.experimentKey:null,experimentVariant=/^[a-z0-9_-]{1,64}$/.test(properties?.experimentVariant||'')?properties.experimentVariant:null,experimentBucket=Number.isInteger(properties?.experimentBucket)&&properties.experimentBucket>=0&&properties.experimentBucket<100?properties.experimentBucket:null;
  const experimentHeaders=experimentKey&&experimentVariant&&experimentBucket!==null?{'X-Proplet-Experiment':experimentKey,'X-Proplet-Experiment-Variant':experimentVariant,'X-Proplet-Experiment-Bucket':String(experimentBucket)}:{};
  const marketingGate=eventType?.startsWith('marketing_')&&['eligible','unknown_parameter','auth_url','nonproduction','non_game_path'].includes(properties?.marketingGate)?properties.marketingGate:null;
- return {...(typeof window!=='undefined'?window.PropletFirstSteps?.entryHeaders?.():{}),...(eventType&&typeof window!=='undefined'&&window.PropletMarketing?window.PropletAcquisition?.headers():{}),...referralHeaders,...archiveHeaders,...gameHeaders,...starterHeaders,...experimentHeaders,...(marketingGate?{'X-Proplet-Marketing-Gate':marketingGate}:{}),...(eventType?{'X-Proplet-Auth-At-Event':getProfile()?.token?'account':'anonymous'}:{}),...(eventType==='starter_hint_used'&&Number.isInteger(properties?.level)?{'X-Proplet-Hint-Level':String(properties.level)}:{}),'X-Proplet-Client-Release':provenance?.clientRelease||APP_PREVIEW_RELEASE,'X-Proplet-Analytics':'2','X-Proplet-Onboarding':provenance?.onboardingVersion||window.PropletFirstSteps?.analyticsVersion()||'board-v2',...(eventType?.startsWith('first_steps_v1_')||eventType?.startsWith('first_board_experiment_')||eventType==='account_created'?window.PropletFirstSteps?.eventHeaders(properties):{}),...(new URLSearchParams(location.search).get('tutorial')==='1'?{'X-Proplet-Test':'1'}:{})};
+ return {...(typeof window!=='undefined'?window.PropletFirstSteps?.entryHeaders?.():{}),...(eventType&&typeof window!=='undefined'&&window.PropletMarketing?window.PropletAcquisition?.headers():{}),...referralHeaders,...archiveHeaders,...gameHeaders,...starterHeaders,...experimentHeaders,...(marketingGate?{'X-Proplet-Marketing-Gate':marketingGate}:{}),...(eventType?{'X-Proplet-Auth-At-Event':getProfile()?.token?'account':'anonymous'}:{}),...(eventType==='starter_hint_used'&&Number.isInteger(properties?.level)?{'X-Proplet-Hint-Level':String(properties.level)}:{}),'X-Proplet-Client-Release':provenance?.clientRelease||APP_PREVIEW_RELEASE,'X-Proplet-Analytics':'2','X-Proplet-Onboarding':provenance?.onboardingVersion||window.PropletFirstSteps?.analyticsVersion()||'board-v2',...(properties?.firstStepsProvenance||eventType?.startsWith('first_steps_v1_')||eventType?.startsWith('first_board_experiment_')||eventType==='account_created'?window.PropletFirstSteps?.eventHeaders(properties):{}),...(new URLSearchParams(location.search).get('tutorial')==='1'?{'X-Proplet-Test':'1'}:{})};
 }
 function productAnalytics(){
  if(productAnalyticsController)return productAnalyticsController;
@@ -3104,7 +3127,7 @@ function bind(){
  window.addEventListener('storage',e=>{if(e.key===SETTINGS_KEY){applyTheme(getSettings().theme);renderSettings();renderMagnifierControls();if(getSettings().magnifier===false)hideTouchMagnifier()}});
  if(typeof ResizeObserver!=='undefined'){const stage=$('#boardStage');if(stage){const ro=new ResizeObserver(()=>{if(currentScreen==='game')requestAnimationFrame(()=>{fitGameBoard();drawPaths()})});ro.observe(stage);window.__propletBoardResizeObserver=ro}}
  window.addEventListener('online',()=>{syncQueue({announce:false});refreshRollingContent().catch(()=>{});if(!tajenkaPuzzle)loadTajenkaFixture().finally(renderTajenkaEntry)});
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){if(!currentGame?.finished)trackStarterPhase(currentGame?.starterTrace,'hidden','visibility');productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('hidden');sendAttemptCheckpoint('leave')}else{trackAppSession();productAnalytics()?.flush();resumeGameClock();syncGameWakeLock();if(getQueue().length)syncQueue({announce:false})}});window.addEventListener('blur',()=>{releaseGameWakeLock();pauseGameClock('blur')});window.addEventListener('focus',()=>{resumeGameClock();syncGameWakeLock()});window.addEventListener('pagehide',()=>{productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('pagehide');trackTajenkaAbandon();sendAttemptCheckpoint('leave')});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){window.PropletFirstSteps?.interrupt?.(currentGame,'hidden');if(!currentGame?.finished)trackStarterPhase(currentGame?.starterTrace,'hidden','visibility');productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('hidden');sendAttemptCheckpoint('leave')}else{trackAppSession();productAnalytics()?.flush();resumeGameClock();syncGameWakeLock();if(getQueue().length)syncQueue({announce:false})}});window.addEventListener('blur',()=>{releaseGameWakeLock();pauseGameClock('blur')});window.addEventListener('focus',()=>{resumeGameClock();syncGameWakeLock()});window.addEventListener('pagehide',()=>{window.PropletFirstSteps?.interrupt?.(currentGame,'pagehide');productAnalytics()?.flush({leaving:true});releaseGameWakeLock();pauseGameClock('pagehide');trackTajenkaAbandon();sendAttemptCheckpoint('leave')});
 }
 
 const EXPECTED_PUZZLE_DB_VERSION=11;
@@ -3482,7 +3505,10 @@ async function boot(){
  const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();
  try{
-  if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled,entryExperimentTest);
+  // A slow config is not an explicit opt-out. Only the server can enroll
+  // a fresh production visitor. It returns variant:null when enrollment is off.
+  const unknownEntry=!runtimeCapabilitiesChecked&&window.PROPLET_RUNTIME_META?.environment==='production'&&freshStarterVisit();
+  if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled||unknownEntry,entryExperimentTest);
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
  if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}

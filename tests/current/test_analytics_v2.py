@@ -58,4 +58,27 @@ with patch.object(server,'VERCEL_ENV','preview'),patch.object(server,'db_insert'
     with TestClient(server.app) as client:
         assert client.post('/api/product-event',json={'event_type':'app_open'}).json()['ignored']
         assert client.post('/api/result',json={}).status_code==409
+# Keep the scoped timing fields on their respective events only, even when
+# an offline flush supplies a different board's default headers.
+headers={'x-proplet-entry-variant':'B','x-proplet-first-steps-run':'af96a622-e647-4702-b4f4-f30a780cf518',
+         'x-proplet-run':'unrelated','x-proplet-open-ms':'1860','x-proplet-since-available-ms':'88',
+         'x-proplet-direct-reason':'obscured','x-proplet-test':'1'}
+def event_details(phase, **changes):
+    req=SimpleNamespace(headers={**headers, **changes})
+    token=context.set(request_context(req,'preview'))
+    try:
+        row=enrich('product_events',{'event_type':'first_steps_v1_direct_'+phase})
+        assert row['is_test'] and row['environment']=='preview'
+        return row['context']
+    finally:
+        context.reset(token)
+assert 'run_id' not in event_details('requested')
+assert 'run_id' not in event_details('data_ready')
+assert event_details('interrupted')['reason']=='obscured'
+assert 'reason' not in event_details('interrupted',**{'x-proplet-direct-reason':'private free text'})
+assert event_details('available')['open_ms']==1860
+assert 'open_ms' not in event_details('touch')
+assert event_details('touch')['since_available_ms']==88
+assert 'since_available_ms' not in event_details('touch',**{'x-proplet-since-available-ms':'86400001'})
+assert 'since_available_ms' not in event_details('touch',**{'x-proplet-first-steps-run':'bad-flow'})
 print('PASS analytics v2: ordered onboarding, skip activation, closed D1/D7, 53k pages, idempotency, preview isolation')

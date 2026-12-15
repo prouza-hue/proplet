@@ -141,6 +141,7 @@
         });
       };
       window.__PROPLET_ENSURE_FULL_PUZZLE_DB=ensureFullDatabase;
+      window.__PROPLET_START_GATE_READY?.();
 
       // Free/rescue entry above is the demand boundary. Daily/home need only
       // the bootstrap; no full-bank parsing or readiness polling in idle.

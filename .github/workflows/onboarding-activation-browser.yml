@@ -8,6 +8,8 @@ on:
       - 'tools/test_onboarding_activation_browser.cjs'
       - 'tools/test_first_steps_browser.cjs'
       - 'tools/test_first_board_challenger_browser.cjs'
+      - 'tools/test_first_seconds_browser.cjs'
+      - 'tools/test_direct_entry_startup_browser.cjs'
       - 'tools/test_starter_presentation_browser.cjs'
       - 'tools/test_profile_statistics_browser.cjs'
       - 'tools/test_module_contracts_browser.cjs'
@@ -66,6 +68,10 @@ jobs:
         run: node tools/test_starter_presentation_browser.cjs
       - name: Verify selected challenger on desktop and mobile
         run: node tools/test_first_board_challenger_browser.cjs
+      - name: Verify slow startup and direct board availability
+        run: node tools/test_direct_entry_startup_browser.cjs
+      - name: Verify real first interactions, interruptions and idle time
+        run: node tools/test_first_seconds_browser.cjs
       - name: Verify first-game measurement and result rendering safety
         env:
           RESULT_PATH: browser-results/first-game-safety.json
