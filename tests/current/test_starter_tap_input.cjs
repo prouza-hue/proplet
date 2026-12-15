@@ -53,4 +53,19 @@ for(const [mode,version] of [['free',3],['daily',3],['starter',2]]){const h=harn
  h.api.pointerCancel(h.event(1));assert.equal(h.game().dragging,false);assert.deepEqual(h.game().path,[]);
  h.drag(paths[0]);assert.deepEqual(h.submissions,[[0],paths[0]]);assert.equal(recognized,1);
 }
+// A captured WebKit touch may expose getCoalescedEvents but return [].
+for(const empty of [true,false]){
+ let connected=0;
+ const h=harness('free',null,{onDrag:()=>connected++});
+ h.game().directEntryCoach=true;
+ h.api.pointerDown(h.event(0));
+ if(empty){
+  for(const i of [1,2,5])h.api.pointerMove({...h.event(i),getCoalescedEvents:()=>[]});
+ }else{
+  h.api.pointerMove({...h.event(5),getCoalescedEvents:()=>[1,2,5].map(i=>h.event(i))});
+ }
+ h.api.pointerUp(h.event(5));
+ assert.deepEqual(h.submissions,[[0,1,2,5]],'a captured drag must preserve the turn');
+ assert.equal(connected,1);
+}
 console.log('PASS real input adapter: all words tap/drag/mixed, invalid/repeat/restart/cancel, pointer ownership, jitter, scope and exactly-once submission');

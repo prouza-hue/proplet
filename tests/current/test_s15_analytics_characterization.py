@@ -38,6 +38,20 @@ if implemented:
         "entry_board_load_failed", "first_steps_v1_direct_coach", "first_steps_v1_direct_drag",
         "spojky_started", "spojky_completed",
         "free_exhausted", "archive_offer_shown", "archive_opened", "archive_selected",
+        "first_steps_v1_direct_requested",
+        "first_steps_v1_direct_data_ready",
+        "first_steps_v1_direct_rendered",
+        "first_steps_v1_direct_available",
+        "first_steps_v1_direct_touch",
+        "first_steps_v1_direct_link",
+        "first_steps_v1_direct_move",
+        "first_steps_v1_direct_repeat_tap",
+        "first_steps_v1_direct_short",
+        "first_steps_v1_direct_invalid",
+        "first_steps_v1_direct_correct",
+        "first_steps_v1_direct_idle_5",
+        "first_steps_v1_direct_idle_15",
+        "first_steps_v1_direct_interrupted",
     ]
     assert STARTER_DIAGNOSTIC_EVENT_NAMES == ('starter_v1_presentation_checked', 'starter_v1_idle', 'starter_v1_input_outcome')
     assert registry["request_fields"] == ["event_type"]
@@ -75,7 +89,7 @@ from backend import analytics as product_analytics
 
 events = product_analytics.load_registry()["events"]
 assert len(FIXTURE["events"]) == 157
-assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 9
+assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 23
 assert len(events) == len(set(events))
 inserted = []
 

@@ -93,6 +93,14 @@ def request_context(request, environment):
     entry_variant = request.headers.get('x-proplet-entry-variant')
     if entry_variant in {'A', 'B'}:
         details.update(entry_experiment='new-player-entry-v1', entry_variant=entry_variant)
+    if entry_variant=='B' and 'first_steps_run_id' in details:
+        for header, key in [('x-proplet-open-ms','open_ms'),('x-proplet-since-available-ms','since_available_ms')]:
+            value=request.headers.get(header,'')
+            if re.fullmatch(r'[0-9]{1,8}',value) and int(value)<=86400000:
+                details[key]=int(value)
+        cause=request.headers.get('x-proplet-direct-reason','')
+        if cause in {'navigation','hidden','pagehide','blur','paused','not_visible','obscured','input_missing','attempt_failed'}:
+            details['direct_reason']=cause
     experiment=request.headers.get('x-proplet-experiment','')
     variant=request.headers.get('x-proplet-experiment-variant','')
     bucket=request.headers.get('x-proplet-experiment-bucket','')
@@ -133,6 +141,17 @@ def enrich(table, row):
     provenance = context.get()
     if table not in TABLES or not provenance:return row
     details={**provenance.get('_event_context',{})}
+    event=row.get('event_type') if table=='product_events' else None
+    cause=details.pop('direct_reason',None)
+    if cause and event=='first_steps_v1_direct_interrupted':
+        details['reason']=cause
+    if event!='first_steps_v1_direct_available':
+        details.pop('open_ms',None)
+    if event not in {'first_steps_v1_direct_touch','first_steps_v1_direct_move',
+                     'first_steps_v1_direct_correct','first_board_experiment_completed'}:
+        details.pop('since_available_ms',None)
+    if event in {'first_steps_v1_direct_requested','first_steps_v1_direct_data_ready'}:
+        details.pop('run_id',None)
     if table == 'product_events' and row.get('event_type') in ARCHIVE_EVENTS:
         details = _archive_context(row['event_type'], details)
     else:

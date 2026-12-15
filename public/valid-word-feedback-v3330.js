@@ -123,8 +123,8 @@
     try{localStorage.setItem(FAILSAFE_SHOWN_KEY,'1')}catch{}
   };
 
-  const track=event=>{
-    try{if(typeof trackProductEvent==='function')trackProductEvent(event)}catch{}
+  const track=(event,properties)=>{
+    try{if(typeof trackProductEvent==='function')trackProductEvent(event,properties)}catch{}
   };
 
   const loadLocalWords=()=>{
@@ -467,7 +467,11 @@
       if(candidate){
         const moveAtSubmit=g.moves;
         recognizeWord(candidate.word).then(async hit=>{
-          if(!hit?.recognized)return;
+          if(!hit?.recognized){
+            if(hit?.recognized===false&&!hit.unavailable&&currentGame===candidate.game)
+              window.PropletFirstSteps?.invalid?.(candidate.game);
+            return;
+          }
           if(currentGame!==candidate.game||candidate.game.finished)return;
           resetForGame(candidate.game);
           const key=normalize(candidate.word);
@@ -478,7 +482,7 @@
           if(candidate.game.moves===moveAtSubmit&&candidate.game.wrongPath?.length&&samePath(candidate.game.wrongPath,candidate.path)){
             document.querySelectorAll('#board .wrong-flash').forEach(cell=>cell.classList.add('discovery-trace'));
           }
-          track('valid_nonsolution_detected');
+          track('valid_nonsolution_detected',window.PropletFirstSteps?.gameProperties?.(candidate.game));
           // It remains a wrong attempt for this board. Clean is unchanged because Clean is
           // defined by hints, not by exploratory traces. Award first so the acknowledgement can
           // state unambiguously whether this particular discovery actually earned XP.

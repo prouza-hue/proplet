@@ -86,7 +86,7 @@ function create(deps={}){
     else{
       if(game.used.has(index)||path.includes(index)||!neighbours(last).includes(index))return false;
       path.push(index);fx('step');
-      if(game.directEntryCoach&&game.dragging&&path.length===2)deps.onDrag?.(game);
+      if((game.directEntryCoach||game.firstStepsTelemetry)&&game.dragging&&path.length===2)deps.onDrag?.(game);
     }
     updateActive();
     const magnifier=query('#touchMagnifier');
@@ -118,6 +118,7 @@ function create(deps={}){
       game.path=valid?next:[index];
     }else{if(game.used.has(index))return false;game.path=[index];}
     game.coachPointerId=game.directEntryCoach?event.pointerId:null;
+    if(game.firstStepsTelemetry&&event.isTrusted&&event.isPrimary!==false&&event.button===0)deps.onTouch?.(game);
     clearHints();
     if(game.undoSnapshot)hideUndo();
     game.dragging=true;game.lastPointer={x:event.clientX,y:event.clientY};fx('tap');updateActive();showMagnifier(index);
@@ -140,8 +141,11 @@ function create(deps={}){
       if(!pointer.drag&&Math.hypot(event.clientX-pointer.x,event.clientY-pointer.y)<8)return true;
       beginDrag(game);
     }
-    const events=typeof event.getCoalescedEvents==='function'?event.getCoalescedEvents():[event];
-    for(const item of events)samplePointer(item.clientX,item.clientY);
+    // Some WebKit touch moves expose the API but carry no extra samples.
+    const samples=event.getCoalescedEvents?.();
+    if(samples?.length){
+      for(const item of samples)samplePointer(item.clientX,item.clientY);
+    }else samplePointer(event.clientX,event.clientY);
     return true;
   }
   function pointerUp(event){
