@@ -91,7 +91,7 @@
       const account=profile?.token&&profile?.id?String(profile.id):'';
       const screen=typeof currentScreen==='string'?currentScreen:'';
       const hidden=!!document.hidden;
-      const blocked=!!document.querySelector('dialog[open],.modal:not(.hidden),.quality-modal:not(.hidden)')
+      const blocked=!!root.PropletBoardEntry?.pending||!!document.querySelector('dialog[open],.modal:not(.hidden),.quality-modal:not(.hidden)')
         ||(typeof onboardingMandatory!=='undefined'&&onboardingMandatory);
       let onboarded=false;try{onboarded=root.localStorage.getItem(typeof ONBOARD_KEY==='string'?ONBOARD_KEY:'proplet-v3-7-required-onboarding')==='done'}catch{}
       let completed=Number(profile?.stats?.totalCompleted)||0;

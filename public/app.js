@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.5-entry4135r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.7-growth4137r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -492,18 +492,19 @@ function resumeSpecialInvitation(){
  else startGame(descriptor.puzzle,'daily_special',descriptor.dailyDate);
  return true;
 }
-async function openSpecialInvitation(){
+async function openSpecialInvitation(entry=null){
  const params=new URLSearchParams(location.search);if(params.get('open')!=='daily-special')return false;
  const date=params.get('date')||pragueDateISO(),puzzleId=params.get('puzzle');
  if(!window.PropletDatedDailySpecial?.isDate(date)||date>pragueDateISO()){showToast('Tento speciál ještě není dostupný.');return false}
  try{
   const descriptor=await datedSpecial().historical(date,puzzleId||undefined);
+  if(entry&&!entry.isCurrent())return false;
   if(date===pragueDateISO()){dailySpecialUI()?.select('special');nav('daily',{replace:true})}
   const intro=$('#onboardingModal'),training=currentGame?.mode==='starter'&&!currentGame.finished;
   if(intro&&!intro.classList.contains('hidden')||training){pendingSpecialInvitation=descriptor;return true}
   if(date<pragueDateISO()){pendingSpecialInvitation=descriptor;return resumeSpecialInvitation()}
   return true;
- }catch{showToast('Tento sdílený speciál se nepodařilo načíst. Zkus to prosím znovu.');return false}
+ }catch{if(entry&&!entry.isCurrent())return false;showToast('Tento sdílený speciál se nepodařilo načíst. Zkus to prosím znovu.');return false}
 }
 function renderPreviousDailyResume(){
  const hero=document.querySelector('.daily-hero');if(!hero||!puzzleDB?.datedDaily)return;
@@ -1385,7 +1386,7 @@ async function ensureFirstStepsRuntime(){
   const script=document.createElement('script');let settled=false;
   const finish=()=>{if(settled)return;settled=true;clearTimeout(timer);script.remove();firstStepsRuntimeReady()?resolve():reject(new Error('first-steps-contract'))};
   const timer=setTimeout(finish,10000);
-  script.src='/app/engagement/first-steps.js?v=entry4135r1';script.onload=finish;script.onerror=finish;
+  script.src='/app/engagement/first-steps.js?v=growth4137r1';script.onload=finish;script.onerror=finish;
   try{document.head.append(script)}catch{finish()}
  });
  try{await firstStepsRuntimeRequest}finally{firstStepsRuntimeRequest=null}
@@ -1506,7 +1507,7 @@ async function startGame(puzzle,mode,dailyDate,options={}){
  Object.assign(currentGame,{fairPlay:!!prepared.fairPlay,serverTimingAnchored:!!restored?.serverTimingAnchored,disconnected:!!restored?.disconnected,timingUnverified:!!restored?.timingUnverified,mergedAttempts:!!restored?.mergedAttempts});
  $('#screen-game').classList.toggle('otisky-mode',mode==='otisky');$('#screen-game').classList.toggle('rescue-mode',mode==='rescue');$('#screen-game').classList.toggle('starter-mode',mode==='starter');$('#screen-game').classList.toggle('tajenka-mode',mode==='tajenka');$('#gameModeLabel').textContent=mode==='daily'?'Denní výzva':mode==='daily_special'?(puzzle.meta.dailySpecialBinding.rewardEligible?'Denní speciál':'Speciál (trénink)'):mode==='rescue'?'Záchrana série':mode==='starter'?'První Proplet':mode==='tajenka'?'Tajenka':mode==='playtest'?'Mozkokalypsa':'Volná hra';const levelNo=Number(puzzle.meta?.level)||null,firstStepsGame=window.PropletFirstSteps?.isFirstGame(currentGame);if(mode==='rescue'||mode==='starter')$('#gameDifficulty').textContent=mode==='rescue'?'🔥 6×6, jeden pokus':'🎓 Trénink 5×5';else if(mode==='tajenka')$('#gameDifficulty').innerHTML='<span class="tajenka-game-label">✦ Tajenka</span>';else if(mode==='otisky')$('#gameDifficulty').textContent=puzzle.title;else if(mode==='playtest')$('#gameDifficulty').innerHTML=window.PropletPlaytest.labelMarkup();else $('#gameDifficulty').innerHTML=`${difficultyIconMarkup(puzzle.difficulty,'game-difficulty-icon')}<span>${esc(DIFF[puzzle.difficulty].label)}${firstStepsGame?' (první hra)':mode==='free'&&levelNo?` ${levelNo}`:''}</span>`;
  const resumed=prepared.resumed??!!restored;
- $('#timer').textContent=mode==='rescue'?fmtCountdown(remaining):fmtTime(baseElapsedMs);message(resumed?'Pokračuješ přesně tam, kde jsi skončil.':mode==='starter'||mode==='tajenka'?'':'Propleť všechna políčka. Slova můžou zatáčet.');$('#starterCoach')?.classList.toggle('hidden',mode!=='starter');nav('game');renderGameBoard();renderGameHUD();updateGameFeel();syncGameWakeLock();if(mode==='starter'){trackProductEvent('starter_started');updateStarterGuidance()}if(mode==='tajenka')renderTajenkaPhrase(currentGame);if(mode==='tajenka'&&!tajenkaRulesSeen())openTajenkaRules();else startTimer();if(mode!=='rescue'&&mode!=='starter')saveGameProgress();startAttemptTelemetry(currentGame);if(resumed)sendAttemptCheckpoint('resume');if(!review){window.PropletFirstSteps?.recordStarted(currentGame);runGameSessionHooks('afterStart',{...sessionEvent,game:currentGame})}window.PropletFirstSteps?.afterStart(currentGame,options);if((mode==='otisky'||!currentGame.isReplay)&&currentGame.found.length===puzzle.answers.length)queueMicrotask(()=>{if(currentGame?.puzzle===puzzle)finishGame()});
+ $('#timer').textContent=mode==='rescue'?fmtCountdown(remaining):fmtTime(baseElapsedMs);message(resumed?'Pokračuješ přesně tam, kde jsi skončil.':mode==='starter'||mode==='tajenka'?'':options.sharedChallenge&&!getProfile()?.token&&!found.length?'Táhni po sousedních písmenech. Šikmo ne.':'Propleť všechna políčka. Slova můžou zatáčet.');$('#starterCoach')?.classList.toggle('hidden',mode!=='starter');nav('game');renderGameBoard();renderGameHUD();updateGameFeel();syncGameWakeLock();if(mode==='starter'){trackProductEvent('starter_started');updateStarterGuidance()}if(mode==='tajenka')renderTajenkaPhrase(currentGame);if(mode==='tajenka'&&!tajenkaRulesSeen())openTajenkaRules();else startTimer();if(mode!=='rescue'&&mode!=='starter')saveGameProgress();startAttemptTelemetry(currentGame);if(resumed)sendAttemptCheckpoint('resume');if(!review){window.PropletFirstSteps?.recordStarted(currentGame);runGameSessionHooks('afterStart',{...sessionEvent,game:currentGame})}window.PropletFirstSteps?.afterStart(currentGame,options);if((mode==='otisky'||!currentGame.isReplay)&&currentGame.found.length===puzzle.answers.length)queueMicrotask(()=>{if(currentGame?.puzzle===puzzle)finishGame()});
  if(options.archiveSource&&puzzle.meta?.archiveExperience)trackProductEvent('archive_selected',{archiveSource:options.archiveSource,archiveDifficulty:puzzle.difficulty,puzzleId:puzzle.id,attemptId:currentGame.attemptId});
  trackStarterPhase(starterTrace,'ready');
  observeStarterPresentation(currentGame);
@@ -1957,7 +1958,30 @@ Zahraj si taky: ${SHARE_URL}`}
 
 Zahraj si taky: ${SHARE_URL}`;
 }
-async function shareProplet(text){try{if(navigator.share){const body=text.split('\n\nZahraj si taky:')[0],sharedUrl=text.match(/\n\nZahraj si taky: (https?:\/\/\S+)/)?.[1]||SHARE_URL;await navigator.share({title:'Proplet – česká slovní hra',text:body,url:sharedUrl})}else{await navigator.clipboard.writeText(text);showToast('Výsledek i odkaz jsou ve schránce ✓')}}catch(e){if(e?.name!=='AbortError')showToast('Sdílení se nepovedlo. Zkus to znovu.')}}
+async function shareProplet(text){
+ const body=text.split('\n\nZahraj si taky:')[0],url=text.match(/\n\nZahraj si taky: (https?:\/\/\S+)/)?.[1]||SHARE_URL;
+ const mode=url.includes('open=daily-special')?'daily_special':url.includes('open=spojky')?'spojky':null;
+ const growth=mode&&window.PropletGrowth?.boardContext(mode),profile=typeof getProfile==='function'?getProfile()?.id:null;
+ function record(event){
+  if(growth&&profile===getProfile()?.id)window.PropletGrowth.emit(event,growth);
+ }
+ record('growth_content_clicked');
+ try{
+  if(navigator.share){
+   record('growth_native_requested');
+   await navigator.share({title:'Proplet – česká slovní hra',text:body,url});
+   record('growth_content_native_resolved');
+  }else{
+   record('growth_copy_requested');
+   await navigator.clipboard.writeText(text);
+   record('growth_content_copied');
+   showToast('Výsledek i odkaz jsou ve schránce ✓');
+  }
+ }catch(e){
+  record(e?.name==='AbortError'?'growth_content_cancelled':'growth_content_failed');
+  if(e?.name!=='AbortError')showToast('Sdílení se nepovedlo. Zkus to znovu.');
+ }
+}
 async function shareDaily(){await shareProplet(shareText())}
 async function replayDailyFromWin(){if(tajenkaRecapOpen){tajenkaRecapOpen=false;$('#winModal').classList.add('hidden');startTajenka(tajenkaRecapPuzzle,tajenkaRecapFromEditions?currentScreen:null);return}const date=$('#winReplayBtn')?.dataset.dailyDate||currentGame?.dailyDate||pragueDateISO();
  if(currentGame?.mode==='daily_special'){
@@ -2078,14 +2102,14 @@ async function claimTelemetryAfterAuth(anonymousId){
  return flight.promise;
 }
 function analyticsHeaders(eventType,properties){
- const referralEvent=eventType?.startsWith('referral_')===true;
+ const referralEvent=eventType?.startsWith('referral_')===true||eventType?.startsWith('growth_')===true;
  const spojkyEvent=eventType==='spojky_started'||eventType==='spojky_completed';
  const archiveEvent=eventType?.startsWith('archive_')||eventType==='free_exhausted';
  const g=referralEvent||spojkyEvent||archiveEvent?null:currentGame,puzzleId=referralEvent?null:properties?.puzzleId||g?.puzzle?.id;
  const archiveHeaders={};
  if(archiveEvent&&properties?.archiveSource)archiveHeaders['X-Proplet-Archive-Source']=properties.archiveSource;
  if(archiveEvent&&properties?.archiveDifficulty)archiveHeaders['X-Proplet-Archive-Difficulty']=properties.archiveDifficulty;
- const referralHeaders={};
+ const referralHeaders=typeof window!=='undefined'&&window.PropletGrowth?.headers?.(eventType,properties)||{};
  if(referralEvent&&['daily','tajenka','win','home','profile','announcement','landing'].includes(properties?.entry_source))referralHeaders['X-Proplet-Referral-Source']=properties.entry_source;
  if(referralEvent&&['referral_copy_succeeded','referral_copy_failed'].includes(eventType)&&['copy_button','share_fallback','no_native'].includes(properties?.copy_method))referralHeaders['X-Proplet-Referral-Copy-Method']=properties.copy_method;
  const starterTrace=g?.starterTrace,starterRun=properties?.starterRunId||starterTrace?.id;
@@ -3486,6 +3510,12 @@ async function openLastMoveSample(){
 }
 
 async function boot(){
+ // An explicit board has one owner. The sharing module can load either side
+ // of proplet:ready. It must not race the experiment, training or navigation.
+ const linkParams=new URLSearchParams(location.search);
+ const boardLink=!!linkParams.get('play')?.trim()&&['free','daily','tajenka'].includes(linkParams.get('kind')??'free');
+ const extraLink=linkParams.get('open')==='daily-special'&&!!linkParams.get('puzzle');
+ const boardBoot=window.PropletBoardEntry={ready:false,pending:false};
  // Install reporting before boot awaits; errors in startup must retain their producer.
  bindClientErrorReporting();
  // Resolve the capability before content selection, auth-return sync or the first render.
@@ -3502,7 +3532,9 @@ async function boot(){
  const restoreSpojky=history.state?.proplet===true&&history.state.screen==='spojky';
  const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky||spojkyScorePreviewRoute(entryParams));
  const spojkyReview=window.PROPLET_RUNTIME_META?.environment==='preview'&&/^\d{4}-\d{2}-\d{2}$/.test(entryParams.get('spojkyReview')||'');
- const standaloneEntry=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
+ const reserved=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
+ const sharedEntry=!reserved&&!forcedTutorial&&!entryParams.has('auth')&&(boardLink||extraLink);
+ const standaloneEntry=reserved||sharedEntry;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();
  try{
   // A slow config is not an explicit opt-out. Only the server can enroll
@@ -3510,7 +3542,7 @@ async function boot(){
   const unknownEntry=!runtimeCapabilitiesChecked&&window.PROPLET_RUNTIME_META?.environment==='production'&&freshStarterVisit();
   if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled||unknownEntry,entryExperimentTest);
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
- if(!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
+ if(!sharedEntry&&!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
  // A fresh direct visit needs just the assigned board. The hydrator checks
  // its provenance again and still falls back to the full bank if necessary.
@@ -3560,8 +3592,14 @@ async function boot(){
    if(window.PropletSpojky)open();else document.addEventListener('proplet:spojky-ready',open,{once:true});
   }
   else if(!standaloneEntry&&!directEntry&&!installPreview&&!(!livePlayerPreview()&&window.PROPLET_RUNTIME_META?.gen5CandidatePreview&&entryParams.get('releasePreview')==='1'))openOnboarding(forcedTutorial);
+  const screen=currentScreen,sequence=gameLaunchSequence;
+  boardBoot.pending=sharedEntry&&!installPreview;
+  boardBoot.isCurrent=()=>boardBoot.pending&&currentScreen===screen&&gameLaunchSequence===sequence;
+  boardBoot.ready=true;
   document.dispatchEvent(new CustomEvent('proplet:ready',{detail:{localLaunch}}));
-  if(!standaloneEntry&&!installPreview&&!directEntry)openSpecialInvitation().catch(()=>{});
+  if(boardBoot.pending&&extraLink&&!boardLink){
+   openSpecialInvitation(boardBoot).finally(()=>{boardBoot.pending=false});
+  }else if(!standaloneEntry&&!installPreview&&!directEntry)openSpecialInvitation().catch(()=>{});
  },80);
  window.addEventListener('online',refreshDailyAfterResume);window.addEventListener('focus',refreshDailyAfterResume);window.addEventListener('pageshow',refreshDailyAfterResume);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshDailyAfterResume()});

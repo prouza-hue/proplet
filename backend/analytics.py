@@ -17,6 +17,24 @@ from backend.config import ROOT
 
 REGISTRY_PATH = ROOT / "public" / "analytics-event-registry.json"
 
+GROWTH_EVENT_NAMES = (
+    "growth_offer_eligible",
+    "growth_offer_seen",
+    "growth_offer_clicked",
+    "growth_invite_failed",
+    "growth_native_requested",
+    "growth_copy_requested",
+    "growth_link_opened",
+    "growth_link_engaged",
+    "growth_link_started",
+    "growth_link_played",
+    "growth_link_completed",
+    "growth_content_clicked",
+    "growth_content_native_resolved",
+    "growth_content_copied",
+    "growth_content_cancelled",
+    "growth_content_failed",
+)
 REFERRAL_EVENT_NAMES = (
     "referral_invite_dialog_opened",
     "referral_share_requested",
@@ -189,6 +207,7 @@ EMBEDDED_EVENT_NAMES = (
     "win_account_cta_shown",
     "word_discovery_claim_rejected",
     *REFERRAL_EVENT_NAMES,
+    *GROWTH_EVENT_NAMES,
     *STARTER_DIAGNOSTIC_EVENT_NAMES,
     "entry_board_load_failed",
     "first_steps_v1_direct_coach",

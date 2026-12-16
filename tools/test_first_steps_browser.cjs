@@ -202,7 +202,13 @@ async function firstWin(page,touch=false,style='drag',boardId='g4-e-001'){await 
    assert((await events()).filter(e=>e.event.startsWith('starter_v1_')).every(e=>e.headers['x-proplet-test']==='1'));
   });
   await scenario('invitation-priority',async page=>{
-   await page.goto(url+'/?play=g4-e-002&kind=free&t=45000&h=0&m=8');await ready(page);await solve(page);await page.locator('#winPrimaryBtn').click();await page.waitForFunction(()=>currentGame?.mode==='free'&&currentGame.puzzle.id==='g4-e-002');
+   await page.goto(url+'/?play=g4-e-002&kind=free&t=45000&h=0&m=8');
+   await page.waitForFunction(()=>window.currentGame?.mode==='free'&&currentGame.puzzle.id==='g4-e-002'&&!!currentGame.sharedChallenge);
+   await page.locator('#propletBootScreen').waitFor({state:'detached'});
+   await solve(page);
+   await page.locator('#sharedChallengeResult').waitFor({state:'visible'});
+   await eventOnce('shared_level_completed');
+   assert(!(await events()).some(e=>['starter_started','first_board_experiment_started'].includes(e.event)));
   });
   await scenario('existing-player-keeps-progress',async(page,context)=>{
    await context.addInitScript(()=>localStorage.setItem('proplet-v3-7-required-onboarding','done'));await page.goto(url);await page.waitForFunction(()=>typeof puzzleDB!=='undefined'&&puzzleDB);assert.equal(await page.evaluate(()=>currentGame?.mode==='starter'),false);assert.equal(await page.locator('#winModal').isVisible(),false);

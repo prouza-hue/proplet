@@ -71,6 +71,46 @@ async function avatars(page,selector){
 async function shot(page,selector,name){
  const b=await page.locator(selector).screenshot({type:'jpeg',quality:70});fs.writeFileSync(out+'/'+name+'.jpg',b);console.log('PREVIEW_IMAGE:'+name+':'+b.toString('base64'));
 }
+async function checkMeasuredVisibility(browser){
+ const {ctx,page,apiCalls,errors}=await boot(browser);
+ try{
+  await page.evaluate(()=>{
+   window.PROPLET_RUNTIME_ENV='production'; // intercepted, loopback only
+   const puzzle=freeProgress('easy').nextUnsolved;
+   currentGame=dailyResultSnapshot(puzzle,pragueDateISO(),{elapsedMs:30000,moves:8,points:100});
+   Object.assign(currentGame,{isReplay:false,justCompleted:true});
+   const bonus=document.querySelector('#winReferralBonusBtn');
+   bonus.style.transform='translateY(2000px)';
+   document.querySelector('#winModal').classList.remove('hidden');
+  });
+  const button=page.locator('#winReferralBonusBtn');
+  await button.waitFor();
+  const receipt=()=>page.evaluate(()=>localStorage.getItem('proplet:daily-result-referral:v1:'+getProfile().id));
+  await page.locator('#propletBootScreen').waitFor({state:'detached'});
+  await page.waitForTimeout(1250);
+  assert.equal(await receipt(),null,'outside the viewport');
+  await button.evaluate(b=>{
+   b.style.transform='';
+   const overlay=document.createElement('div');
+   overlay.id='testCover';overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;background:white';
+   document.body.append(overlay);
+  });
+  await page.waitForTimeout(1250);
+  assert.equal(await receipt(),null,'another surface covers the CTA');
+  await page.evaluate(()=>{document.querySelector('#testCover').remove()});
+  await button.scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>!!localStorage.getItem('proplet:daily-result-referral:v1:'+getProfile().id));
+  await button.click();await page.locator('#refLink').waitFor();
+  await page.evaluate(()=>productAnalytics().flush());
+  const rows=apiCalls.filter(c=>c.path.startsWith('/api/product-event')&&c.headers['x-proplet-growth-placement']==='daily_bonus')
+   .flatMap(c=>(c.body.events||[c.body]).map(e=>({event:e.event_type,mode:c.headers['x-proplet-growth-mode']})));
+  for(const name of ['growth_offer_eligible','growth_offer_seen','growth_offer_clicked','referral_invite_dialog_opened']){
+   assert.equal(rows.filter(r=>r.event===name&&r.mode==='daily').length,1,JSON.stringify(rows));
+  }
+  assert.deepEqual(errors,[]);
+  pass('Daily eligibility precedes exposure. Offscreen and covered CTA consume no cooldown. Visible once, clicked once, direct source retained.');
+ }finally{await ctx.close()}
+}
 async function checkDailyResultInvite(browser){
  const {ctx,page,errors}=await boot(browser);
  try{
@@ -112,6 +152,7 @@ async function checkDailyResultInvite(browser){
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
+  await checkMeasuredVisibility(browser);
   await checkDailyResultInvite(browser);
   let s=await boot(browser,{announcement:true});
   try{await s.page.locator('#referralDialog .ref-announcement').waitFor({state:'visible'})}catch(e){console.log('CTA_STATE '+JSON.stringify(await s.page.evaluate(()=>({model:PropletReferrals.model,modals:[...document.querySelectorAll('.modal:not(.hidden)')].map(x=>({id:x.id,text:x.innerText.slice(0,500)})),screen:currentScreen,onboarding:onboardingMandatory,daily:dailyExtraIntroPending(),quiet:window.PropletFirstSteps?.quiet(),seen:localStorage.getItem('proplet:referral-announcement-seen:v1:'+getProfile()?.id),images:[...document.querySelectorAll('.ref-art img')].map(i=>({src:i.src,ok:i.complete,width:i.naturalWidth})),body:document.body.innerText.slice(0,2000)}))));console.log('JS_ERRORS '+JSON.stringify(s.errors));throw e}

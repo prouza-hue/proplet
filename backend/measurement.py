@@ -8,6 +8,13 @@ import re
 context = ContextVar('measurement', default=None)
 TABLES = {'product_events', 'puzzle_attempts', 'hint_events', 'helper_events', 'operational_events', 'puzzle_feedback'}
 ONBOARDING_VERSIONS = frozenset({'board-v2', 'board-v3-short'})
+GROWTH_DIMENSIONS = {
+    "placement": frozenset(["daily_bonus","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"]),
+    "mode": frozenset(["daily","daily_special","free","tajenka","spojky","none"]),
+    "variant": frozenset(["classic_v1"]),
+    "channel": frozenset(["reward","board","chooser","combined"]),
+    "display": frozenset(["standalone","browser"]),
+}
 REFERRAL_SOURCES = frozenset({'daily', 'tajenka', 'win', 'home', 'profile', 'announcement', 'landing'})
 REFERRAL_COPY_METHODS = frozenset({'copy_button', 'share_fallback', 'no_native'})
 ARCHIVE_SOURCES = frozenset({'free', 'result', 'return', 'catalog', 'next'})
@@ -32,6 +39,10 @@ def request_context(request, environment):
     except (ValueError,TypeError):pass
     details = {}
     # Finite UI declarations only. Never capture the referral code, URL or recipient.
+    for field, values in GROWTH_DIMENSIONS.items():
+        value = request.headers.get('x-proplet-growth-' + field)
+        if value in values:
+            details['growth_' + field] = value
     referral_source = request.headers.get('x-proplet-referral-source', '')
     referral_copy = request.headers.get('x-proplet-referral-copy-method', '')
     if referral_source in REFERRAL_SOURCES: details['referral_entry_source'] = referral_source
@@ -160,7 +171,10 @@ def enrich(table, row):
     if table!='product_events' or row.get('event_type') not in {'starter_v1_presentation_checked','starter_v1_idle'}:
         for key in STARTER_PRESENTATION_FIELDS:details.pop(key,None)
     if table!='product_events' or row.get('event_type')!='starter_v1_input_outcome':details.pop('starter_input_outcome',None)
-    if table != 'product_events' or not str(row.get('event_type', '')).startswith('referral_'):
+    if not (event or '').startswith(('growth_', 'referral_', 'shared_', 'daily_share_', 'level_share_', 'tajenka_share_')):
+        for field in GROWTH_DIMENSIONS:
+            details.pop('growth_' + field, None)
+    if not (event or '').startswith(('referral_', 'growth_')):
         details.pop('referral_entry_source', None)
         details.pop('referral_copy_method', None)
     else:

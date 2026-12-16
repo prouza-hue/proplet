@@ -209,7 +209,7 @@
     ['/desktop-layout-v3330.css?v=3','propletDesktopLayoutCss'],
     ['/game.css?v=control-side2','propletGameCss'],
     ['/results.css?v=weekly3','propletResultsCss'],
-    ['/competitive-sharing-v3331.css?v=1','propletCompetitiveSharingCss'],
+    ['/competitive-sharing-v3331.css?v=growth4137r1','propletCompetitiveSharingCss'],
     ['/challenge-cta-v3333.css?v=ui-refinement1','propletChallengeCtaV3333Css'],
     ['/account-conversion-v3331.css?v=ui-refinement1','propletAccountConversionV3331Css'],
     ['/onboarding-return-v3332.css?v=1','propletOnboardingReturnV3332Css'],
@@ -261,8 +261,8 @@
   };
 
   const loadExtras=async()=>{
-    loadScript('/challenge-cta-v3333.js?v=archive4125r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=entry4135r1','propletRuntimeMeta',{wait:true});
+    loadScript('/challenge-cta-v3333.js?v=growth4137r1','propletChallengeCtaV3333');
+    await loadScript('/runtime-meta.js?v=growth4137r1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
@@ -276,7 +276,7 @@
     loadScript('/copy-density-v3327.js?v=gameplay-copy1','propletCopyDensity');
     loadScript('/push-retention-v3329.js?v=settingssimple1','propletPushRetention');
     loadScript('/account-team-v33210.js?v=3','propletAccountTeamIntegrity');
-    loadScript('/competitive-sharing-v3331.js?v=gameplay-copy1','propletCompetitiveSharing');
+    loadScript('/competitive-sharing-v3331.js?v=growth4137r1','propletCompetitiveSharing');
     loadScript('/footer-hotfix-v40120.js?v=gameplay-copy1','propletFooterHotfixV40120');
     await loadScript('/account-bonus-v3331.js?v=gameplay-copy1','propletAccountBonusV3331',{wait:true});
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
