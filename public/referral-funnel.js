@@ -24,7 +24,7 @@
       ($('#winShareBtn.challenge-share-cta')?'board_choice':'result_share'):'home';
     return context(place,'board',gameMode);
   }
-  const allowed={"placement":["daily_bonus","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"],"mode":["daily","daily_special","free","tajenka","spojky","none"],"variant":["classic_v1"],"channel":["reward","board","chooser","combined"],"display":["standalone","browser"]};
+  const allowed={"placement":["daily_bonus","friend_result","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"],"mode":["daily","daily_special","free","tajenka","spojky","none"],"variant":["classic_v1","first_word_v1"],"channel":["reward","board","chooser","combined","result_only"],"display":["standalone","browser"]};
   function headers(name,props){
     if(!production()||!name)return {};
     let data;
@@ -34,7 +34,8 @@
       const kind=name.includes('daily')?'daily':name.includes('tajenka')?'tajenka':'free';
       data=props?.growth||(name.startsWith('shared_')?context('landing','board',kind):boardContext(kind));
     }else return {};
-    const values={...data,variant:'classic_v1',display:matchMedia('(display-mode: standalone)').matches||navigator.standalone?'standalone':'browser'};
+    const pilot=data?.placement==='friend_result'||data?.placement==='landing'&&q.get('via')==='friend-word';
+    const values={...data,variant:pilot?'first_word_v1':'classic_v1',display:matchMedia('(display-mode: standalone)').matches||navigator.standalone?'standalone':'browser'};
     const result={};
     for(const [field,choices] of Object.entries(allowed)){
       if(choices.includes(values[field]))result['X-Proplet-Growth-'+field[0].toUpperCase()+field.slice(1)]=values[field];
@@ -105,8 +106,9 @@
     const result=$('#winModal:not(.hidden):not(.starter-win):not(.first-steps-win)');
     if(result&&modes.includes(mode())){
       const share=$('#winShareBtn'),choice=share?.classList.contains('challenge-share-cta');
-      add($('#winReferralBonusBtn'),context('daily_bonus','reward','daily'),$('#winReferralBonusBtn')?.confirmExposure);
-      add(share,context(choice?'result_choice':'result_share',choice?'chooser':'board',mode()));
+      const main=$('#winReferralBonusBtn'),pilot=result.hasAttribute('data-board-invite');
+      add(main,pilot?context('friend_result','board',mode()):context('daily_bonus','reward','daily'),main?.confirmExposure);
+      if(!pilot)add(share,context(choice?'result_choice':'result_share',choice?'chooser':'board',mode()));
     }
     if($('#screen-profile.active:not(.settings-open)'))add($('#referralProfile [data-ref-open]'),context(actor()==='guest'?'profile_guest':'profile'));
     add($('#referralDialog:not(.hidden) .ref-announcement [data-ref-open]'),context('announcement'));

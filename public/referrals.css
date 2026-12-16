@@ -244,3 +244,67 @@ body.referral-incoming #freeRefreshToday{display:none!important}
 
 /* Trim the pale source fringe of the two circular referral illustrations. */
 .ref-art-card img{clip-path:circle(49% at 50% 50%)}
+
+/* The challenge replaces the share action only on the chosen result. */
+#winModal[data-board-invite] :is(.win-secondary-actions,#referralWin) #winShareBtn{
+ display:none!important;
+}
+#winModal[data-board-invite] #winReferralBonusBtn>span{line-height:1.35}
+#winModal[data-board-invite] #winReferralBonusBtn>small{font-size:15px;line-height:1.35;text-wrap:balance}
+@media(max-width:365px){
+ #winModal[data-board-invite].result-compact #winReferralBonusBtn:not([hidden]){
+  grid-template-columns:44px minmax(0,1fr) 9px;column-gap:7px;padding-inline:7px 12px;
+ }
+ #winModal[data-board-invite] #winReferralBonusBtn::before{width:44px;background-size:27px auto,28px auto}
+}
+
+/* A short, readable preview of the message, on the same paper as the result. */
+html body #referralDialog .ref-sheet.ref-challenge{
+ --ref-fill:var(--td-paper);--ref-line:var(--td-line);--ref-muted:var(--td-muted);
+ padding:clamp(16px,4vw,27px)!important;
+ border-top:6px solid #fac945!important;
+ color:var(--td-ink)!important;
+}
+html body #referralDialog .ref-challenge .modal-close{
+ top:10px;right:10px;width:44px!important;height:44px!important;box-shadow:none!important;
+}
+html body #referralDialog .ref-challenge #refDialogTitle{
+ padding:2px 42px 2px 0;margin:0!important;
+ font:700 clamp(23px,6.25vw,30px)/1.15 Fraunces,Georgia,serif!important;
+ letter-spacing:-.03em!important;text-align:left;color:var(--td-ink)!important;
+}
+#referralDialog .ref-challenge .ref-message{
+ margin:22px 0 0;
+ font:600 clamp(21px,5.3vw,26px)/1.35 Fraunces,Georgia,serif!important;
+ letter-spacing:-.02em!important;text-wrap:pretty;white-space:pre-line;color:var(--ref-ink);
+}
+#referralDialog .ref-challenge :is(.ref-note,.ref-status){
+ font:450 16px/1.45 Outfit,system-ui,sans-serif!important;color:var(--ref-muted);
+ margin:12px 0 0;text-wrap:balance;overflow-wrap:anywhere;
+}
+#referralDialog .ref-challenge :is(#refSendBoard,#refOnlyResult){
+ width:100%;border:0!important;border-radius:12px;box-shadow:none!important;text-shadow:none!important;
+ white-space:normal;line-height:1.35!important;padding:10px 12px;
+}
+#referralDialog .ref-challenge #refSendBoard{
+ min-height:50px;margin:20px 0 0;background:#245aca!important;color:#fff!important;
+ font-size:17px!important;font-weight:700!important;
+}
+#referralDialog .ref-challenge #refOnlyResult{
+ min-height:44px;margin:5px 0 0;color:var(--td-blue)!important;
+ font-size:15px!important;font-weight:600!important;
+}
+@media(hover:hover){
+ #referralDialog .ref-challenge #refSendBoard:hover{background:#1b48aa!important}
+ #referralDialog .ref-challenge #refOnlyResult:hover{background:var(--td-tint)}
+}
+#referralDialog .ref-challenge #refManual:not([hidden]){
+ display:block;min-width:0;width:100%;height:clamp(7em,28dvh,11em);margin-top:12px;padding:10px;
+ border-radius:10px;border:1px solid var(--td-line)!important;
+ color:var(--td-ink)!important;background:var(--td-paper)!important;font:400 16px/1.4 Outfit,system-ui,sans-serif!important;
+ resize:vertical;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;
+}
+#referralDialog .ref-challenge #refManual::selection{background:var(--td-blue);color:var(--td-paper)}
+html body #referralDialog .ref-challenge :is(button,textarea):focus-visible{
+ outline:3px solid var(--td-blue)!important;outline-offset:3px!important;
+}

@@ -133,9 +133,48 @@
     return true;
   }
 
+  // One invitation to the same board per local day. Do not spend the
+  // separate seven-day XP reminder or interfere with first steps.
+  let friendResult=null;
+  function friendOffer(modal,game,button){
+    const referrals=window.PropletReferrals,account=referrals?.profile?.()?.id||'guest';
+    const eligible=window.PropletSharing?.friendMessage&&window.PropletGrowth&&modal
+      &&game?.justCompleted===true&&game.finished&&!game.isReplay&&!game.postStarterWarmup
+      &&!game.firstStepsTelemetry&&!game.puzzle?.meta?.archiveExperience
+      &&game.puzzle?.difficulty==='easy'&&game.puzzle.id&&(game.mode==='free'||game.mode==='daily'&&!!game.dailyDate)
+      &&(!referrals?.model?.incoming||referrals.model.paid)
+      &&(account==='guest'||referrals.model.ready)&&navigator.onLine!==false
+      &&!['hidden','starter-win','first-steps-win','tajenka-daily-result'].some(c=>modal.classList.contains(c));
+    if(!eligible){friendResult=null;return false}
+    if(friendResult?.game===game&&friendResult.account===account)return true;
+    const day=pragueDateISO(),key='proplet:friend-result:v1:'+account;
+    try{if(localStorage.getItem(key)===day)return false}catch{return false}
+    const offer=friendResult={game,account};
+    button.confirmExposure=()=>{
+      if(friendResult!==offer||currentGame!==game||button.hidden||document.hidden||offer.consumed
+        ||(referrals.profile()?.id||'guest')!==account)return;
+      offer.consumed=true;
+      try{localStorage.setItem(key,pragueDateISO())}catch{}
+    };
+    return true;
+  }
+
   function syncReferralReminder(modal,game,canInvite){
     const button=$('#winReferralBonusBtn');
     if(!button)return false;
+    const board=friendOffer(modal,game,button);
+    if(modal?.hasAttribute&&modal.hasAttribute('data-board-invite')!==board){
+      modal.toggleAttribute('data-board-invite',board);
+      setText(button.querySelector('span'),board?'Vyzvat kamaráda':'Pozvi kamaráda');
+      setText(button.querySelector('small'),board?'Začne stejným slovem?':'1 000 XP pro každého');
+      if(!board)button.confirmExposure=null;
+      referralReminderResult=null;
+    }
+    if(board){
+      button.hidden=false;
+      window.PropletGrowth.scan();
+      return true;
+    }
     const freshDaily=game?.mode==='daily'&&game.finished&&game.justCompleted===true&&!game.isReplay;
     const openResult=freshDaily&&modal
       &&!['hidden','starter-win','first-steps-win','tajenka-daily-result'].some(name=>modal.classList.contains(name));
