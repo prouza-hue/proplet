@@ -341,7 +341,12 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     global.PropletInAppBrowserHelp?.mount($('#firstStepsGoogle'),{id:'firstStepsBrowserNote',hidden:signed});
     $('#firstStepsLocalNote').classList.toggle('hidden',signed);
     $('#firstStepsRetry').classList.add('hidden');$('#firstStepsSyncStatus').textContent='';
-    $('#firstStepsSaveCopy').textContent=signed?'Účet je připravený. Kontroluji uložení výsledku…':'Vytvoř si účet a pokračuj se svým postupem i na jiném zařízení.';
+    const invite=global.PropletReferrals;
+    const invited=!signed&&invite?.model?.ready&&invite.model.incoming&&!invite.model.accepted
+      &&invite.model.inviterCode===invite.pendingCode?.();
+    $('#firstStepsSaveCopy').textContent=signed?'Účet je připravený. Kontroluji uložení výsledku…':
+      invited?`${invite.model.inviterName} tě zve. Založením účtu přijmeš pozvánku. Po 5 různých deskách získáte oba 1\u00a0000\u00a0XP.`:
+      'Vytvoř si účet a pokračuj se svým postupem i na jiném zařízení.';
   }
   function returnIntent(){const r=intent();return r?.boardId===r?.flow?.firstBoardId?r:null}
   async function beginAuth(method){

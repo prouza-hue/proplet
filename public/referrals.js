@@ -29,10 +29,10 @@
   if(element?.matches('[data-tajenka-share]'))return 'tajenka';
   return 'home';
  }
- function track(event,entrySource,copyMethod){
+ function track(event,entrySource,copyMethod,growth){
   if((window.PROPLET_RUNTIME_ENV||window.PROPLET_RUNTIME_META?.environment)!=='production')return;
   if(typeof trackProductEvent!=='function')return;
-  try{trackProductEvent(event,{entry_source:entrySources.has(entrySource)?entrySource:'home',...(copyMethod?{copy_method:copyMethod}:{})})}catch{}
+  try{trackProductEvent(event,{growth,entry_source:entrySources.has(entrySource)?entrySource:'home',...(copyMethod?{copy_method:copyMethod}:{})})}catch{}
  }
  function inviteUrl(){return m.inviteUrl||''}
  const incomingHeading=(title,copy,n)=>'<div class="ref-incoming-layout"><div class="ref-incoming-main"><h2>'+title+'</h2>'+(copy?'<p>'+copy+'</p>':'')+(n===null?'':steps(n)+'<div class="ref-progress-caption"><strong>'+n+' / 5 desek hotovo</strong></div>')+'</div><div class="ref-visual">'+artwork+(m.paid?earnedReward:reward)+'</div></div>';
@@ -90,7 +90,7 @@
   let card=$('#referralWin');
   if(!card){card=document.createElement('aside');card.id='referralWin';card.className='ref-win';secondary.before(card)}
   const g=typeof currentGame!=='undefined'?currentGame:null;
-  card.hidden=!m.ready||!m.incoming||!g||!g.finished||['starter','rescue'].includes(g.mode)||g.isReplay||offerDismissed||(m.paid&&(!lastReward||rewardHidden()));
+  card.hidden=!m.ready||!m.accepted||!g||!g.finished||['starter','rescue'].includes(g.mode)||g.isReplay||offerDismissed||(m.paid&&(!lastReward||rewardHidden()));
   if(card.hidden)return;
   card.classList.toggle('ref-earned',lastReward);
   card.innerHTML=lastReward?dismissReward+'<h3>Bonus máš ty i '+esc(m.inviterName)+'.</h3>'+earnedReward:'<div class="ref-result-progress"><strong>'+m.count+' / 5 desek k bonusu</strong>'+reward+'</div>'+steps(m.count);
@@ -98,18 +98,79 @@
  }
  function wire(root){
   root.querySelectorAll('[data-ref-home-close]').forEach(b=>b.onclick=()=>{sessionStorage.setItem(offerKey(),'1');renderHome()});
-  root.querySelectorAll('[data-ref-open]').forEach(b=>b.onclick=()=>open('invite',null,sourceFor(b)));
+  root.querySelectorAll('[data-ref-open]').forEach(b=>b.onclick=async()=>{
+   if(b.hasAttribute?.('aria-busy'))return;
+   const entry=sourceFor(b);
+   const isCurrent=()=>entry==='profile'
+    ?!!$('#screen-profile.active:not(.settings-open)')&&!$('.modal:not(.hidden)')
+    :b.isConnected&&!!b.closest('#referralDialog:not(.hidden)');
+   b.setAttribute?.('aria-busy','true');
+   try{await open('invite',null,entry,{isCurrent})}
+   finally{b.removeAttribute?.('aria-busy')}
+  });
   root.querySelectorAll('[data-ref-retry]').forEach(b=>b.onclick=()=>{b.disabled=true;b.textContent='Načítám…';reload(true)});
   root.querySelectorAll('[data-ref-accept]').forEach(b=>b.onclick=()=>open('accept'));
   root.querySelectorAll('[data-ref-play]').forEach(b=>b.onclick=()=>{close();if(typeof closeTransientModals==='function')closeTransientModals();nav('free')});
   root.querySelectorAll('[data-ref-reward-close]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await transport.dismiss();preferences.setItem(rewardKey(),'1');refresh()}catch(e){b.disabled=false;if(typeof showToast==='function')showToast(e.message)}});
   root.querySelectorAll('[data-ref-dismiss]').forEach(b=>b.onclick=()=>{offerDismissed=true;root.hidden=true});
  }
+ function challengeSheet(game){
+  const payload=window.PropletSharing?.friendMessage(game);
+  if(!payload)return;
+  const dialog=$('#referralDialog'),sheet=$('#referralDialog .ref-sheet');
+  const native=typeof navigator.share==='function';
+  sheet.classList.remove('ref-announcement');
+  sheet.classList.add('ref-challenge');
+  sheet.innerHTML='<button class="modal-close" data-ref-close aria-label="Zavřít výzvu">×</button><h2 id="refDialogTitle" tabindex="-1">Vyzvat kamaráda</h2><p class="ref-message"></p><p class="ref-note">Odkaz otevře stejnou desku. Účet není potřeba.</p><button id="refSendBoard" class="primary-btn big">'+(native?'Poslat výzvu':'Kopírovat výzvu')+'</button><button id="refOnlyResult" class="text-btn">'+(native?'Poslat jen výsledek':'Kopírovat jen výsledek')+'</button><p id="refStatus" class="ref-status" role="status"></p><textarea id="refManual" aria-label="Text ke zkopírování" readonly hidden></textarea>';
+  sheet.querySelector('.ref-message').textContent=payload.text;
+  const send=$('#refSendBoard'),only=$('#refOnlyResult'),manual=$('#refManual'),status=$('#refStatus');
+  if(window.PropletFriendRound){
+   send.disabled=true;only.disabled=true;
+   window.PropletFriendRound.preload(game).then(url=>{
+    if(!active())return;
+    if(url){
+     payload.url=url;
+     sheet.querySelector('.ref-note').textContent='Kamarád si zahraje bez účtu. Po dohrání uvidí obě první slova a může ti odpovědět.';
+    }else{
+     sheet.querySelector('.ref-note').textContent='Odkaz otevře stejnou desku bez porovnání prvních slov.';
+    }
+    send.disabled=false;only.disabled=false;
+   });
+  }
+  const owner=transport.profile()?.id;
+  const active=()=>currentGame===game&&owner===transport.profile()?.id&&send.isConnected&&!dialog.classList.contains('hidden');
+  sheet.querySelector('[data-ref-close]').onclick=close;
+  dialog.classList.remove('hidden');
+  $('#refDialogTitle').focus();
+  async function perform(resultOnly){
+    if(!active()||send.disabled)return;
+    send.disabled=true;only.disabled=true;manual.hidden=true;status.textContent='';
+    try{
+      const answer=await window.PropletSharing.sendFriend(payload,game,resultOnly);
+      if(!active())return;
+      if(answer.status==='manual'){
+        manual.value=answer.plain;manual.hidden=false;manual.focus();manual.select();
+        status.textContent='Označený text zkopíruj ručně.';
+      }else if(answer.status==='copied'){
+        status.textContent=resultOnly?'Výsledek bez odkazu je ve schránce.':'Výzva i odkaz jsou ve schránce.';
+      }else if(answer.status==='native')close();
+    }catch{if(active())status.textContent='Sdílení se nepovedlo. Zkus to znovu.'}
+    finally{send.disabled=false;only.disabled=false}
+  }
+  send.onclick=()=>perform(false);
+  only.onclick=()=>perform(true);
+ }
  async function open(kind,shareSource=null,entrySource=shareSource?sourceFor(shareSource):'home',permit=null){
   if(kind==='invite'&&!transport.profile()?.id){close();openProfileModal('create');return}
   if(kind==='invite'){
    try{await transport.ensureInvite()}
-   catch(e){if((!permit||permit.isCurrent())&&typeof showToast==='function')showToast(e.message);return}
+   catch(e){
+    if(!permit||permit.isCurrent()){
+     window.PropletGrowth?.emit('growth_invite_failed',window.PropletGrowth.rewardContext(entrySource));
+     if(typeof showToast==='function')showToast(e.message);
+    }
+    return;
+   }
    if(permit&&!permit.isCurrent())return;
   }
   if(kind==='announcement'){
@@ -118,10 +179,13 @@
   }
   if(!$('#referralDialog')){
    const modal=document.createElement('div');modal.id='referralDialog';modal.className='modal hidden';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','refDialogTitle');modal.innerHTML='<div class="modal-card left ref-sheet"></div>';document.body.append(modal);
+   window.PropletGrowth?.watchDialog(modal);
    modal.addEventListener('click',e=>{if(e.target===modal)close()});
   }
   if($('#referralDialog').classList.contains('hidden'))originFocus=document.activeElement;
   $('#referralDialog').dataset.entrySource=kind==='announcement'?'announcement':entrySource;
+  if(kind==='challenge'){challengeSheet(currentGame);return}
+  $('#referralDialog .ref-sheet').classList.remove('ref-challenge');
   if(kind==='announcement'){
    const sheet=$('#referralDialog .ref-sheet');sheet.classList.add('ref-announcement');
    sheet.innerHTML='<button class="modal-close" data-ref-close aria-label="Zavřít nabídku pozvání">×</button>'+heading('Pozvi někoho<br>do Propletu.','Za prvních 5 desek kamaráda získáte oba bonus.')+'<button class="primary-btn" data-ref-open>Pozvi kamaráda do Propletu</button>';
@@ -138,22 +202,26 @@
    $('#refDialogTitle').focus();return;
   }
   const accept=kind==='accept';
-  $('#referralDialog .ref-sheet').innerHTML='<button class="modal-close" data-ref-close aria-label="Zavřít pozvánku">×</button><div class="ref-sheet-art">'+artwork+'</div><h2 id="refDialogTitle" tabindex="-1">'+(accept?esc(m.inviterName)+' tě zve do Propletu.':'Pozvi kamaráda.<br>Tisíc XP pro každého.')+'</h2><ol class="ref-how"><li><span>1</span><div><strong>'+(accept?'Vytvoř si účet':'Pošli pozvánku')+'</strong><small>'+(accept?'Nový hráč přijme pozvánku při registraci.':'Odkaz je tvůj. Můžeš ho poslat více kamarádům.')+'</small></div></li><li><span>2</span><div><strong>'+(accept?'Dohraj 5 různých desek':'Kamarád dohraje 5 desek')+'</strong><small>Dnešní výzva, Tajenka i Volná hra. Klidně v jediný den.</small></div></li><li><span>3</span><div><strong>Oba dostanete +1 000 XP</strong><small>Odměna se připíše po páté dokončené desce.</small></div></li></ol><div class="ref-policy">'+rule+'</div>'+(accept?'<button id="refCreateAccount" class="primary-btn big">Vytvořit účet a přijmout</button><button class="text-btn" data-ref-close>Zatím si jen zahrát</button>':'<button id="refShare" class="primary-btn big">Pozvi kamaráda do Propletu</button><div class="ref-link-row"><input id="refLink" aria-label="Odkaz na pozvánku" readonly value="'+esc(inviteUrl())+'"><button id="refCopy" class="secondary-btn">Kopírovat</button></div>')+'<p id="refStatus" class="ref-status" role="status"></p>';
+  const offered=accept?m.inviterCode:null;
+  $('#referralDialog .ref-sheet').innerHTML='<button class="modal-close" data-ref-close aria-label="Zavřít pozvánku">×</button><div class="ref-sheet-art">'+artwork+'</div><h2 id="refDialogTitle" tabindex="-1">'+(accept?esc(m.inviterName)+' tě zve do Propletu.':'Pozvi kamaráda.<br>Tisíc XP pro každého.')+'</h2><ol class="ref-how"><li><span>1</span><div><strong>'+(accept?'Vytvoř si účet':'Pošli pozvánku')+'</strong><small>'+(accept?'Pozvánka platí pro nový účet.':'Kamarád si přes tvůj odkaz založí účet. Odkaz můžeš poslat víckrát.')+'</small></div></li><li><span>2</span><div><strong>'+(accept?'Dohraj 5 různých desek':'Kamarád dohraje 5 různých desek')+'</strong><small>Po založení účtu se počítá Denní výzva, Extra, Tajenka i Volná hra.</small></div></li><li><span>3</span><div><strong>Oba dostanete +1 000 XP</strong><small>Odměna se připíše po páté dokončené desce.</small></div></li></ol><div class="ref-policy">'+rule+'</div>'+(accept?'<button id="refCreateAccount" class="primary-btn big">Vytvořit účet a přijmout</button><button class="text-btn" data-ref-close>Zatím si jen zahrát</button>':'<button id="refShare" class="primary-btn big">Pozvi kamaráda do Propletu</button><div class="ref-link-row"><input id="refLink" aria-label="Odkaz na pozvánku" readonly value="'+esc(inviteUrl())+'"><button id="refCopy" class="secondary-btn">Kopírovat</button></div>')+'<p id="refStatus" class="ref-status" role="status"></p>';
   $('#referralDialog').classList.remove('hidden');
   $('#referralDialog').querySelectorAll('[data-ref-close]').forEach(b=>b.onclick=close);
   if(accept)$('#refCreateAccount').onclick=()=>{
+   if(!transport.acceptOffer(offered)){$('#refStatus').textContent='Otevři prosím znovu původní odkaz s pozvánkou.';return}
    close();openProfileModal('create');
    $('#profileModalTitle').textContent='Pozvánka: '+m.inviterName;
    $('#profileModalDesc').textContent='Po 5 deskách získáte oba +1 000 XP. Bonus je pouze do celkového pořadí, bez týdenních XP.';
    $('#saveProfileBtn').textContent='Vytvořit účet a přijmout';
   };
   else{
-   track('referral_invite_dialog_opened',entrySource);
+   const growth=window.PropletGrowth?.rewardContext(entrySource);
+   track('referral_invite_dialog_opened',entrySource,null,growth);
    const actor=transport.profile()?.id,status=$('#refStatus'),input=$('#refLink');
    let pending=false;
    const current=()=>transport.profile()?.id===actor;
-   const emit=(event,method)=>{if(current())track(event,entrySource,method)};
+   const emit=(event,method)=>{if(current())track(event,entrySource,method,growth)};
    const copy=async method=>{
+    if(current())window.PropletGrowth?.emit('growth_copy_requested',growth);
     try{await navigator.clipboard.writeText(input.value);emit('referral_copy_succeeded',method);if(current())status.textContent='Odkaz zkopírován. Pošli ho kamarádovi.'}
     catch{emit('referral_copy_failed',method);if(current()){input.focus();input.select();status.textContent='Označený odkaz zkopíruj ručně.'}}
    };
@@ -164,8 +232,9 @@
    $('#refCopy').onclick=()=>perform(()=>copy('copy_button'));
    $('#refShare').onclick=()=>perform(async()=>{
     emit('referral_share_requested');
-    const data={title:'Pojď si zahrát Proplet',text:'Pět desek. Tisíc pro každého. Přidej se přes mou pozvánku a oba získáme +1 000 XP do celkového pořadí.',url:input.value};
+    const data={title:'Pojď si zahrát Proplet',text:'Co takhle pár slov? Zkus Proplet. Když si přes tenhle odkaz založíš účet a dohraješ 5 různých desek, oba získáme 1 000 XP.',url:input.value};
     if(navigator.share){
+     if(current())window.PropletGrowth?.emit('growth_native_requested',growth);
      try{await navigator.share(data);emit('referral_share_native_resolved');if(current())status.textContent='Pozvánka předána ke sdílení.'}
      catch(e){if(e.name==='AbortError')emit('referral_share_native_cancelled');else{emit('referral_share_native_failed');if(current())await copy('share_fallback')}}
     }else await copy('no_native');
@@ -192,6 +261,9 @@
   refresh();reload(true);artworkReady();
   $('#winReferralBonusBtn')?.addEventListener('click',async event=>{
    const button=event.currentTarget,game=currentGame,account=transport.profile()?.id;
+   if($('#winModal[data-board-invite]:not(.hidden)')&&!button.hidden&&!$('.modal:not(#winModal):not(.hidden)')){
+    await open('challenge',null,'win');return;
+   }
    const isCurrent=()=>currentGame===game&&account===transport.profile()?.id&&!button.hidden&&canInvite()
     &&!!$('#winModal:not(.hidden)')&&!$('.modal:not(#winModal):not(.hidden)');
    if(button.hasAttribute('aria-busy')||!isCurrent())return;
@@ -204,9 +276,12 @@
   document.addEventListener('click',event=>{const source=event.target.closest?.('#winShareBtn.challenge-share-cta');if(source&&!source.disabled&&!forwardingShare&&canInvite()){event.preventDefault();event.stopImmediatePropagation();open('choice',source)}},true);
   registerGameCompletionHook({id:'referrals',priority:250,after:async({game})=>{
    if(!transport.profile()?.id||!game||['starter','rescue'].includes(game.mode)||game.isReplay)return;
-   offerDismissed=false;const wasPaid=m.paid;
+   offerDismissed=false;const wasPaid=m.paid,account=transport.profile().id;
    if(typeof syncQueue==='function')await syncQueue({announce:false});
-   await transport.load(true);lastReward=!wasPaid&&m.paid;refresh();
+   if(account!==transport.profile()?.id)return;
+   await transport.load(true,{afterResult:true});
+   if(account!==transport.profile()?.id)return;
+   lastReward=!wasPaid&&m.paid;refresh();
   }});
   document.addEventListener('proplet:screen-changed',()=>reload());
   document.addEventListener('proplet:account-changed',()=>{close();m.ready=false;lastReward=false;refresh();reload(true)});
@@ -218,7 +293,7 @@
    const modal=$('#referralDialog');if(!modal||modal.classList.contains('hidden'))return;
    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close()}
    if(e.key==='Tab'){
-    const controls=[...modal.querySelectorAll('button,input,[tabindex="0"]')].filter(el=>!el.disabled),first=controls[0],last=controls.at(-1);
+    const controls=[...modal.querySelectorAll('button,input,textarea,[tabindex="0"]')].filter(el=>!el.disabled&&!el.hidden&&el.getClientRects().length),first=controls[0],last=controls.at(-1);
     if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('#refDialogTitle'))){e.preventDefault();last.focus()}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
    }

@@ -216,7 +216,7 @@ function shareResult(boardEdition, stats, standings) {
   const date = prettyDate.format(new Date(boardEdition.start + 'T12:00:00Z'));
   const rank = standings?.mine?.rank;
   const place = Number.isInteger(rank) && rank > 0 ? ` V pořadí mám ${rank}. místo.` : '';
-  return window.shareProplet(`Spojky z ${date} mám hotové${duration}.${place}\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky`);
+  return window.shareProplet(`Spojky z ${date} mám hotové${duration}.${place}\n\nZahraj si taky: https://hrajproplet.cz/?open=spojky&via=share-spojky`);
 }
 function resultActions(boardEdition, score) {
   return {
@@ -264,11 +264,15 @@ function syncScreen(name) {
     playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
       onTiming: mountedScore.onTiming, resultActions: resultActions(boardEdition, mountedScore), hintImage: '/assets/hints/printshop/gentle-v1.webp', nextLabel: nextLabel(),
       onFind: complete => {
+        if (!review) window.PropletGrowth?.spojky?.('played');
         if (!document.documentElement.classList.contains('calm-preference-v334')) window.fx?.(complete ? 'win' : 'correct');
       },
       onBack: () => history.back(), onProgress: updateCard, onSave: () => scheduleSync(200),
       onMilestone: phase => {
-        if (!review) window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });
+        if (!review) {
+          window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });
+          window.PropletGrowth?.spojky?.(phase);
+        }
       } });
   } else if (name !== 'spojky' && playing) {
     playing.destroy();
