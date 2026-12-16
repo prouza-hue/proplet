@@ -33,8 +33,8 @@ assert "class ProductEventCreate(BaseModel):\n    event_type: str = Field(min_le
 if implemented:
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     # Keep all historical names unchanged; the reviewed referral extension is additive.
-    from backend.analytics import REFERRAL_EVENT_NAMES, STARTER_DIAGNOSTIC_EVENT_NAMES
-    assert registry["events"] == FIXTURE["events"] + list(REFERRAL_EVENT_NAMES) + list(STARTER_DIAGNOSTIC_EVENT_NAMES) + [
+    from backend.analytics import REFERRAL_EVENT_NAMES, GROWTH_EVENT_NAMES, STARTER_DIAGNOSTIC_EVENT_NAMES
+    assert registry["events"] == FIXTURE["events"] + list(REFERRAL_EVENT_NAMES) + list(GROWTH_EVENT_NAMES) + list(STARTER_DIAGNOSTIC_EVENT_NAMES) + [
         "entry_board_load_failed", "first_steps_v1_direct_coach", "first_steps_v1_direct_drag",
         "spojky_started", "spojky_completed",
         "free_exhausted", "archive_offer_shown", "archive_opened", "archive_selected",
@@ -94,7 +94,7 @@ from backend import analytics as product_analytics
 
 events = product_analytics.load_registry()["events"]
 assert len(FIXTURE["events"]) == 157
-assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 28
+assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.GROWTH_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 28
 assert len(events) == len(set(events))
 inserted = []
 

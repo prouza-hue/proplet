@@ -111,10 +111,13 @@ async function solve(page,touch=false){
    });
    await scenario('shared-invitation',async page=>{
     const bank=JSON.parse(fs.readFileSync(path.join(repo,'public/puzzles.json'))),puzzle=bank.free.easy[0];
-    await page.goto(url+'/?play='+encodeURIComponent(puzzle.id)+'&kind=free&t=45000&h=0&m=8');await ready(page);
-    assert.equal(await page.evaluate(()=>currentGame.mode),'starter','invitation waits for intro');await solve(page);
-    const cta=page.locator('#winPrimaryBtn');if(await cta.isVisible())await cta.click();else await page.locator('#starterWarmupBtn').click();
-    await page.waitForFunction(id=>currentGame?.mode==='free'&&currentGame.puzzle.id===id,puzzle.id);
+    await page.goto(url+'/?play='+encodeURIComponent(puzzle.id)+'&kind=free&t=45000&h=0&m=8');
+    await page.waitForFunction(id=>window.currentGame?.mode==='free'&&currentGame.puzzle.id===id&&currentGame.sharedChallenge?.puzzleId===id,puzzle.id);
+    assert.equal(await page.locator('#onboardingModal').isVisible(),false,'the explicit invitation owns first entry');
+    await page.locator('#propletBootScreen').waitFor({state:'detached'});
+    await draw(page,puzzle.answers[0].path);
+    await page.waitForFunction(()=>currentGame.found.length===1);
+    assert(!(await events()).some(e=>e.event==='starter_started'));
     assert(await page.locator('#gameModeLabel').textContent().then(s=>s.includes('kamaráda')),'shared UI is attached');await eventOnce('shared_level_started');
    });
    await scenario('slow-rolling-content',async page=>{

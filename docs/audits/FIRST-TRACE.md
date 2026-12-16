@@ -1,6 +1,6 @@
 # Ukázka prvního tahu
 
-Kandidát 4.13.6 navazuje na měření 4.13.5. Souhlas s vydáním obou změn je samostatný.
+Kandidát 4.13.8 pro #314 navazuje na měření 4.13.5 a opravy pozvánek 4.13.7. Původní návrh měl označení 4.13.6. Vydání ukázky vyžaduje samostatné rozhodnutí.
 
 ## Co uvidí hráč
 
@@ -16,7 +16,7 @@ Izolovaná vrstva SVG nepřebírá dotyky. Dráha vede pod písmeny, časomíra 
 
 [Dotaz pro první sekundy](FIRST-SECONDS-READOUT.sql) používá nová jména s předponou `first_steps_v1_demo_`. Způsobilost je eligible. Skutečné zobrazení je shown. Doběhnutí bez interakce je ended, druhé zobrazení repeated. Dotyk během kreslení je interrupted. Každý signál se eviduje nejvýše jednou za průchod. Doběhlé první zobrazení a přerušení opakování se mohou překrývat. Časný dotyk bez dokladu o zobrazení je odvozený údaj. Chybějící telemetrie může jeho počet nadhodnotit. Tah, slovo i dokončení se berou ze skutečné hry.
 
-Porovnej stejně dlouhá období od okamžiků obou vydání v pražském čase. Pro první kontrolu stačí 48 až 72 hodin původního rozhraní se zapnutým novým měřením. Při nízké návštěvnosti bude sloužit zejména k ověření měření. Vzorky bez reklamy a kampaně se stejnou atribucí posuzuj zvlášť. Nezaměňuj chybějící souhlas za přirozený příchod.
+Srovnej stejně dlouhá okna klientů 4.13.7 a 4.13.8 podle skutečného nasazení v pražském čase. V obou obdobích odliš běžný přímý vstup od příchodu z odkazu. Hráče s přímým odkazem na konkrétní desku nepovažuj za účastníky ukázky. Oprava jejich vstupu od 4.13.7 změnila složení přiřazení oproti 4.13.5. Pro první kontrolu stačí 48 až 72 hodin původního rozhraní se zapnutým novým měřením. Při nízké návštěvnosti bude sloužit zejména k ověření měření. Vzorky bez reklamy a kampaně se stejnou atribucí posuzuj zvlášť. Nezaměňuj chybějící souhlas za přirozený příchod.
 
 | Kontrolní bod | Rozhodnutí |
 |---|---|

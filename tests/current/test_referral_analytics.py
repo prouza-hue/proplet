@@ -103,4 +103,38 @@ try:
 finally:
     measurement.context.reset(token)
 
+# All new stages take the real ingestion path. No URL, code, nickname, board,
+# or current attempt can leak into an exposure via arbitrary client headers.
+new = analytics.GROWTH_EVENT_NAMES
+assert set(new).issubset(analytics.allowed_event_names())
+growth_headers = {
+    **headers, "x-proplet-growth-placement": "daily_bonus",
+    "x-proplet-growth-mode": "daily", "x-proplet-growth-display": "standalone",
+    "x-proplet-growth-variant": "classic_v1", "x-proplet-growth-channel": "reward",
+}
+token = measurement.context.set(measurement.request_context(SimpleNamespace(headers=growth_headers), "production"))
+try:
+    inserted.clear()
+    with patch.object(server, "enforce_rate_limit"), patch.object(
+        server, "telemetry_actor", return_value={"anonymous_id": "existing-anon"}
+    ), patch.object(server, "db_request", side_effect=insert):
+        items = [{"id": str(uuid.uuid4()), "event_type": event, "created_at": datetime.now(timezone.utc).isoformat()} for event in new]
+        server.product_events(server.ProductEventBatch(events=items), SimpleNamespace(headers=growth_headers))
+        assert [row["id"] for row in inserted] == [item["id"] for item in items]
+        for row in inserted:
+            details = row["context"]
+            assert details["growth_placement"] == "daily_bonus" and details["growth_mode"] == "daily"
+            assert details["growth_channel"] == "reward" and details["growth_variant"] == "classic_v1"
+            assert details["growth_display"] == "standalone" and "referral_copy_method" not in details
+            assert "puzzle_id" not in details and "run_id" not in details
+        ordinary = measurement.enrich("product_events", {"event_type": "app_open"})
+        assert not any(key.startswith("growth_") for key in ordinary["context"])
+finally:
+    measurement.context.reset(token)
+for field, values in measurement.GROWTH_DIMENSIONS.items():
+    header = "X-Proplet-Growth-" + field.title()
+    assert set(registry["bounded_provenance_headers"][header]) == values
+    bad = measurement.request_context(SimpleNamespace(headers={header.lower(): "https://example.invalid/?invite=secret"}), "production")
+    assert "growth_" + field not in bad["_event_context"]
+
 print("PASS referral analytics: single/batch ingestion, serverless mirror, immutable event IDs, finite headers, no referral PII/game leakage")

@@ -114,16 +114,22 @@
     return !!model?.ready&&!!referral.profile?.()?.id&&(!model.incoming||model.paid);
   }
 
-  function claimReferralReminder(account,game){
+  function claimReferralReminder(account,game,button){
     if(referralReminderResult?.account===account&&referralReminderResult.game===game)return true;
     if(document.hidden)return false;
     const key='proplet:daily-result-referral:v1:'+account;
     try{
       const now=Date.now(),previous=Number(localStorage.getItem(key));
       if(previous&&now-previous<referralReminderInterval)return false;
-      localStorage.setItem(key,String(now));
     }catch{return false;}
-    referralReminderResult={account,game};
+    const offer={account,game,consumed:false};
+    referralReminderResult=offer;
+    button.confirmExposure=()=>{
+      if(offer.consumed||referralReminderResult!==offer||button.hidden||document.hidden
+        ||window.PropletReferrals.profile()?.id!==account||currentGame!==game)return;
+      offer.consumed=true;
+      try{localStorage.setItem(key,String(Date.now()))}catch{}
+    };
     return true;
   }
 
@@ -135,8 +141,9 @@
       &&!['hidden','starter-win','first-steps-win','tajenka-daily-result'].some(name=>modal.classList.contains(name));
     if(!openResult)referralReminderResult=null;
     const visible=!!openResult&&canInvite&&navigator.onLine!==false
-      &&claimReferralReminder(window.PropletReferrals.profile()?.id,game);
+      &&claimReferralReminder(window.PropletReferrals.profile()?.id,game,button);
     button.hidden=!visible;
+    window.PropletGrowth?.scan();
     return visible;
   }
 
@@ -218,7 +225,10 @@
     if(anchor.nextElementSibling!==status)anchor.after(status);
     let actions=$('#winResultActions');
     if(!actions){actions=document.createElement('div');actions.id='winResultActions';actions.className='win-result-actions'}
-    if(status.nextElementSibling!==actions)status.after(actions);
+    const comparison=$('#sharedChallengeResult:not(.hidden)');
+    if(comparison&&status.nextElementSibling!==comparison)status.after(comparison);
+    const beforeActions=comparison||status;
+    if(beforeActions.nextElementSibling!==actions)beforeActions.after(actions);
     if(extra&&extra.parentElement!==actions)actions.prepend(extra);
     if(win.parentElement!==secondary)secondary.prepend(win);
     syncResultAction(primary,extra,secondary,actions,modal);
