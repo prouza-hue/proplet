@@ -11,6 +11,7 @@ on:
       - 'tools/test_first_seconds_browser.cjs'
       - 'tools/test_first_trace_browser.cjs'
       - 'tools/test_shared_entry_browser.cjs'
+      - 'tools/test_friend_round_browser.cjs'
       - 'tools/test_direct_entry_startup_browser.cjs'
       - 'tools/test_starter_presentation_browser.cjs'
       - 'tools/test_profile_statistics_browser.cjs'
@@ -78,6 +79,8 @@ jobs:
         run: node tools/test_first_trace_browser.cjs
       - name: Verify that an explicit shared board wins over anonymous direct entry
         run: node tools/test_shared_entry_browser.cjs
+      - name: Play a private board challenge, reply and rematch with two local players
+        run: node tools/test_friend_round_browser.cjs
       - name: Verify first-game measurement and result rendering safety
         env:
           RESULT_PATH: browser-results/first-game-safety.json

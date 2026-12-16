@@ -71,12 +71,64 @@ async function avatars(page,selector){
 async function shot(page,selector,name){
  const b=await page.locator(selector).screenshot({type:'jpeg',quality:70});fs.writeFileSync(out+'/'+name+'.jpg',b);console.log('PREVIEW_IMAGE:'+name+':'+b.toString('base64'));
 }
+async function checkFriend(browser){
+ const {ctx,page,apiCalls,errors}=await boot(browser);
+ try{
+  await page.waitForFunction(()=>window.PropletSharing?.friendMessage);
+  const target=await page.evaluate(()=>{
+   window.PROPLET_RUNTIME_ENV='production'; // loopback fixture
+   const puzzle=freeProgress('easy').nextUnsolved;
+   currentGame=dailyResultSnapshot(puzzle,pragueDateISO(),{elapsedMs:156000,moves:8,points:100});
+   Object.assign(currentGame,{isReplay:false,justCompleted:true});
+   window.offers=[];window.copies=[];
+   Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{
+     offers.push(d);
+     if(offers.length===1)throw new DOMException('cancel','AbortError');
+   }});
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{copies.push(text)}}});
+   document.querySelector('#winModal').classList.remove('hidden');
+   return {id:puzzle.id,date:pragueDateISO()};
+  });
+  const button=page.locator('#winModal[data-board-invite] #winReferralBonusBtn');
+  await button.click();
+  assert.equal(await page.locator('#winShareBtn').isVisible(),false);
+  assert.match(await page.locator('.ref-message').innerText(),/2:36.*stejným slovem/);
+  assert.equal(await page.evaluate(()=>offers.length),0);
+  await page.locator('#refSendBoard').click();
+  assert.equal(await page.evaluate(()=>copies.length),0,'never copy after cancellation');
+  await page.locator('#refOnlyResult').click();
+  await button.click();await page.locator('#refSendBoard').click();
+  const data=await page.evaluate(()=>offers);
+  assert.equal(data.length,3);assert.equal(data[1].url,undefined);assert(!data[1].text.includes('http'));
+  const link=new URL(data[2].url);
+  assert.equal(link.searchParams.get('play'),target.id);assert.equal(link.searchParams.get('date'),target.date);
+  assert.equal(link.searchParams.get('via'),'friend-word');
+  assert.equal(link.searchParams.has('invite'),false);
+  assert(!apiCalls.some(c=>c.path==='/api/referrals/invite'));
+  await page.evaluate(()=>{
+   Object.defineProperty(navigator,'share',{configurable:true,value:undefined});
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied')}}});
+  });
+  await button.click();await page.locator('#refSendBoard').click();
+  assert((await page.locator('#refManual').inputValue()).endsWith(link.href));
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>productAnalytics().flush());
+  const telemetry=apiCalls.filter(c=>c.headers['x-proplet-growth-placement']==='friend_result')
+   .flatMap(c=>(c.body.events||[c.body]).map(e=>({name:e.event_type,channel:c.headers['x-proplet-growth-channel'],variant:c.headers['x-proplet-growth-variant']})));
+  assert(telemetry.every(e=>e.variant==='first_word_v1'));
+  assert.equal(telemetry.filter(e=>e.name==='daily_share_created'&&e.channel==='board').length,1);
+  assert.equal(telemetry.filter(e=>e.name==='growth_content_native_resolved'&&e.channel==='result_only').length,1);
+  assert.equal(await page.evaluate(()=>localStorage.getItem('proplet:daily-result-referral:v1:'+getProfile().id)),null);
+  assert.deepEqual(errors,[]);
+  pass('Friend offer keeps exact board, distinguishes score-only, cancellation, manual fallback and cooldown without creating an XP invite');
+ }finally{await ctx.close()}
+}
 async function checkMeasuredVisibility(browser){
  const {ctx,page,apiCalls,errors}=await boot(browser);
  try{
   await page.evaluate(()=>{
    window.PROPLET_RUNTIME_ENV='production'; // intercepted, loopback only
-   const puzzle=freeProgress('easy').nextUnsolved;
+   const puzzle=freeProgress('medium').nextUnsolved;
    currentGame=dailyResultSnapshot(puzzle,pragueDateISO(),{elapsedMs:30000,moves:8,points:100});
    Object.assign(currentGame,{isReplay:false,justCompleted:true});
    const bonus=document.querySelector('#winReferralBonusBtn');
@@ -116,7 +168,7 @@ async function checkDailyResultInvite(browser){
  try{
   // Seed the result so the timing check is independent of today's puzzle and play time.
   await page.evaluate(()=>{
-   const puzzle=freeProgress('easy').nextUnsolved;
+   const puzzle=freeProgress('medium').nextUnsolved;
    currentGame=dailyResultSnapshot(puzzle,pragueDateISO(),{elapsedMs:30000,moves:8,points:100});
    Object.assign(currentGame,{isReplay:false,justCompleted:true});
    document.querySelector('#winModal').classList.remove('hidden');
@@ -152,6 +204,7 @@ async function checkDailyResultInvite(browser){
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
+  await checkFriend(browser);
   await checkMeasuredVisibility(browser);
   await checkDailyResultInvite(browser);
   let s=await boot(browser,{announcement:true});
@@ -201,7 +254,10 @@ async function checkDailyResultInvite(browser){
   // Native result sharing, the chooser and explicit Profile invites are exercised below.
   s=await boot(browser,{guest:false,paid:false,announcement:false});
   await s.page.waitForFunction(()=>!!getProfile()?.id&&PropletReferrals.model.ready&&!PropletReferrals.model.incoming);
-  await s.page.evaluate(()=>startFree('easy'));
+  await s.page.evaluate(()=>{
+   localStorage.setItem('proplet:friend-result:v1:'+getProfile().id,pragueDateISO());
+   startFree('easy');
+  });
   await s.page.waitForFunction(()=>currentGame?.mode==='free'&&currentGame.puzzle.answers?.length);
   await s.page.locator('#screen-game .cell').first().waitFor();
   const paths=await s.page.evaluate(()=>currentGame.puzzle.answers.map(a=>a.path));

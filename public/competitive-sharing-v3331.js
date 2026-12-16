@@ -36,6 +36,9 @@
         hintsUsed:intParam(q.get('h'),0,99),
         moves:intParam(q.get('m'),1,9999),
         openedAt:new Date().toISOString(),
+        envelope:['friend-word','friend-reply'].includes(q.get('via'))&&/^#spolu=[A-Za-z0-9_-]{48,300}$/.test(location.hash)?location.hash.slice(7):null,
+        friendLink:['friend-word','friend-reply'].includes(q.get('via')),
+        reply:q.get('via')==='friend-reply',
         source:'share'
       };
     }catch{return null}
@@ -85,6 +88,7 @@
     try{
       const u=new URL(location.href);
       PARAMS.forEach(k=>u.searchParams.delete(k));
+      if(u.hash.startsWith('#spolu='))u.hash='';
       const qs=u.searchParams.toString();
       const clean=`${u.pathname}${qs?`?${qs}`:''}${u.hash||''}`;
       history.replaceState(history.state,'',clean||'/');
@@ -158,13 +162,13 @@
     if(title){
       let target=document.querySelector('#sharedChallengeTarget');
       if(!target){target=document.createElement('span');target.id='sharedChallengeTarget';target.className='shared-challenge-target';title.appendChild(target)}
-      target.textContent=ctx.kind==='tajenka'?'Odhalíš ji taky?':benchmarkShort(ctx);
+      target.textContent=ctx.envelope?'Které slovo najdeš jako první?':ctx.kind==='tajenka'?'Odhalíš ji taky?':benchmarkShort(ctx);
     }
     if(!ctx.startedTracked){ctx.startedTracked=true;saveSession(ctx);track(challengeEvent(ctx,'started'))}
   };
 
   const contextForPuzzle=id=>{
-    if(activeChallenge?.puzzleId===id)return activeChallenge;
+    if(activeChallenge?.puzzleId===id&&!activeChallenge.completedTracked)return activeChallenge;
     const saved=loadSession();
     if(saved?.puzzleId===id){activeChallenge=saved;return saved}
     return null;
@@ -301,7 +305,58 @@
     if(pendingResolvePromise){pendingResolvePromise.then(()=>resumeInvitation());return true}
     return false;
   }
-  window.PropletSharing={shareTajenka,resumeInvitation};
+  // Only public puzzle coordinates and score are sent. The answer remains
+  // on the player's device. Sharing a result alone never includes a URL.
+  function friendMessage(g){
+    if(!g?.finished||g.isReplay||!g.puzzle?.id||!['daily','free'].includes(g.mode))return null;
+    const daily=g.mode==='daily',today=daily&&g.dailyDate===pragueDateISO();
+    if(daily&&!g.dailyDate)return null;
+    const record={elapsedMs:g.elapsedMs,moves:g.moves,hintsUsed:g.hints||0,calmMode:!!g.calmMode};
+    const url=new URL(daily?buildDailyUrl(g.puzzle,record,g.dailyDate):buildChallengeUrl(g.puzzle,record));
+    url.searchParams.set('via','friend-word');
+    const headline=today?'Dnešní Proplet':'Desku v Propletu';
+    const score=fmtTime(g.elapsedMs).replace(/^0(?=\d:)/,'');
+    const result=g.calmMode?'Mám hotovo! Další deska v Propletu je moje.':headline+' mám za '+score+'.';
+    return {title:'Proplet',text:result+' Začneš stejným slovem jako já?',url:url.href,result};
+  }
+  async function sendFriend(message,game,onlyResult){
+    const native=typeof navigator.share==='function';
+    const owner=typeof getProfile==='function'?getProfile()?.id:null;
+    const props={placement:'friend_result',mode:game.mode,channel:onlyResult?'result_only':'board',variant:'first_word_v1'};
+    const [clicked,shared,copied,created,cancelled,failed]=shareEvents[game.mode==='daily'?'daily':'level'];
+    const same=()=>typeof getProfile!=='function'||getProfile()?.id===owner;
+    const emit=name=>{if(same())window.PropletGrowth?.emit(name,props)};
+    const record=name=>{if(!onlyResult&&same())track(name,props)};
+    const data=onlyResult?{title:message.title,text:message.result}:{title:message.title,text:message.text,url:message.url};
+    const plain=data.text+(data.url?'\n'+data.url:'');
+    if(onlyResult)emit('growth_content_clicked');
+    record(clicked);
+    if(native){
+      emit('growth_native_requested');
+      try{
+        await navigator.share(data);
+        if(onlyResult)emit('growth_content_native_resolved');
+        record(shared);record(created);return {status:'native'};
+      }catch(error){
+        if(error?.name==='AbortError'){
+          record(cancelled);if(onlyResult)emit('growth_content_cancelled');
+          return {status:'cancelled'};
+        }
+        record(failed);if(onlyResult)emit('growth_content_failed');
+        if(!same()||currentGame!==game)return {status:'cancelled'};
+      }
+    }
+    emit('growth_copy_requested');
+    try{
+      await navigator.clipboard.writeText(plain);
+      if(onlyResult)emit('growth_content_copied');
+      record(copied);record(created);return {status:'copied'};
+    }catch{
+      if(!native)record(failed);
+      emit('growth_content_failed');return {status:'manual',plain};
+    }
+  }
+  window.PropletSharing={shareTajenka,resumeInvitation,friendMessage,sendFriend};
 
   const shareCurrent=async()=>{
     const g=currentGame;
@@ -337,6 +392,15 @@
     if(!puzzle){track('shared_level_invalid');stripChallengeQuery();showToast('Tahle sdílená úloha už není dostupná. Vyber si jinou výzvu.');nav(incomingRaw.kind==='free'?'free':'daily',{replace:true});incomingRaw=null;return null}
     const ctx={...incomingRaw,puzzleId:puzzle.id,difficulty:puzzle.difficulty,level:Number(puzzle.meta?.level)||null};
     track(challengeEvent(ctx,'opened'));
+    if(ctx.friendLink&&window.PropletFriendRound){
+      const ready=()=>!entry||entry.isCurrent();
+      if(await window.PropletFriendRound.reopen(puzzle,ctx,ready)){
+        if(ready())stripChallengeQuery();
+        incomingRaw=null;return null;
+      }
+      if(!ready())return null;
+      if(!ctx.envelope)showToast('Odkaz je zkrácený. Desku si můžeš zahrát bez porovnání slov.');
+    }
     pendingResolved={puzzle,ctx};
     let onboarded=false;try{onboarded=!!localStorage.getItem(ONBOARD_KEY)}catch{}
     if(onboarded||entry?.pending){pendingResolved=null;await startSharedChallenge(puzzle,ctx)}
@@ -375,7 +439,14 @@
         },
         after(event){
           const state=event.data.competitiveSharing||{},game=event.game;
-          if(state.challenge){renderChallengeResult(state.challenge);if(game?.mode==='tajenka'){track(challengeEvent(state.challenge,'completed'));clearSession()}}
+          if(state.challenge?.envelope&&window.PropletFriendRound&&['free','daily'].includes(game?.mode)){
+            const ctx=state.challenge;
+            if(!ctx.completedTracked){ctx.completedTracked=true;saveSession(ctx);track(challengeEvent(ctx,'completed'))}
+            // A missing or unreadable fragment must never prevent normal completion.
+            window.PropletFriendRound.finished(game,ctx).then(shown=>{
+              if(!shown&&currentGame===game&&game.finished)renderChallengeResult(ctx);
+            }).catch(()=>{});
+          }else if(state.challenge){renderChallengeResult(state.challenge);if(game?.mode==='tajenka'){track(challengeEvent(state.challenge,'completed'));clearSession()}}
           if(state.daily&&game?.mode==='daily'&&game?.finished&&!state.daily.completedTracked){state.daily.completedTracked=true;track('shared_daily_completed');saveDailySession(null)}
         },
       };
