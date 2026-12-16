@@ -2,6 +2,14 @@
 
 Kandidát 4.13.8 pro #314 navazuje na měření 4.13.5 a opravy pozvánek 4.13.7. Původní návrh měl označení 4.13.6. Vydání ukázky vyžaduje samostatné rozhodnutí.
 
+## Kontrola před rozhodnutím 18. prosince
+
+[Pozvánky #315](https://github.com/prouza-hue/proplet/pull/315) byly vydány 16. 12. 2026 v 03:15:41,035 Europe/Prague jako 4.13.7 na revizi f1e35c497cba60f8ec3d8954930944bc3d220994. Jde o výchozí stav této větve. Původní [měření #313](https://github.com/prouza-hue/proplet/pull/313) běží od 16. 12. 00:40:14,781.
+
+V pátek 18. 12. v 9:30 v Praze uplyne od nasazení pozvánek přibližně 54 hodin a 14 minut. Vyhodnotit běžný přímý vstup samostatně pro každý skutečný klient při přidělení. Starší PWA a změna verze uprostřed prvních 24 hodin mají zůstat viditelné. Nezkracovat čas sledování na hranici vydání. Přímý odkaz na konkrétní desku nepodléhá přidělení. Ověřená pozvánka a možná souvislost s otevřením odkazu bez průkazného propojení mají odlišnou váhu. Pouhá nabídka sdílet na výsledkovce není příchozí návštěva.
+
+První desítka pro lednovou kampaň je samostatný cíl. Ukázku sloučit až po zvláštním schválení a kontrole, že nastupuje jen v původním přímém vstupu. Zachovat sdílení desky, porovnání obou prvních slov i odpověď. Při dalším pohybu main znovu prověřit revize, diff, testy a aktuální produkci.
+
 ## Co uvidí hráč
 
 Na g4-e-009 je sedm řešení po čtyřech písmenech. Z nich má BOBR přirozený začátek zleva doprava. DĚDA by začínal opačně, ČÁST a NULA svisle. Cesta je vypočtená z řešení zobrazené desky. Na přímém úseku ukážeme nejvýše tři písmena. U krátkého slova nebo při časné zatáčce stačí dvě. Poslední písmeno zůstane skryté.
