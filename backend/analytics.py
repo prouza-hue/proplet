@@ -34,6 +34,10 @@ GROWTH_EVENT_NAMES = (
     "growth_content_copied",
     "growth_content_cancelled",
     "growth_content_failed",
+    "growth_compare_opened",
+    "growth_reply_opened",
+    "growth_reply_shared",
+    "growth_rematch_started",
 )
 REFERRAL_EVENT_NAMES = (
     "referral_invite_dialog_opened",

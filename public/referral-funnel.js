@@ -24,7 +24,7 @@
       ($('#winShareBtn.challenge-share-cta')?'board_choice':'result_share'):'home';
     return context(place,'board',gameMode);
   }
-  const allowed={"placement":["daily_bonus","friend_result","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"],"mode":["daily","daily_special","free","tajenka","spojky","none"],"variant":["classic_v1","first_word_v1"],"channel":["reward","board","chooser","combined","result_only"],"display":["standalone","browser"]};
+  const allowed={"placement":["daily_bonus","friend_result","friend_reply","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"],"mode":["daily","daily_special","free","tajenka","spojky","none"],"variant":["classic_v1","first_word_v1"],"channel":["reward","board","chooser","combined","result_only","reply"],"display":["standalone","browser"]};
   function headers(name,props){
     if(!production()||!name)return {};
     let data;
@@ -34,7 +34,8 @@
       const kind=name.includes('daily')?'daily':name.includes('tajenka')?'tajenka':'free';
       data=props?.growth||(name.startsWith('shared_')?context('landing','board',kind):boardContext(kind));
     }else return {};
-    const pilot=data?.placement==='friend_result'||data?.placement==='landing'&&q.get('via')==='friend-word';
+    const pilot=data?.placement==='friend_result'||data?.placement==='friend_reply'||
+      data?.placement==='landing'&&['friend-word','friend-reply'].includes(q.get('via'));
     const values={...data,variant:pilot?'first_word_v1':'classic_v1',display:matchMedia('(display-mode: standalone)').matches||navigator.standalone?'standalone':'browser'};
     const result={};
     for(const [field,choices] of Object.entries(allowed)){
@@ -165,7 +166,7 @@
   const requested=extra?q.get('puzzle'):q.get('play');
   const invite=/^[A-Za-z0-9_-]{8,80}$/.test(q.get('invite')||'');
   const kind=spojky?'spojky':extra?'daily_special':!requested&&q.get('via')==='share-daily'?'daily':requested?(['daily','tajenka'].includes(q.get('kind'))?q.get('kind'):'free'):'none';
-  const channel=invite&&requested?'combined':invite?'reward':'board';
+  const channel=invite&&requested?'combined':invite?'reward':q.get('via')==='friend-reply'?'reply':'board';
   if(production()&&(spojky||invite||requested||q.get('via')==='share-daily')){
     const arrived=Date.now(),sent=new Set(),owner=actor(),waiting=new Map();
     let closed=false;

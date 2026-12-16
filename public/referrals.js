@@ -124,6 +124,19 @@
   sheet.innerHTML='<button class="modal-close" data-ref-close aria-label="Zavřít výzvu">×</button><h2 id="refDialogTitle" tabindex="-1">Vyzvat kamaráda</h2><p class="ref-message"></p><p class="ref-note">Odkaz otevře stejnou desku. Účet není potřeba.</p><button id="refSendBoard" class="primary-btn big">'+(native?'Poslat výzvu':'Kopírovat výzvu')+'</button><button id="refOnlyResult" class="text-btn">'+(native?'Poslat jen výsledek':'Kopírovat jen výsledek')+'</button><p id="refStatus" class="ref-status" role="status"></p><textarea id="refManual" aria-label="Text ke zkopírování" readonly hidden></textarea>';
   sheet.querySelector('.ref-message').textContent=payload.text;
   const send=$('#refSendBoard'),only=$('#refOnlyResult'),manual=$('#refManual'),status=$('#refStatus');
+  if(window.PropletFriendRound){
+   send.disabled=true;only.disabled=true;
+   window.PropletFriendRound.preload(game).then(url=>{
+    if(!active())return;
+    if(url){
+     payload.url=url;
+     sheet.querySelector('.ref-note').textContent='Kamarád si zahraje bez účtu. Po dohrání uvidí obě první slova a může ti odpovědět.';
+    }else{
+     sheet.querySelector('.ref-note').textContent='Odkaz otevře stejnou desku bez porovnání prvních slov.';
+    }
+    send.disabled=false;only.disabled=false;
+   });
+  }
   const owner=transport.profile()?.id;
   const active=()=>currentGame===game&&owner===transport.profile()?.id&&send.isConnected&&!dialog.classList.contains('hidden');
   sheet.querySelector('[data-ref-close]').onclick=close;

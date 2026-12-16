@@ -259,13 +259,15 @@ body.referral-incoming #freeRefreshToday{display:none!important}
 }
 
 /* A short, readable preview of the message, on the same paper as the result. */
-html body #referralDialog .ref-sheet.ref-challenge{
+html body #referralDialog .ref-sheet.ref-challenge,
+html body #friendModal .modal-card.friend-sheet{
  --ref-fill:var(--td-paper);--ref-line:var(--td-line);--ref-muted:var(--td-muted);
  padding:clamp(16px,4vw,27px)!important;
  border-top:6px solid #fac945!important;
  color:var(--td-ink)!important;
 }
-html body #referralDialog .ref-challenge .modal-close{
+html body #referralDialog .ref-challenge .modal-close,
+html body #friendModal .friend-sheet .modal-close{
  top:10px;right:10px;width:44px!important;height:44px!important;box-shadow:none!important;
 }
 html body #referralDialog .ref-challenge #refDialogTitle{
@@ -278,33 +280,90 @@ html body #referralDialog .ref-challenge #refDialogTitle{
  font:600 clamp(21px,5.3vw,26px)/1.35 Fraunces,Georgia,serif!important;
  letter-spacing:-.02em!important;text-wrap:pretty;white-space:pre-line;color:var(--ref-ink);
 }
-#referralDialog .ref-challenge :is(.ref-note,.ref-status){
+#referralDialog .ref-challenge :is(.ref-note,.ref-status),
+#friendModal .friend-sheet :is(.friend-note,#friendStatus){
  font:450 16px/1.45 Outfit,system-ui,sans-serif!important;color:var(--ref-muted);
  margin:12px 0 0;text-wrap:balance;overflow-wrap:anywhere;
 }
-#referralDialog .ref-challenge :is(#refSendBoard,#refOnlyResult){
+#referralDialog .ref-challenge :is(#refSendBoard,#refOnlyResult),
+#friendModal .friend-sheet :is(#friendRematch,#friendReply,#friendContinue){
  width:100%;border:0!important;border-radius:12px;box-shadow:none!important;text-shadow:none!important;
  white-space:normal;line-height:1.35!important;padding:10px 12px;
 }
-#referralDialog .ref-challenge #refSendBoard{
+#referralDialog .ref-challenge #refSendBoard,
+#friendModal .friend-sheet #friendRematch{
  min-height:50px;margin:20px 0 0;background:#245aca!important;color:#fff!important;
  font-size:17px!important;font-weight:700!important;
 }
-#referralDialog .ref-challenge #refOnlyResult{
+#referralDialog .ref-challenge #refOnlyResult,
+#friendModal .friend-sheet :is(#friendReply,#friendContinue){
  min-height:44px;margin:5px 0 0;color:var(--td-blue)!important;
  font-size:15px!important;font-weight:600!important;
 }
 @media(hover:hover){
- #referralDialog .ref-challenge #refSendBoard:hover{background:#1b48aa!important}
- #referralDialog .ref-challenge #refOnlyResult:hover{background:var(--td-tint)}
+ #referralDialog .ref-challenge #refSendBoard:hover,
+ #friendModal .friend-sheet #friendRematch:hover{background:#1b48aa!important}
+ #referralDialog .ref-challenge #refOnlyResult:hover,
+ #friendModal .friend-sheet :is(#friendReply,#friendContinue):hover{background:var(--td-tint)}
 }
-#referralDialog .ref-challenge #refManual:not([hidden]){
+#referralDialog .ref-challenge #refManual:not([hidden]),
+#friendModal .friend-sheet #friendManual:not([hidden]){
  display:block;min-width:0;width:100%;height:clamp(7em,28dvh,11em);margin-top:12px;padding:10px;
  border-radius:10px;border:1px solid var(--td-line)!important;
  color:var(--td-ink)!important;background:var(--td-paper)!important;font:400 16px/1.4 Outfit,system-ui,sans-serif!important;
  resize:vertical;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;
 }
-#referralDialog .ref-challenge #refManual::selection{background:var(--td-blue);color:var(--td-paper)}
-html body #referralDialog .ref-challenge :is(button,textarea):focus-visible{
+#referralDialog .ref-challenge #refManual::selection,
+#friendModal .friend-sheet #friendManual::selection{background:var(--td-blue);color:var(--td-paper)}
+html body #referralDialog .ref-challenge :is(button,textarea):focus-visible,
+html body #friendModal .friend-sheet :is(button,textarea):focus-visible{
  outline:3px solid var(--td-blue)!important;outline-offset:3px!important;
+}
+
+/* Two first words side by side. Keep the whole word together on a folded display. */
+html body #friendModal .modal-card.friend-sheet{
+ width:min(100%,480px)!important;max-width:480px!important;
+ max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;
+ background:var(--td-paper)!important;border-color:var(--td-line)!important;border-top-color:#fac945!important;
+ text-align:center;box-shadow:none!important;
+}
+#friendModal .friend-sheet #friendTitle{
+ margin:0 42px!important;outline:none;
+ font:700 clamp(24px,5vw,33px)/1.12 Fraunces,Georgia,serif!important;
+ letter-spacing:-.03em!important;color:var(--td-ink)!important;text-wrap:balance;
+}
+#friendModal .friend-pair{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;
+ margin-top:18px;padding:16px 0;border-block:1px solid var(--td-line);
+}
+#friendModal .friend-player{
+ display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px;
+ color:var(--td-muted);font:400 15px/1.35 Outfit,system-ui,sans-serif;
+}
+#friendModal .friend-player+.friend-player{border-left:1px solid var(--td-line)}
+#friendModal .friend-name{
+ display:flex;align-items:center;gap:6px;color:var(--td-ink);
+ font-size:16px;font-weight:650;
+}
+#friendModal .friend-name img{display:block;width:38px;height:38px;clip-path:circle(49%)}
+#friendModal .friend-word{
+ display:grid;place-items:center;min-height:37px;
+ margin:10px 0 2px;padding:5px 9px;border-radius:6px;
+ background:#243a39;color:#fff;max-width:calc(100% - 8px);overflow-wrap:anywhere;
+ font:750 clamp(18px,5.25vw,20px)/1.35 Outfit,system-ui,sans-serif;letter-spacing:.08em;
+}
+html[data-theme=dark] #friendModal .friend-word{background:#31494a}
+#friendModal .friend-word.friend-long{
+ padding-inline:5px;font-size:clamp(15px,4.4vw,20px);letter-spacing:.04em;
+}
+#friendModal .friend-time{color:var(--td-ink);font:700 18px/1.35 Outfit,system-ui,sans-serif;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+#friendModal .friend-sheet #friendStatus:empty{display:none}
+#friendModal .friend-actions{display:flex;gap:4px;justify-content:center}
+#friendModal .friend-actions .text-btn{flex:1;min-width:0}
+@media(max-height:700px){
+ #friendModal .friend-pair{margin-top:12px;padding:10px 0}
+ #friendModal .friend-sheet .friend-note{margin-top:8px}
+ #friendModal .friend-sheet #friendRematch{margin-top:12px}
+ #friendModal .friend-sheet #friendManual:not([hidden]){height:8.5em}
+ #friendModal .friend-sheet:has(#friendManual:not([hidden])) .friend-note{display:none}
 }

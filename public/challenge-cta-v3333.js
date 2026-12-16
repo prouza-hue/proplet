@@ -148,7 +148,8 @@
     if(!eligible){friendResult=null;return false}
     if(friendResult?.game===game&&friendResult.account===account)return true;
     const day=pragueDateISO(),key='proplet:friend-result:v1:'+account;
-    try{if(localStorage.getItem(key)===day)return false}catch{return false}
+    try{if(!game.friendRematch&&localStorage.getItem(key)===day)return false}catch{return false}
+    window.PropletFriendRound?.preload(game);
     const offer=friendResult={game,account};
     button.confirmExposure=()=>{
       if(friendResult!==offer||currentGame!==game||button.hidden||document.hidden||offer.consumed

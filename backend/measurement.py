@@ -9,10 +9,10 @@ context = ContextVar('measurement', default=None)
 TABLES = {'product_events', 'puzzle_attempts', 'hint_events', 'helper_events', 'operational_events', 'puzzle_feedback'}
 ONBOARDING_VERSIONS = frozenset({'board-v2', 'board-v3-short'})
 GROWTH_DIMENSIONS = {
-    "placement": frozenset(["daily_bonus","friend_result","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"]),
+    "placement": frozenset(["daily_bonus","friend_result","friend_reply","result_choice","result_share","profile","profile_guest","announcement","bonus_choice","board_choice","landing","detail","home"]),
     "mode": frozenset(["daily","daily_special","free","tajenka","spojky","none"]),
     "variant": frozenset(["classic_v1","first_word_v1"]),
-    "channel": frozenset(["reward","board","chooser","combined","result_only"]),
+    "channel": frozenset(["reward","board","chooser","combined","result_only","reply"]),
     "display": frozenset(["standalone","browser"]),
 }
 REFERRAL_SOURCES = frozenset({'daily', 'tajenka', 'win', 'home', 'profile', 'announcement', 'landing'})
