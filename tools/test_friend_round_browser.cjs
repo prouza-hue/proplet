@@ -169,6 +169,18 @@ async function compare(page,mine,other){
     await a.locator('#friendModal').waitFor({state:'hidden'});
     await a.locator('#screen-daily.active').waitFor({state:'visible'});
     assert.deepEqual(await score(a),original,'a reply does not overwrite the original result');
+    // A chat app may remove the fragment entirely, or alter one character.
+    // Neither case should gift a new attempt or a fabricated comparison.
+    const damaged=new URL(response);
+    damaged.hash='#spolu='+(damaged.hash[7]==='a'?'b':'a')+damaged.hash.slice(8);
+    for(const url of [response.split('#')[0],damaged.href]){
+      const incomplete=await sender.ctx.newPage();
+      await incomplete.goto(url);
+      await incomplete.waitForFunction(()=>window.PropletBoardEntry?.ready&&!PropletBoardEntry.pending);
+      assert.equal(await incomplete.locator('#friendModal').count(),0);
+      assert.deepEqual(await score(incomplete),original);
+      await incomplete.close();
+    }
     const reopened=await sender.ctx.newPage();
     await reopened.goto(response);
     await compare(reopened,'KLUK','ZVUK');
