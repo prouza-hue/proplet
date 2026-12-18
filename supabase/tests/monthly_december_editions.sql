@@ -1,6 +1,17 @@
 -- Roll back every synthetic account, receipt and change to the competition clock.
 begin;
 set local timezone = 'Europe/Prague';
+-- Small fixtures cannot reproduce a player with thousands of sessions.
+-- Guard the three run-local keys even when the planner prefers a seq scan.
+do $$
+declare
+  src text := pg_get_functiondef('proplet_private.monthly_editions_v4(date,timestamptz)'::regprocedure);
+begin
+  assert position('s.actor_key=''p:''||pr.player_id::text' in src)>0
+     and position('s.challenge_key=pr.challenge_key' in src)>0
+     and position('s.puzzle_id=pr.puzzle_id' in src)>0,
+     'Monthly lookup must bind the full play session key to the same run';
+end $$;
 update public.monthly_competition_settings set enabled = true, rules_approved = true,
   launch_month = date '2026-11-01', late_sync_policy = 'review-close', scoring_version = 3,
   isolated = true, preview_now = '2026-12-13 23:59:59', preview_anchor_at = null where singleton;
@@ -238,4 +249,28 @@ do $$ declare s jsonb;begin
   assert jsonb_typeof(public.proplet_monthly_standings_v1(date '2026-12-01'))='array';
 end $$;
 reset role;
+-- The range predicate must not move either Prague midnight to UTC midnight.
+do $$
+declare
+  p uuid := gen_random_uuid();
+  m date;
+  t timestamptz;
+  i integer := 0;
+  xp bigint;
+begin
+  insert into public.players(id,name,family_code,token_hash)
+    values(p,'Monthly boundary QA','SOLO_DEC_QA',p::text);
+  perform pg_temp.dec_clock('2027-01-05 12:00');
+  foreach m in array array[date '2026-03-01',date '2026-10-01',date '2026-12-01'] loop
+    foreach t in array array[m::timestamptz - interval '1 second', m::timestamptz,
+                             (m + interval '1 month')::timestamptz - interval '1 second',
+                             (m + interval '1 month')::timestamptz] loop
+      i := i+1;
+      perform pg_temp.dec_result(p,'free','boundary-'||i,'free:boundary-'||i,t,t,
+        jsonb_build_object('awardedPoints', 1 << ((i-1)%4)));
+    end loop;
+    select earned_xp into strict xp from proplet_private.monthly_other_xp_v2(m) where player_id=p;
+    assert xp=2+4, 'Only the first and last seconds of the local month count';
+  end loop;
+end $$;
 rollback;
