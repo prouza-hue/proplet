@@ -1,5 +1,35 @@
 -- Isolated test project / disposable PostgreSQL only. All fixtures roll back.
 begin;
+-- Preserve lifetime attribution even when only the last 30 days are visible.
+do $traffic$
+declare
+  t timestamptz := statement_timestamp();
+  guest text := gen_random_uuid()::text;
+  payload jsonb;
+  actor jsonb;
+  marker timestamptz;
+begin
+  insert into public.product_events(id,anonymous_id,event_type,created_at,environment,is_test,measurement_version,onboarding_version)
+  values
+    (gen_random_uuid(),guest,'app_open',t-interval '60 days','legacy',false,1,'legacy'),
+    (gen_random_uuid(),guest,'starter_started',t-interval '51 days','production',false,2,'board-v2'),
+    (gen_random_uuid(),guest,'onboarding_started',t-interval '50 days','production',false,2,'board-v2'),
+    (gen_random_uuid(),guest,'starter_completed',t-interval '35 days','legacy',false,1,'legacy'),
+    (gen_random_uuid(),guest,'app_open',t-interval '30 days','production',false,2,'board-v3-short'),
+    (gen_random_uuid(),guest,'app_open',t,'production',false,2,'board-v3-short'),
+    (gen_random_uuid(),guest,'app_open',t,'production',true,2,'board-v3-short'),
+    (gen_random_uuid(),guest,'app_open',t,'preview',false,2,'board-v3-short'),
+    (gen_random_uuid(),guest,'app_open',t+interval '1 second','production',false,2,'board-v3-short');
+  payload := public.proplet_launch_dataset(t);
+  select a into strict actor from jsonb_array_elements(payload->'actors') a where a->>'key'='a:'||guest;
+  select min(created_at) into marker from public.product_events where environment='production' and not is_test
+    and measurement_version=2 and onboarding_version='board-v2' and created_at<=t;
+  if (actor->>'first_seen')::timestamptz is distinct from t-interval '60 days'
+     or (actor->>'onboarding')::timestamptz is distinct from t-interval '50 days'
+     or (payload->>'measurementStartedAt')::timestamptz is distinct from marker
+     or actor->'events' is distinct from jsonb_build_object('app_open',jsonb_build_array(t-interval '30 days',t))
+  then raise exception 'Traffic history or 30-day boundary changed'; end if;
+end $traffic$;
 do $qa$
 declare prefix text:='AdminQA_'||substr(replace(gen_random_uuid()::text,'-',''),1,8);
  p uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); page jsonb; late jsonb; detail jsonb;
