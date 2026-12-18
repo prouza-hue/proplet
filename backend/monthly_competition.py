@@ -6,6 +6,8 @@ identity function so monthly standings respect the same privacy choices.
 """
 from __future__ import annotations
 
+import logging
+import time
 from datetime import date
 from collections import Counter
 from typing import Callable
@@ -25,12 +27,31 @@ def month_start(value: str | None) -> str | None:
     return parsed.isoformat()
 
 
+def _read(stage, operation, *args):
+    """Retry only the two idempotent monthly reads, never finalization."""
+    started = time.monotonic()
+    for attempt in (1, 2):
+        try:
+            return operation(*args)
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+            retry = attempt == 1 and time.monotonic() - started < 2
+            logging.getLogger(__name__).warning(
+                "monthly_read stage=%s attempt=%s retry=%s cause=%s",
+                stage, attempt, retry, type(exc.__cause__).__name__,
+            )
+            if not retry:
+                raise
+            time.sleep(0.15)
+
+
 def state(
     *, rpc: Callable, player_id: str | None, month: str | None,
     players: Callable[[list[str]], list[dict]], identity: Callable,
 ) -> dict:
     """Read actual server standings and apply the established identity policy."""
-    value = rpc("proplet_monthly_state_v1", {
+    value = _read("standings", rpc, "proplet_monthly_state_v1", {
         "p_player_id": player_id, "p_month": month_start(month),
     })
     if not isinstance(value, dict) or not isinstance(value.get("enabled"), bool):
@@ -51,7 +72,7 @@ def state(
     ):
         selected = selected + [{key: val for key, val in mine.items() if key != "days"}]
     ids = sorted({str(row["playerId"]) for row in selected + previous if row.get("playerId")})
-    profiles = {str(row["id"]): row for row in players(ids)} if ids else {}
+    profiles = {str(row["id"]): row for row in _read("profiles", players, ids)} if ids else {}
     used_names: set[str] = set()
     display_cache: dict[str, dict] = {}
     rank_counts = Counter(row.get("rank") for row in standings)

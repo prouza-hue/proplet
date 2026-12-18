@@ -2,12 +2,50 @@
 from copy import deepcopy
 import json
 import unittest
+from unittest.mock import Mock, patch
 
 from fastapi import HTTPException
 from backend import monthly_competition as monthly
 
 
 class MonthlyAdapterTests(unittest.TestCase):
+    def test_slow_failure_and_finalization_are_not_retried(self):
+        rpc = Mock(side_effect=HTTPException(503))
+        with patch.object(monthly, "time") as clock:
+            clock.monotonic.side_effect = [0, 2]
+            with self.assertRaises(HTTPException):
+                monthly.state(rpc=rpc, player_id=None, month=None,
+                              players=None, identity=None)
+            clock.sleep.assert_not_called()
+        rpc.assert_called_once()
+        rpc.reset_mock()
+        with self.assertRaises(HTTPException):
+            monthly.finalize(rpc=rpc)
+        rpc.assert_called_once_with("proplet_finalize_monthly_competition_v1", {})
+
+    @patch.object(monthly.time, "sleep")
+    def test_short_outage(self, sleep):
+        rpc = Mock(side_effect=[HTTPException(503), {"enabled": False}])
+        result = monthly.state(rpc=rpc, player_id=None, month=None,
+                               players=None, identity=None)
+        self.assertFalse(result["enabled"])
+        self.assertEqual(rpc.call_count, 2)
+        self.assertEqual(*rpc.call_args_list)
+        sleep.assert_called_once()
+
+    @patch.object(monthly.time, "sleep")
+    def test_profile_failure_does_not_repeat_standings(self, sleep):
+        for status, calls in ((503, 2), (403, 1)):
+            rpc = Mock(return_value={"enabled": True, "standings": [{"playerId": "p"}],
+                                     "previousPodium": []})
+            players = Mock(side_effect=HTTPException(status))
+            with self.assertRaises(HTTPException) as caught:
+                monthly.state(rpc=rpc, player_id=None, month=None,
+                              players=players, identity=None)
+            self.assertEqual(caught.exception.status_code, status)
+            rpc.assert_called_once()
+            self.assertEqual(players.call_count, calls)
+
     def test_invalid_month_never_calls_database(self):
         for month in ('2026-11', '2026-11-02', '2026-13-01', '26-11-01'):
             with self.assertRaises(HTTPException) as caught:
