@@ -37,7 +37,22 @@ begin
   values(gen_random_uuid(),p,prefix||'-1',prefix||'-puzzle-1','free:'||prefix||'-1',2,'manual',true,stamp,'production',false);
  insert into public.helper_events(id,player_id,attempt_id,puzzle_id,challenge_key,event_type,support_mode,idle_ms,created_at,environment,is_test)
   values(gen_random_uuid(),p,prefix||'-1',prefix||'-puzzle-1','free:'||prefix||'-1','offered','older',70000,stamp,'production',false);
+ -- Repeated events for an account and a guest with the
+ -- same textual id as that account. Both endpoints are included.
+ insert into public.product_events(id,player_id,anonymous_id,event_type,created_at,environment,is_test)
+ values(gen_random_uuid(),p,null,prefix,start_at,'production',false),
+       (gen_random_uuid(),p,null,prefix,stamp,'production',false),
+       (gen_random_uuid(),null,p::text,prefix,stamp,'production',false),
+       (gen_random_uuid(),null,p::text,prefix,stamp,'production',false),
+       (gen_random_uuid(),null,'previous',prefix,start_at,'legacy',false),
+       (gen_random_uuid(),null,'preview',prefix,stamp,'preview',false),
+       (gen_random_uuid(),null,'test',prefix,stamp,'production',true),
+       (gen_random_uuid(),null,'late',prefix,stamp+interval '1 second','production',false),
+       (gen_random_uuid(),null,'early',prefix,start_at-interval '1 second','production',false);
  data:=public.proplet_quality_dataset_v1(start_at,stamp);
+ if (data->'eventCounts'->>prefix)::int is distinct from 3 then
+  raise exception 'quality actor deduplication, source or window changed';
+ end if;
  if data->>'ok'<>'true' or (data->>'schemaVersion')::integer<>1 then raise exception 'quality dataset unavailable'; end if;
  select count(*) into n from jsonb_array_elements(data->'datasets'->'attempts') a where a->>1=p::text;
  if n<>1108 then raise exception 'quality dataset truncation or cohort change: %',n; end if;
@@ -67,7 +82,14 @@ begin
  select coalesce(jsonb_agg(jsonb_build_array(attempt_id,event_type,idle_ms,support_mode) order by id),'[]'::jsonb) into expected
  from public.helper_events where environment in('production','legacy') and not is_test and created_at between start_at and stamp;
  if data->'datasets'->'helper_events' is distinct from expected then raise exception 'quality helper projection differs'; end if;
- if data->'eventCounts' is distinct from public.proplet_quality_event_counts(start_at,stamp) then raise exception 'quality event actor counts changed'; end if;
+ -- Independent reference for every key, not another call to the same reader.
+ select coalesce(jsonb_object_agg(event_type,n_actors),'{}'::jsonb) into expected from (
+  select event_type,count(distinct coalesce('p:'||player_id::text,'a:'||anonymous_id)) n_actors
+  from public.product_events where environment in ('production','legacy') and not is_test
+   and created_at between start_at and stamp group by event_type
+ ) ref;
+ if data->'eventCounts' is distinct from expected then raise exception 'quality event actor counts changed'; end if;
+ if public.proplet_quality_event_counts(stamp,start_at) <> '{}'::jsonb then raise exception 'empty event window'; end if;
  if has_function_privilege('anon','public.proplet_quality_dataset_v1(timestamptz,timestamptz)','execute')
   or has_function_privilege('authenticated','public.proplet_quality_dataset_v1(timestamptz,timestamptz)','execute')
   or not has_function_privilege('service_role','public.proplet_quality_dataset_v1(timestamptz,timestamptz)','execute') then
