@@ -29,6 +29,7 @@
     if(state().firstStepsRunId)return;
     update({firstStepsRunId:typeof newAttemptId==='function'?newAttemptId():global.crypto.randomUUID(),clientRelease:typeof APP_PREVIEW_RELEASE==='string'?APP_PREVIEW_RELEASE:'legacy',onboardingVersion:VERSION,isTest:new URLSearchParams(location.search).get('tutorial')==='1'});
   }
+  let newDirectFlow=null;
   const ENTRY_KEY='new-player-entry-v1';
   function ordinaryEntry(){
     const params=new URLSearchParams(location.search);
@@ -56,6 +57,7 @@
       body:JSON.stringify({first_steps_run_id:run})});
     if(assigned?.variant===null){update({entryRequest:null});return}
     if(assigned?.key!==ENTRY_KEY||!['A','B'].includes(assigned.variant)||assigned.boardId!=='g4-e-009'||!assigned.firstStepsRunId)throw Error('entry-contract');
+    if(!flow.entryRequest&&assigned.firstStepsRunId===run)newDirectFlow=run;
     const gesturePending=assigned.variant==='B'&&ordinaryEntry()&&!localStorage.getItem(HELPER_ONBOARD_KEY);
     if(!update({entryRequest:null,entryAssignment:assigned,firstStepsRunId:assigned.firstStepsRunId,clientRelease:APP_PREVIEW_RELEASE,onboardingVersion:VERSION,isTest,gesturePending}))throw Error('entry-storage');
   }
@@ -148,6 +150,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
   function touch(g){
     if(!directGame(g))return;
     const trace=g.firstStepsTelemetry;
+    trace.demo?.stop(true);
     if(trace.events.includes(DIRECT+'touch'))return;
     if(!trace.availableAt)try{trace.checkBoard?.()}catch{}
     if(trace.availableAt)clearTimeout(trace.checkTimer);
@@ -165,6 +168,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
   function interrupt(g,reason){
     if(!directGame(g)||g.finished)return;
     const trace=g.firstStepsTelemetry;
+    if(reason!=='attempt_failed')trace.demo?.stop();
     trace.idleStart=null;
     const cause=reason==='menu'||reason==='switch'?'navigation':
       ['hidden','pagehide','blur','obscured','not_visible','input_missing','attempt_failed'].includes(reason)?reason:'paused';
@@ -202,6 +206,7 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
       const status=boardState(g);
       if(status==='available'){
         trace.blockedAt=null;
+        trace.demo?.arm();
         if(!trace.availableAt){
           trace.availableAt=clock();
           if(state().firstStepsRunId===trace.provenance.firstStepsRunId)
@@ -409,14 +414,14 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
   function hideGesture(g){
     g.directEntryCoach=false;
     $('#directEntryCoach')?.remove();
-    g.coachAnimations?.forEach(animation=>animation.cancel());
+    g.firstStepsTelemetry?.demo?.stop();
   }
   function syncGesture(){
     const g=game();
     const trace=g?.firstStepsTelemetry,flow=state();
     if(trace&&flow.firstStepsRunId===trace.provenance.firstStepsRunId){
       trace.events=[...new Set([...trace.events,...(flow.events||[])])];
-      if(trace.events.includes(DIRECT+'touch'))clearTimeout(trace.checkTimer);
+      if(trace.events.includes(DIRECT+'touch')){clearTimeout(trace.checkTimer);trace.demo?.stop()}
     }
     if(g?.directEntryCoach&&!gesturePending(flow))hideGesture(g);
   }
@@ -434,6 +439,122 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     gameEvent(g,'first_steps_v1_direct_drag');
     if(typeof productAnalytics==='function')productAnalytics()?.flush();
   }
+  // A short, straight prefix leaves at least the last letter to the player.
+  // Prefer a familiar word when present, never a fixed position in the grid.
+  function demoPath(puzzle){
+    const choices=[];
+    for(const {word,path} of puzzle.answers){
+      if(path.length<3||path.map(i=>puzzle.letters[i]).join('')!==word)continue;
+      const step=path[1]-path[0];
+      if(![1,-1,puzzle.cols,-puzzle.cols].includes(step))continue;
+      if(Math.abs(step)===1&&Math.floor(path[0]/puzzle.cols)!==Math.floor(path[1]/puzzle.cols))continue;
+      const count=path.length>3&&path[2]-path[1]===step?3:2;
+      const score=(count===3?8:0)+(step===1?4:step===puzzle.cols?2:0)+(word==='BOBR'?1:0);
+      choices.push({score,path:path.slice(0,count)});
+    }
+    return choices.sort((a,b)=>b.score-a.score)[0]?.path;
+  }
+  function drawDemo(cells){
+    const wrap=$('#boardWrap'),box=wrap.getBoundingClientRect();
+    const rects=cells.map(cell=>cell.getBoundingClientRect());
+    const size=rects[0].width,vertical=Math.abs(rects[0].top-rects[1].top)>size/2;
+    const point=r=>[r.left-box.left+r.width*(vertical ? .20:.50),r.top-box.top+r.height*(vertical ? .50:.80)];
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const attr=(node,values)=>{for(const [key,value] of Object.entries(values))node.setAttribute(key,value)};
+    attr(svg,{id:'directTrace','aria-hidden':'true',focusable:'false',viewBox:`0 0 ${box.width} ${box.height}`});
+    function shape(tag,attributes){
+      const el=document.createElementNS(svg.namespaceURI,tag);
+      attr(el,attributes);svg.append(el);return el;
+    }
+    const marks=rects.map(r=>shape('rect',{x:r.left-box.left+2,y:r.top-box.top+2,
+      width:r.width-4,height:r.height-4,rx:size*.09,'stroke-width':Math.max(1.6,size*.04)}));
+    const [x,y]=point(rects[0]),[endX,endY]=point(rects.at(-1));
+    const line=shape('line',{x1:x,y1:y,x2:endX,y2:endY,'stroke-linecap':'round','stroke-width':size*.072});
+    const dot=shape('circle',{cx:x,cy:y,r:size*.082});
+    // One non-interactive layer, independent from #pathLayer and game.path.
+    function frame(ms){
+      const t=Math.max(0,Math.min(1,(ms-290)/990)),u=t*t*(3-2*t);
+      svg.style.opacity=String(Math.min(1,.2+ms/230,Math.max(0,(2050-ms)/460)));
+      marks.forEach((mark,i)=>mark.style.opacity=String(i?Math.min(1,Math.max(0,(u*(marks.length-1)-i+.36)/.36)):1));
+      const px=x+(endX-x)*u,py=y+(endY-y)*u;
+      attr(line,{x2:px,y2:py});attr(dot,{cx:px,cy:py});
+    }
+    frame(0);wrap.append(svg);
+    return {svg,frame};
+  }
+  function prepareDemo(g,options){
+    const trace=g.firstStepsTelemetry,flow=state(),motion=global.matchMedia?.('(prefers-reduced-motion: reduce)');
+    if(!g.directEntryCoach||!options.directEntryCoach||!directGame(g)||motion?.matches||g.calmMode||
+       g.hints||g.moves||g.found.length||profile()?.token||flow.entryAssignment?.allocationPolicy!=='direct_entry_v1'||
+       flow.firstStepsRunId!==newDirectFlow||trace.events.includes(DIRECT+'touch')||trace.events.includes('first_steps_v1_demo_eligible'))return;
+    newDirectFlow=null;
+    const path=demoPath(g.puzzle);
+    if(!path)return;
+    const board=$('#board'),cells=path.map(i=>board.querySelector('.cell[data-index="'+i+'"]'));
+    if(!cells.every(Boolean))return;
+    let timer,raf,drawing,observer,layout,shown=false,stopped=false,armed=false;
+    const report=phase=>gameEvent(g,'first_steps_v1_demo_'+phase);
+    function stop(interaction=false){
+      if(stopped)return;
+      stopped=true;clearTimeout(timer);global.cancelAnimationFrame(raf);
+      observer?.disconnect();layout?.disconnect();
+      motion?.removeEventListener?.('change',cancel);
+      global.removeEventListener('resize',cancel);
+      document.removeEventListener('proplet:account-changed',cancel);
+      document.removeEventListener('pointerdown',outside,true);
+      drawing?.svg.remove();
+      trace.demo=null;
+      if(interaction&&shown)report('interrupted');
+    }
+    const cancel=()=>stop();
+    const outside=e=>{
+      if(e.isTrusted&&!board.contains(e.target)&&!e.target.closest?.('.marketing-consent'))stop();
+    };
+    function play(repeat=false){
+      if(stopped||game()!==g||g.finished||g.hints||g.calmMode||g.dragging||g.pausedAt!=null||
+         !g.directEntryCoach||profile()?.token||motion?.matches||boardState(g)!=='available'||
+         !cells.every(cell=>board.contains(cell)))return stop();
+      drawing=drawDemo(cells);
+      // A stale or missing stylesheet must not place the drawing in layout.
+      const style=getComputedStyle(drawing.svg);
+      if(style.position!=='absolute'||style.pointerEvents!=='none'||style.display==='none')return stop();
+      if(global.ResizeObserver){
+        const {width,height}=board.getBoundingClientRect();
+        layout=new global.ResizeObserver(()=>{
+          const rect=board.getBoundingClientRect();
+          if(Math.abs(rect.width-width)>1||Math.abs(rect.height-height)>1)stop();
+        });
+        layout.observe(board);
+      }
+      const start=performance.now();
+      shown=false;
+      function frame(now){
+        if(stopped||g!==game()||g.finished||g.pausedAt!=null||document.hidden||!drawing.svg.isConnected)return stop();
+        const ms=now-start;
+        if(!shown&&ms>0){
+          if(boardState(g)!=='available'||!drawing.svg.getBoundingClientRect().width)return stop();
+          shown=true;report(repeat?'repeated':'shown');
+        }
+        if(ms<2050){drawing.frame(Math.max(0,ms));raf=global.requestAnimationFrame(frame);return}
+        layout?.disconnect();drawing.svg.remove();drawing=null;shown=false;
+        report('ended');
+        if(repeat)stop();else timer=global.setTimeout(()=>play(true),3300);
+      }
+      raf=global.requestAnimationFrame(frame);
+    }
+    trace.demo={stop,arm(){
+      if(armed||stopped)return;
+      armed=true;
+      timer=global.setTimeout(()=>play(),1750);
+    }};
+    observer=new MutationObserver(()=>{if(!cells.every(cell=>board.contains(cell)))stop()});
+    observer.observe(board,{childList:true});
+    motion?.addEventListener?.('change',cancel);
+    global.addEventListener('resize',cancel);
+    document.addEventListener('proplet:account-changed',cancel);
+    document.addEventListener('pointerdown',outside,true);
+    report('eligible');
+  }
   function showGesture(g,options){
     if(g.firstStepsTelemetry?.provenance.entryAssignment?.variant!=='B'||g.found.length||g.isReplay||options.sharedChallenge||g.puzzle.meta?.archiveExperience||!ordinaryEntry())return;
     const flow=state();
@@ -444,8 +565,8 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
     }
     g.directEntryCoach=true;
     message('');
-    // The board can be rendered behind the boot screen. Count the cue and
-    // play its single demonstration only once the player can actually see it.
+    try{prepareDemo(g,options)}catch{g.firstStepsTelemetry?.demo?.stop()}
+    // Count the text separately, only when reachable.
     global.__PROPLET_REVEAL_CURRENT_UI?.();
     let remaining=80;
     const present=()=>{
@@ -462,13 +583,6 @@ return {provenance:Object.freeze({firstStepsRunId:s.firstStepsRunId,onboardingVe
       }
       gameEvent(g,'first_steps_v1_direct_coach');
       if(typeof productAnalytics==='function')productAnalytics()?.flush();
-      if(!g.dragging&&!g.hints&&!g.calmMode&&!global.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
-        const [first,adjacent]=g.puzzle.answers[0].path;
-        g.coachAnimations=[first,adjacent].map((i,step)=>$('#board .cell[data-index="'+i+'"]')?.animate?.(
-          {outlineColor:['transparent','var(--primary)','transparent'],outlineStyle:'solid',outlineWidth:'2px',outlineOffset:'-5px'},
-          {duration:650,delay:300+step*300}
-        )).filter(Boolean);
-      }
     };
     global.requestAnimationFrame(present);
   }

@@ -9,6 +9,7 @@ on:
       - 'tools/test_first_steps_browser.cjs'
       - 'tools/test_first_board_challenger_browser.cjs'
       - 'tools/test_first_seconds_browser.cjs'
+      - 'tools/test_first_trace_browser.cjs'
       - 'tools/test_shared_entry_browser.cjs'
       - 'tools/test_friend_round_browser.cjs'
       - 'tools/test_direct_entry_startup_browser.cjs'
@@ -74,6 +75,8 @@ jobs:
         run: node tools/test_direct_entry_startup_browser.cjs
       - name: Verify real first interactions, interruptions and idle time
         run: node tools/test_first_seconds_browser.cjs
+      - name: Verify non-interactive first move on the real board
+        run: node tools/test_first_trace_browser.cjs
       - name: Verify that an explicit shared board wins over anonymous direct entry
         run: node tools/test_shared_entry_browser.cjs
       - name: Play a private board challenge, reply and rematch with two local players

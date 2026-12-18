@@ -76,7 +76,7 @@ const server=http.createServer(async(req,res)=>{
    if(p==='/api/entry-experiment/assignment'&&req.method==='POST'){
     const id=req.headers['x-proplet-anon-id'];
     if(!id||!['A','B'].includes(controls.entryVariant))return json(res,200,{variant:null});
-    if(!entryAssignments.has(id))entryAssignments.set(id,{key:'new-player-entry-v1',variant:controls.entryVariant,firstStepsRunId:data.first_steps_run_id,boardId:'g4-e-009'});
+    if(!entryAssignments.has(id))entryAssignments.set(id,{key:'new-player-entry-v1',variant:controls.entryVariant,allocationPolicy:controls.entryVariant==='B'?'direct_entry_v1':'hash50_v1',firstStepsRunId:data.first_steps_run_id,boardId:'g4-e-009'});
     return json(res,200,entryAssignments.get(id));
    }
    if(p==='/api/first-board/assignment'&&req.method==='POST'){
