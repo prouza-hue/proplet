@@ -17,7 +17,7 @@ function setup(url='https://hrajproplet.cz/',onboarded=true){
     registerGameCompletionHook:hook=>{hooks.push(hook);return true},registerGameSessionHook:()=>true,
     puzzleDB:{},DIFF:{easy:{label:'Snadná'}},SHARE_URL:'https://hrajproplet.cz/',currentGame:null,levelDetailContext:null,winDailyGlobalData:null,
     startGame(puzzle,mode,dailyDate){c.currentGame={puzzle,mode,dailyDate,finished:false};},finishGame(){c.currentGame.finished=true},
-    performPostWinAction(){},startStarter(){c.starterStarted=true},startDaily(){c.startGame(daily,'daily','2026-09-12')},shareDaily(){throw Error('Legacy share fallback')},
+    performPostWinAction(action){(c.actions??=[]).push(action)},startStarter(){c.starterStarted=true},startDaily(){c.startGame(daily,'daily','2026-09-12')},shareDaily(){throw Error('Legacy share fallback')},
     pragueDateISO:()=> '2026-09-12',dailyResultState:()=>({puzzle:daily,active:{elapsedMs:65000,moves:9,hintsUsed:2}}),
     fmtTime:ms=>`${String(Math.floor(ms/60000)).padStart(2,'0')}:${String(Math.floor(ms/1000)%60).padStart(2,'0')}`,
     formatDateCZ:s=>s,countCz:(n,a,b,d)=>`${n} ${n===1?a:n>=2&&n<=4?b:d}`,showToast:t=>{c.toast=t},
@@ -27,6 +27,18 @@ function setup(url='https://hrajproplet.cz/',onboarded=true){
 }
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
+  const {runPostWin}=require('../../public/app/engagement/nudges.js');
+  for(const [game,action] of [[null,'continue'],[{mode:'daily',finished:true},'menu'],[{puzzle:{},finished:true},'continue']]){
+    const {c,events}=setup();
+    c.currentGame=game;
+    await runPostWin(action,{
+      maybeOfferFirstWinReturnNudge:()=>false,maybeOfferAccountNudge:()=>false,
+      maybeOfferPushNudge:()=>false,maybeOfferInstallNudge:()=>false,
+      hideWin(){},performPostWinAction:c.performPostWinAction
+    });
+    assert.deepEqual(c.actions,[action]);
+    assert.deepEqual(events,[]);
+  }
   const a=setup();
   a.c.currentGame={mode:'daily',dailyDate:'2026-09-01',puzzle:{id:'old'},finished:true,elapsedMs:99000,moves:3,hints:0};
   await a.nodes.get('#shareDailyBtn').onclick();
@@ -39,6 +51,13 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(new URL(a.sent[1].url).searchParams.get('h'),'2');
   a.c.currentGame={mode:'free',puzzle:a.free,finished:true,elapsedMs:65000,moves:9,hints:2};
   await a.nodes.get('#winShareBtn').onclick();const freeShare=a.sent.at(-1);
+  const shared=setup(freeShare.url);await tick();
+  const starts=[];
+  shared.c.startFree=diff=>starts.push(diff);
+  shared.c.currentGame.finished=true;
+  shared.c.performPostWinAction('continue');
+  assert.deepEqual(starts,['easy']);
+  assert.equal(shared.c.actions,undefined);
   a.c.levelDetailContext={puzzleId:a.free.id};await a.nodes.get('#levelDetailShareBtn').onclick();
   assert.deepEqual(a.sent.at(-1),freeShare);
   await a.c.PropletSharing.shareTajenka(a.tajenka,{elapsedMs:65000,hints:0});
