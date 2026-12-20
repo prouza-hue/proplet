@@ -262,7 +262,7 @@
 
   const loadExtras=async()=>{
     loadScript('/challenge-cta-v3333.js?v=growth4137r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=trace4138r1','propletRuntimeMeta',{wait:true});
+    await loadScript('/runtime-meta.js?v=postwin4139r1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
@@ -276,7 +276,7 @@
     loadScript('/copy-density-v3327.js?v=gameplay-copy1','propletCopyDensity');
     loadScript('/push-retention-v3329.js?v=settingssimple1','propletPushRetention');
     loadScript('/account-team-v33210.js?v=3','propletAccountTeamIntegrity');
-    loadScript('/competitive-sharing-v3331.js?v=growth4137r1','propletCompetitiveSharing');
+    loadScript('/competitive-sharing-v3331.js?v=postwin4139r1','propletCompetitiveSharing');
     loadScript('/footer-hotfix-v40120.js?v=gameplay-copy1','propletFooterHotfixV40120');
     await loadScript('/account-bonus-v3331.js?v=gameplay-copy1','propletAccountBonusV3331',{wait:true});
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});

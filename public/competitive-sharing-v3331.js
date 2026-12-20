@@ -168,7 +168,8 @@
   };
 
   const contextForPuzzle=id=>{
-    if(activeChallenge?.puzzleId===id&&!activeChallenge.completedTracked)return activeChallenge;
+    if(!id)return null;
+    if(activeChallenge&&activeChallenge.puzzleId===id&&!activeChallenge.completedTracked)return activeChallenge;
     const saved=loadSession();
     if(saved?.puzzleId===id){activeChallenge=saved;return saved}
     return null;
