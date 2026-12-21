@@ -69,6 +69,8 @@ jobs:
           trap 'kill "$SERVER_PID" || true' EXIT
           node tools/test_extra_entry_browser.cjs
           python tools/test_printshop_browser.py
+          python tools/test_zapletka_browser.py
+          python tools/test_zapletka_launch_browser.py
           RESULT_PATH=artifacts/account-progress.json node tools/test_account_progress_browser.cjs
           node tools/test_idle_offline_browser.cjs
       - uses: actions/upload-artifact@v4

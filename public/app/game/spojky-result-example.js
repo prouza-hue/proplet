@@ -1,6 +1,6 @@
 // Read-only completed pilot edition for the results preview. Never writes a run or an award.
 import { boards } from '../../design/spojky/boards.js';
-import { mountCompletedResult } from '../../design/spojky/game.js?v=spojky-result1';
+import { mountCompletedResult } from '../../design/spojky/game.js?v=zap4140r1';
 
 export function mountSample(screen, { onPlay, onBack }) {
   const board = boards[0];

@@ -1,0 +1,7 @@
+#screen-zapletka:not(.active){display:none}
+#screen-zapletka.active{
+  position:fixed;inset:0;z-index:5;display:block;overflow:auto;overscroll-behavior:contain;
+  max-width:none;margin:0;padding:0;box-sizing:border-box;
+  background:#fcf5e8;color:#202b39;
+}
+html[data-theme=dark] #screen-zapletka.active{background:#1d252c;color:#fff5e3}

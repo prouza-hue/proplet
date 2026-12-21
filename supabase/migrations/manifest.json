@@ -876,6 +876,23 @@
       "replaced_rpc_definitions": []
     },
     {
+      "id": "zapletka-release-awards-20261221",
+      "order": 705,
+      "version": "4.14.0",
+      "path": "supabase/migrations/20261221082701_zapletka_release_awards.sql",
+      "type": "migration",
+      "status": "release-4.14.0",
+      "sha256": "57595a1009c7af6bbe36f610a4c8e72a1975f8f33175c67deb88b6d93e8e2ec7",
+      "supersedes": [],
+      "replaced_rpc_definitions": [
+        "public.proplet_rankings_xp_aggregate",
+        "public.proplet_finalize_team_victories_v1",
+        "proplet_private.monthly_other_xp_v2",
+        "proplet_private.monthly_editions_v4",
+        "public.proplet_monthly_state_v1"
+      ]
+    },
+    {
       "id": "verify-v3.23",
       "order": 900,
       "version": "3.23",

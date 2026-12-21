@@ -132,7 +132,7 @@
    note.textContent=archived?(n===0?'I v Archivu máš tuhle obtížnost hotovou!':more):
      'Tuhle obtížnost máš hotovou.'+(n>0?'\nV Archivu '+(n>1&&n<5?'zbývají ':'zbývá ')+count(n)+'.':'');
    primary.textContent=result.direct?(archived?'Další archivní deska':'Pokračovat v Archivu'):'Vybrat jinou obtížnost';
-   menu.textContent=archived?'Zpět do Archivu':result.direct?'Jiná obtížnost':'Zpět na Dnes';
+   menu.textContent=archived?'Zpět do Archivu':result.direct?'Jiná obtížnost':'Zpět domů';
    if(result.direct)observe(primary,source,diff);
  }
  function win(game){

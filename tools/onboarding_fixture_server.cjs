@@ -88,6 +88,8 @@ const server=http.createServer(async(req,res)=>{
     return json(res,200,{key,variant,bucket,identityBucket,allocationPolicy,boardId,firstStepsRunId:data.first_steps_run_id,assignmentRecorded:true});
    }
    if(p==='/api/tajenka')return json(res,200,JSON.parse(fs.readFileSync(path.join(fixtureDir,'tajenka.json'))));
+   if(p==='/api/zapletka'&&req.method==='GET')return json(res,200,{available:false,serverToday:config.date,
+    latest:null,next:'2026-12-24',decks:{easy:[],hard:[],master:[]}});
    if(p==='/api/spojky'&&req.method==='GET'){
     if(u.searchParams.has('review'))return json(res,404,{detail:'Redakční náhled Spojek není dostupný'});
     return json(res,200,JSON.parse(fs.readFileSync(path.join(fixtureDir,'spojky-before-launch.json'),'utf8')));

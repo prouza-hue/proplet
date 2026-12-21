@@ -41,6 +41,7 @@ import server  # noqa: E402
 import account_auth  # noqa: E402
 from patron_contract import normalize_patron_routes, normalize_patrons
 from admin_workspace_contract import normalize_admin_routes, normalize_admin_workspace  # noqa: E402
+from zapletka_contract import normalize_zapletka_calendar, normalize_zapletka_routes
 
 
 EXPECTED_INSTALLER_ROUTES = (
@@ -84,7 +85,7 @@ for expected in EXPECTED_INSTALLER_ROUTES:
 reviewed_admin_routes = normalize_admin_routes(normalize_patron_routes((route.path, tuple(sorted(route.methods or ())), route.name) for route in server.app.routes if route.path))
 route_snapshot = sorted(
     (path, methods, name)
-    for path, methods, name in reviewed_admin_routes
+    for path, methods, name in normalize_zapletka_routes(reviewed_admin_routes)
     if path not in {"/api/spojky", "/api/spojky/result", "/api/spojky/progress",
                         "/api/spojky/attempt", "/api/spojky/poll", "/api/rankings/spojky"}
     if path and path not in {"/api/tajenka/recent", "/api/tajenka/recovery", "/api/release-news/weekly-spojky", "/api/release-news/weekly-spojky/claim", "/api/release-news/daily-tajenka", "/api/release-news/daily-tajenka/claim", "/api/release-news", "/api/release-news/claim", "/api/qa/monthly-control", "/api/competition/monthly", "/api/cron/monthly-competition", "/api/visual-playtest", "/api/cron/visual-pilot-push", "/api/auth/google/link/start", "/api/result-receipt", "/api/team-victories/competition", "/api/team-victories/personal", "/api/offline-manifest", "/api/archive/offline", "/api/archive", "/api/archive/claims", "/api/archive/puzzle", "/api/referrals", "/api/referrals/invite", "/api/referrals/invite/{code}", "/api/referrals/dismiss", '/api/entry-experiment/assignment', '/api/first-board/assignment', '/api/cron/mozkokalypsa-launch-push', '/api/cron/refresh300-launch-push', '/api/cron/archive-launch-push', '/api/mozkokalypsa/status', '/api/mozkokalypsa/board/{board_id}', '/api/mozkokalypsa/open/{board_id}', '/api/mozkokalypsa/event', "/api/admin/quality-snapshot", "/api/account/welcome", "/api/play-session", "/api/play-session/config", "/api/free-order", "/api/free-order/config", "/api/account/snapshot", "/api/product-events", "/api/daily-special", "/api/rankings/daily-special"}
@@ -93,6 +94,7 @@ route_snapshot = sorted(
 # additions reproduces the prior 7da3e64c digest, including both weekly-team routes.
 assert _digest(route_snapshot) == "9f8cb87c1786afdfd7bb04be8f595bcb62d8248b8cdedfdeb020cd32f25c6e4b"
 openapi_contract = json.loads(json.dumps(server.app.openapi()))
+normalize_zapletka_calendar(openapi_contract)
 from spojky_contract import normalize_spojky_calendar
 normalize_spojky_calendar(openapi_contract)
 from duration_contract import normalize_disconnect_durations

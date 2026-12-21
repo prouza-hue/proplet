@@ -218,6 +218,8 @@ EMBEDDED_EVENT_NAMES = (
     "first_steps_v1_direct_drag",
     "spojky_started",
     "spojky_completed",
+    "zapletka_started",
+    "zapletka_completed",
     "free_exhausted",
     "archive_offer_shown",
     "archive_opened",

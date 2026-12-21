@@ -1611,6 +1611,16 @@ def complete_spojky(payload: SpojkyResult, request: Request, authorization: Opti
     return {"newlyGranted": bool(rows), "points": 200}
 
 
+from backend import zapletka_result
+
+
+@app.get("/api/zapletka")
+def zapletka():
+    # Publish by the real Prague clock, independent of other games' preview clocks.
+    return JSONResponse(zapletka_result.catalogue(datetime.now(TZ).date()),
+                        headers={"Cache-Control": "no-store"})
+
+
 @app.get("/api/spojky")
 def current_spojky(review: Optional[str] = None):
     """Serve the current Spojky edition; only editorial preview can change its date."""
@@ -5759,6 +5769,7 @@ spojky_poll.install(app, auth_player=auth_player, db_rpc=db_rpc,
 
 from backend import spojky_competition
 spojky_competition.install(globals())
+zapletka_result.install(globals())
 
 if not os.environ.get("VERCEL"):
     app.mount("/", StaticFiles(directory=ROOT / "public", html=True), name="local-static")

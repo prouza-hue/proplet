@@ -204,7 +204,7 @@
     const offerExtra=daily&&extra&&!extra.classList.contains('hidden')&&!extra.hidden;
     const offerFree=daily&&game.justCompleted&&!game.isReplay&&!offerExtra&&!recap;
     if(daily&&!recap&&!offerFree){
-      setText(primary,'Zpět na Dnes');
+      setText(primary,'Zpět domů');
       if(typeof closeWinToMenu==='function'){
         const previous=primaryHandlers.get(primary);
         if(!previous||primary.onclick!==previous.assigned)primaryHandlers.set(primary,{original:primary.onclick,assigned:closeWinToMenu});
@@ -212,8 +212,8 @@
       }
     }else{
       restorePrimaryHandler(primary);
-      if(offerFree){setText(primary,'Přejít do Volné hry');if(menu)setText(menu,'Zpět na Dnes')}
-      if((special||tajenka)&&!recap)setText(primary,'Zpět na Dnes');
+      if(offerFree){setText(primary,'Přejít do Volné hry');if(menu)setText(menu,'Zpět domů')}
+      if((special||tajenka)&&!recap)setText(primary,'Zpět domů');
     }
     if(menu&&(daily||special||tajenka))menu.hidden=!offerFree;
     if(offerExtra){

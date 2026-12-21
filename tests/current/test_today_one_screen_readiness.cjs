@@ -19,6 +19,7 @@ class Element{
  closest(s){if(s==='[inert],[aria-busy="true"]'){for(let e=this;e;e=e.parentElement)if(e.inert||e.attrs['aria-busy']==='true')return e;return null;}for(let e=this;e;e=e.parentElement)if(e.matches(s))return e;return null;}
  querySelector(s){for(const e of this.children){if(e.matches(s))return e;const nested=e.querySelector(s);if(nested)return nested;}return null;}
  click(){if(!this.disabled)this.onclick?.();}
+ focus(){document.activeElement=this;}
 }
 const body=new Element('body'),screen=new Element(),hero=new Element(),play=new Element('button'),notice=new Element(),retry=new Element('button'),extra=new Element(),extraAction=new Element('button');
 screen.id='screen-daily';hero.className='daily-hero';hero.dataset.studioState='before';play.id='playDailyBtn';play.textContent='Hrát Denní výzvu';notice.className='account-progress-status';notice.id='nativeNotice';notice._text='Postup se nepodařilo načíst. ';retry.textContent='Zkusit znovu';notice.append(retry);extra.id='studioExtraCard';extra.append(extraAction);extraAction.textContent='Hrát Extra';hero.append(play);screen.append(hero,notice,extra);body.append(screen);
@@ -61,6 +62,29 @@ screenObserver.callback([{type:'characterData',target:{nodeType:3,parentElement:
 assert.equal(frames.length,1,'native notice text mutations remain observed');flushFrames();
 screenObserver.callback([{type:'childList',target:rendered('feature')}]);
 assert.equal(frames.length,0,'presentation-only mutations must not create a repaint loop');
+// The current Daily and its weekly dialog have independent, keyboard-reachable
+// controls. The week may arrive later than the Daily and change during hydration.
+const weekSelector='#dailyWeekRhythm [role="button"]',weekSource=new Element('button'),weekOpens=[];
+selectors.set(weekSelector,weekSource);
+context.dailySpecialUI=()=>({openWeek:from=>weekOpens.push(from)});
+const beforeWeek=played;
+repaint();
+const week=screen.querySelector('.os-week');
+assert(week&&week.type==='button'&&!week.disabled);
+assert.equal(week.getAttribute('aria-haspopup'),'dialog');
+assert.match(week.getAttribute('aria-label'),/Týdenní rozvrh/);
+assert.equal(week.parentElement,rendered('feature').parentElement,'separate sibling controls, never nested buttons');
+assert.equal(week.querySelector('.os-art').tagName,'IMG');
+assert.equal(week.querySelector('.os-art').src,art.attrs.src,'the original daily artwork belongs to the schedule');
+assert.equal(screen.querySelector('.os-day'),null,'no repeated row of weekdays on Home');
+week.click();assert.deepEqual(weekOpens,[week],'the native dialog receives its actual focus return target');
+weekSource.disabled=true;week.click();assert.equal(weekOpens.length,1,'check readiness before repaint');
+repaint();assert(week.disabled);
+selectors.delete(weekSelector);repaint();
+assert.equal(screen.querySelector('.os-week'),week,'a missing Extra schedule leaves the base weekly dialog usable');
+assert.equal(week.disabled,false);week.click();
+assert.deepEqual(weekOpens,[week,week]);assert.equal(played,beforeWeek,'reading the schedule never starts a game');
+console.log('PASS Domů keeps a single accessible week action and the native Daily icon');
 // Choosing Extra first must not strand the unfinished base Daily. Its visible
 // proxy must select the canonical base mode before using the canonical action.
 const dailyCalls=[];
@@ -91,15 +115,36 @@ assert.equal(rendered('feature').querySelector('.os-detail').textContent,'✓ Ho
 assert.equal(rendered('feature').querySelector('.os-metrics').textContent,'0:19 - 8 tahů');
 assert.match(rendered('feature').getAttribute('aria-label'),/0:19 - 8 tahů/);
 rendered('feature').click();assert.equal(openedResult,1);assert.equal(played,playsBeforeResult,'completed card never starts another game');
-// All players use the same broad entry; owning a team must not force weekly.
-const competitionNav=new Element('button'),weeklyOnly=new Element('button');let competitionEntries=0,weeklyEntries=0;
-competitionNav.onclick=()=>competitionEntries++;weeklyOnly.onclick=()=>weeklyEntries++;
-selectors.set('.bottom-nav [data-nav="leaderboard"]',competitionNav);
+// Domů leaves the single broad competition entry in the permanent bottom bar.
+// Exercise the real navigation binding so a team cannot redirect it to weekly only.
+const markup=fs.readFileSync(require.resolve('../../public/index.html'),'utf8');
+const bottomMarkup=markup.match(/<nav class="bottom-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+assert(bottomMarkup,'the main navigation is present');
+assert.match(bottomMarkup,/<button\b[^>]*data-nav="daily"[^>]*>[\s\S]*?<small>Domů<\/small>/);
+assert.equal(screen.querySelector('.os-sr').textContent,'Domů');
+const competitionButtons=bottomMarkup.match(/<button\b[^>]*data-nav="leaderboard"[^>]*>[\s\S]*?<\/button>/g)||[];
+assert.equal(competitionButtons.length,1);assert.match(competitionButtons[0],/<small>Soutěže<\/small>/);
+const bottomNav=new Element('nav'),competitionNav=new Element('button'),weeklyOnly=new Element('button');
+bottomNav.className='bottom-nav';competitionNav.dataset.nav='leaderboard';bottomNav.append(competitionNav);body.append(bottomNav);
+const competitionSelector='.bottom-nav [data-nav="leaderboard"]';
+selectors.set(competitionSelector,competitionNav);
+let competitionEntries=0,weeklyEntries=0;
+weeklyOnly.onclick=()=>weeklyEntries++;
+competitionNav.addEventListener=(type,listener)=>{assert.equal(type,'click');competitionNav.onclick=listener;};
+const navBinding=fs.readFileSync(require.resolve('../../public/app.js'),'utf8').match(/\$\$\('\[data-nav\]'\)\.forEach\([^;\n]+;/)?.[0];
+assert(navBinding,'bottom navigation handler');
+vm.runInNewContext(navBinding,{
+ $$:selector=>{assert.equal(selector,'[data-nav]');return [competitionNav];},
+ rankingsOrchestration:()=>({openLastView:()=>competitionEntries++}),
+ nav:()=>assert.fail('Soutěže must restore the full competition view'),
+});
 for(const teamMember of [false,true]){
  if(teamMember)selectors.set('#axHomeCompetitions .ax-card-action',weeklyOnly);else selectors.delete('#axHomeCompetitions .ax-card-action');
- repaint();rendered('team').click();
- assert.equal(rendered('team').querySelector('.os-title').textContent,'Soutěže');
- assert.equal(rendered('team').querySelector('.os-detail').textContent,'Týdenní a měsíční');
+ repaint();
+ assert.equal(rendered('team'),undefined,'no duplicate competition tile');
+ assert.doesNotMatch(screen.querySelector('.os-grid').textContent,/Soutěže/);
+ assert.equal(competitionNav.parentElement,bottomNav);assert(!competitionNav.hidden&&!competitionNav.disabled);
+ document.querySelector(competitionSelector).click();
 }
 assert.equal(competitionEntries,2);assert.equal(weeklyEntries,0);
 console.log('PASS one-screen readiness: guarded native actions, separate accessible result metrics, and completed Extra label');
@@ -110,57 +155,110 @@ for(const state of [{daily:'before',special:false,done:false},{daily:'before',sp
 assert.equal(tajenkaActions,4,'all variants keep their native start/resume/result target');
 console.log('PASS Today Tajenka remains reachable with Extra, resume and all-complete layouts');
 
-// Account hydration can publish or retire the weekly entry while Today stays open.
-const newsBanner=new Element(),newsAction=new Element('button');
+// The optional third game may arrive after Domů mounts. A completed Spojky
+// entry keeps its original listener and position between both neighbours.
+const spojky=new Element('button');spojky.id='spojkyWeeklyBtn';spojky.dataset.osKey='spojky';spojky.dataset.state='started';
+let spojkyOpens=0,storyOpens=0;
+spojky.onclick=()=>spojkyOpens++;screen.append(spojky);repaint();
+const shorts=screen.querySelector('.os-shorts');
+assert.deepEqual(shorts.children.map(node=>node.dataset.osKey),['tajenka','spojky']);
+context.window.PropletZapletka={snapshot:()=>({available:true,state:'new'}),open:()=>storyOpens++};
+listeners['proplet:zapletka-changed']();flushFrames();
+const checkShorts=()=>{
+ assert.deepEqual(shorts.children.map(node=>node.dataset.osKey),['tajenka','spojky','zapletka']);
+ assert.equal(shorts.children[1],spojky);assert(!spojky.hidden&&!spojky.disabled);
+};
+checkShorts();rendered('spojky').click();assert.equal(spojkyOpens,1);
+spojky.dataset.state='complete';
+screenObserver.callback([{type:'attributes',attributeName:'data-state',target:spojky}]);flushFrames();
+checkShorts();assert.equal(rendered('spojky').dataset.state,'complete');
+rendered('spojky').click();assert.equal(spojkyOpens,2);
+rendered('zapletka').click();assert.equal(storyOpens,1);
+console.log('PASS Today keeps the original Spojky between Tajenka and Zápletka after completion');
+
+// The remaining Monday batch has its own slot. A saved Free game and the
+// native Archive entry in Play must remain independently reachable.
+const newsBanner=new Element(),newsAction=new Element('button'),archiveOpen=new Element('button');
+const archiveResume=new Element('button'),freeOpen=new Element('button');
 newsBanner.id='todayNewContentBanner';newsAction.id='playTodayNewContentBtn';
-screen.append(newsBanner);newsBanner.append(newsAction);
+archiveResume.id='axArchiveResume';archiveResume.hidden=true;archiveResume.textContent='Rozehráno v Archivu';
+screen.append(newsBanner,archiveResume);newsBanner.append(newsAction);
 const newsSelector='#todayNewContentBanner #playTodayNewContentBtn';
-selectors.set(newsSelector,newsAction);
-let newsStarts=0,freeResumes=0,archiveStarts=0;
-const archiveButton=new Element('button');
-selectors.set('#axPlayArchive [data-archive-action="open"]',archiveButton);
-archiveButton.onclick=()=>archiveStarts++;
-Object.assign(newsAction.dataset,{weeklyProgress:'18 desek',weeklyDone:'0',weeklyTotal:'18'});
-newsAction.onclick=()=>newsStarts++;resumeCard.onclick=()=>freeResumes++;
-const bannerChanged=()=>screenObserver.callback([{type:'childList',target:newsBanner}]);
+const archiveSelector='#axPlayArchive [data-archive-action="open"]';
+selectors.set(newsSelector,newsAction);selectors.set(archiveSelector,archiveOpen);
+selectors.set('#axArchiveResume',archiveResume);selectors.set('#axHomeFree .ax-card-action',freeOpen);
+selectors.set('#screen-daily.active',screen);
+const playTab=new Element();body.append(playTab);playTab.append(archiveOpen);
+let newsStarts=0,freeResumes=0,freeStarts=0,archiveStarts=0,archiveResumes=0;
+newsAction.onclick=()=>newsStarts++;resumeCard.onclick=()=>freeResumes++;freeOpen.onclick=()=>freeStarts++;
+archiveOpen.onclick=()=>archiveStarts++;archiveResume.onclick=()=>archiveResumes++;
+const bannerChanged=()=>{screenObserver.callback([{type:'childList',target:newsBanner}]);flushFrames();};
+const checkLibrary=expected=>{
+ assert.deepEqual(screen.querySelector('.os-longs').children.map(e=>e.dataset.osKey),['free',expected]);
+ assert.equal(archiveOpen.parentElement,playTab,'the Play tab keeps the native Archive button');
+};
 resumeCard.hidden=true;
-body.classList.add('account-progress-pending');bannerChanged();flushFrames();
-const weeklyTile=rendered('monday-five');
+newsAction.dataset.weeklyDone='0';newsAction.dataset.weeklyTotal='18';
+body.classList.add('account-progress-pending');bannerChanged();
+const weeklyTile=rendered('monday-five'),freeTile=rendered('free');
+checkLibrary('monday-five');
 assert(weeklyTile.disabled,'weekly entry waits for verified account history');
+assert.equal(weeklyTile.querySelector('.os-title').textContent,'Pondělní novinky');
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'0 / 18');
+assert.equal(weeklyTile.getAttribute('aria-haspopup'),'dialog');
+assert.equal(rendered('archive'),undefined);
 weeklyTile.click();assert.equal(newsStarts,0);
 body.classList.toggle('account-progress-pending',false);
 observers.find(o=>o.targets.includes(body)).callback();flushFrames();
-assert(rendered('free'),'free play and the Monday batch are separate choices');
-assert.equal(weeklyTile.querySelector('.os-detail').textContent,'0 / 18');
-assert.equal(rendered('archive'),undefined);
-assert(rendered('extra')&&rendered('tajenka'),'both dated games keep their places');
-assert.equal(rendered('team'),undefined,'the bottom navigation already opens competitions on crowded days');
 assert.equal(weeklyTile.disabled,false);weeklyTile.click();assert.equal(newsStarts,1);
-newsAction.dataset.weeklyDone='3';newsAction.dataset.weeklyProgress='Hotovo 3 z 18';bannerChanged();flushFrames();
+freeTile.click();assert.equal(freeStarts,1);
+newsAction.dataset.weeklyDone='3';newsAction.dataset.weeklyProgress='Hotovo 1 z 18';bannerChanged();
 assert.match(weeklyTile.getAttribute('aria-label'),/Pondělní novinky.*Vybrat obtížnost.*3 z 18/);
-resumeCard.hidden=false;bannerChanged();flushFrames();
-assert.equal(rendered('monday-five'),weeklyTile,'the weekly batch survives a resumable game');
-assert.equal(weeklyTile.querySelector('.os-detail').textContent,'3 / 18');
-extra.hidden=true;newsAction.dataset.weeklyDone='17';newsAction.dataset.weeklyProgress='Hotovo 17 z 18';
-repaint();assert(rendered('team'));assert.equal(rendered('archive'),undefined);
-assert.equal(rendered('monday-five').querySelector('.os-detail').textContent,'17 / 18');
-rendered('monday-five').click();assert.equal(newsStarts,2);
-rendered('free').click();assert.equal(freeResumes,1);
-resumeCard.hidden=true;bannerChanged();flushFrames();
-assert.equal(rendered('monday-five'),weeklyTile,'the weekly offer remains after the other game is complete');
-// The native renderer has just learned that all boards are completed.
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'3 / 18','numeric progress takes priority over a stale label');
+for(const [card,copy] of [[resumeCard,'Rozehráno: Snadná - úroveň 39'],[archiveResume,'Rozehráno v Archivu: Snadná - deska 4']]){
+ const title=new Element('span'),action=new Element('b');
+ title.textContent=copy;action.textContent='Pokračovat';card.replaceChildren(title,action);card.hidden=false;
+}
+bannerChanged();
+checkLibrary('monday-five');
+assert.equal(rendered('free'),freeTile);assert.equal(rendered('monday-five'),weeklyTile);
+assert.match(freeTile.getAttribute('aria-label'),/úroveň 39 Pokračovat/);
+freeTile.click();assert.equal(freeResumes,1);
+archiveOpen.click();assert.equal(archiveStarts,1);
+newsAction.dataset.weeklyDone='17';bannerChanged();
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'17 / 18');
+document.activeElement=weeklyTile;
+newsAction.dataset.weeklyDone='18';
+weeklyTile.click();assert.equal(newsStarts,1,'no start between completion and the next paint');
+bannerChanged();
+checkLibrary('archive');
+assert.equal(document.activeElement,rendered('archive'),'focus follows the replaced tile');
+assert.equal(rendered('archive').querySelector('.os-detail').textContent,'Rozehráno');
+assert.match(rendered('archive').getAttribute('aria-label'),/deska 4 Pokračovat/);
+rendered('archive').click();assert.equal(archiveResumes,1);
+assert.equal(rendered('monday-five'),undefined);assert.equal(weeklyTile.isConnected,false);
+freeTile.click();assert.equal(freeResumes,2);
+// A cached older renderer has only the human-readable label for a large
+// batch, and no label at all for the old five-board format.
+delete newsAction.dataset.weeklyDone;delete newsAction.dataset.weeklyTotal;
+newsAction.dataset.weeklyProgress='18 desek';bannerChanged();checkLibrary('monday-five');
+assert.equal(document.activeElement,weeklyTile);
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'0 / 18');
+newsAction.dataset.weeklyProgress='Hotovo 17 z 18';bannerChanged();
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'17 / 18');
+delete newsAction.dataset.weeklyProgress;
+context.latestContentBatch=()=>({count:5});
+context.latestContentUnplayed=()=>[{}, {}, {}, {}];bannerChanged();
+assert.equal(weeklyTile.querySelector('.os-detail').textContent,'1 / 5');
+assert.equal(weeklyTile.getAttribute('aria-haspopup'),'false');
+weeklyTile.click();assert.equal(newsStarts,2);
 newsAction.remove();selectors.delete(newsSelector);newsBanner.classList.add('hidden');
 weeklyTile.click();assert.equal(newsStarts,2,'obsolete entry cannot start another weekly board');
-resumeCard.hidden=false;
-bannerChanged();flushFrames();
+archiveResume.hidden=true;bannerChanged();checkLibrary('archive');
+rendered('archive').click();assert.equal(archiveStarts,2);
 assert.equal(rendered('monday-five'),undefined);assert.equal(weeklyTile.isConnected,false);
-rendered('free').click();assert.equal(freeResumes,2,'the original free-game resume action remains');
-assert(rendered('archive'),'the native archive returns when the batch is finished');
-rendered('archive').click();assert.equal(archiveStarts,1);
-extra.hidden=false;repaint();assert(rendered('archive')&&rendered('free')&&rendered('extra')&&rendered('tajenka'));
-assert.equal(rendered('team'),undefined);
-extra.hidden=true;repaint();
-console.log('PASS Today weekly entry follows account hydration and completion without navigation');
+rendered('free').click();assert.equal(freeResumes,3,'saved Free remains independent all week');
+console.log('PASS Domů retains Free and swaps Monday progress for the live Archive target and focus');
 
 // Exercise the live notice with the same Prague date and account interfaces as Today.
 let announcementDay='2026-12-10',announcementPlayer='guest';
@@ -176,9 +274,9 @@ const fridayNotice=cta(),ctaRoot=fridayNotice.parentElement;
 assert(ctaRoot.children.indexOf(fridayNotice)>ctaRoot.children.indexOf(screen.querySelector('.os-grid')));
 assert.match(cta().querySelector('.mc-copy').innerHTML,/Od pondělí 14. prosince/);
 repaint();assert.equal(cta(),fridayNotice,'ordinary Today renders must preserve keyboard focus');
-let focusOptions;rendered('team').focus=options=>focusOptions=options;
+let focusOptions;competitionNav.focus=options=>{document.activeElement=competitionNav;focusOptions=options;};
 fridayNotice.querySelector('.mc-dismiss').click();repaint();
-assert.equal(cta(),null);assert.equal(focusOptions.preventScroll,true);assert.equal(monthlyRoutes.length,0);
+assert.equal(cta(),null);assert.equal(document.activeElement,competitionNav);assert.equal(focusOptions.preventScroll,true);assert.equal(monthlyRoutes.length,0);
 announcementPlayer='other';listeners['proplet:account-changed']();flushFrames();
 assert(cta(),'guest dismissal must not hide a different player’s notice');
 announcementDay='2026-12-14';repaint();
