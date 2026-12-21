@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from backend.daily_specials import DIFFICULTIES as EXTRA_WEEKDAYS
+from backend.spojky_release import load_bank
 
 
 BANK = Path(__file__).resolve().parents[1] / "data" / "spojky_weeks.json"
@@ -56,7 +57,8 @@ def editions_from_bank(source: dict) -> tuple[Edition, ...]:
 
 @lru_cache(maxsize=1)
 def load_editions(path: Path = BANK) -> tuple[Edition, ...]:
-    return editions_from_bank(json.loads(path.read_text(encoding="utf-8")))
+    source = load_bank(path) if path == BANK else json.loads(path.read_text(encoding="utf-8"))
+    return editions_from_bank(source)
 
 
 def edition_for(day: date) -> dict:

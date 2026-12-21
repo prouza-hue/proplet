@@ -20,9 +20,40 @@ function element(tag, className, text) {
 
 const width = example.rows[0].length;
 const letters = example.rows.join('');
-const [teeth, rider] = example.answers;
+const [teeth] = example.answers;
 const adjacent = (a, b) => Math.abs(a % width - b % width) + Math.abs(Math.floor(a / width) - Math.floor(b / width)) === 1;
 const spell = path => path.map(i => letters[i]).join('');
+
+// Only the next action is live. A completed word uses the same ink as its path.
+export function taskPrompt() {
+  const box = element('div', 'sj-task');
+  const line = element('p', 'sj-instruction');
+  const trail = element('span', 'sj-spelling');
+  trail.setAttribute('aria-hidden', 'true');
+  trail.hidden = true;
+  line.setAttribute('role', 'status');
+  line.setAttribute('aria-atomic', 'true');
+  box.append(line, trail);
+  function show(before, word = '', after = '') {
+    trail.hidden = true;
+    line.hidden = false;
+    if (line.textContent === before + word + after) return;
+    if (word) line.replaceChildren(before, element('strong', 'sj-key', word), after);
+    else line.textContent = before;
+  }
+  function match(word, count, retry = false) {
+    if (retry) show('Ke slovu ', word, ' zkus jinou dvojici.');
+    else if (count) show('Ke slovu ', word, ' přidej druhou kartičku.');
+    else show('Vyber dvě kartičky ke slovu ', word, '.');
+  }
+  function trace(word) {
+    line.hidden = true;
+    trail.hidden = false;
+    trail.textContent = word;
+    if (word.length > 10) trail.scrollLeft = trail.scrollWidth;
+  }
+  return { box, show, match, trace };
+}
 
 export function mountTutorial(root, { onPlay, onBack, replay = false }) {
   const screen = element('section', 'sj-tutorial');
@@ -36,45 +67,49 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
 
   const title = element('h1', 'sj-title', 'Jak na Spojky');
   title.tabIndex = -1;
-  const lead = element('p', 'sj-lesson-lead', 'Ve hře propojíš čtyři kartičky třemi slovy. Hřeben i zip mají zuby.');
-  const strip = element('div', 'sj-lesson-chain');
-  strip.setAttribute('role', 'group');
-  strip.setAttribute('aria-label', 'Kartičky cvičného řetězu');
-  const cards = example.chain.map(text => element('button', 'sj-noun sj-lesson-noun', text));
-  const firstLink = element('span', 'sj-lesson-link sj-fragment-link', 'zuby');
-  firstLink.dataset.ink = '0';
-  const missingLink = element('span', 'sj-lesson-link sj-lesson-missing', '?');
-  missingLink.setAttribute('aria-label', 'Hledaná spojka');
-  strip.append(cards[0], firstLink, cards[1], missingLink, cards[2]);
-
+  const header = element('header', 'sj-heading');
+  const birds = element('img', 'sj-birds');
+  birds.alt = '';
+  birds.src = new URL('./ptacci-v1.webp', import.meta.url).href;
+  header.append(title, birds);
   const exercise = element('div', 'sj-lesson-exercise');
-  const question = element('h2', 'sj-lesson-question', 'Co spojuje zip se šachy?');
-  const instruction = element('p', 'sj-lesson-instruction', 'Písmena spoj tahem nebo klepáním, vodorovně či svisle. Označené Z můžeš použít znovu.');
+  const task = element('div', 'sj-lesson-task');
+  const prompt = taskPrompt();
+  const strip = element('div', 'sj-nouns sj-lesson-chain');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'Kartičky k propojení');
+  const cards = example.chain.map(text => element('button', 'sj-noun sj-lesson-noun', text));
+  strip.append(...cards);
+  const solved = element('div', 'sj-lesson-solved');
   const { tray, grid, cells } = gridFor(example, true);
-  grid.setAttribute('aria-label', 'Cvičná mřížka. Zuby už jsou vyznačené. I označená písmena můžeš použít znovu.');
-  const status = element('div', 'sj-lesson-status');
-  status.setAttribute('role', 'status');
-  status.setAttribute('aria-atomic', 'true');
-  const typed = element('strong', 'sj-lesson-word');
-  const message = element('span', 'sj-lesson-message');
-  status.append(typed, message);
+  task.append(prompt.box, strip);
+  grid.setAttribute('aria-label', 'Cvičná mřížka. Spojuj písmena přes společnou stranu.');
   const actions = element('div', 'sj-lesson-actions');
   const hint = element('button', 'sj-lesson-hint', 'Nápověda');
   const clear = element('button', 'sj-clear', 'Zrušit tah');
   const finish = element('button', 'sj-primary', replay ? 'Zpět do hry' : 'Jdu hrát');
   actions.append(hint, clear, finish);
-  exercise.append(question, instruction, tray, status, actions);
-  sheet.append(title, lead, strip, exercise);
+  exercise.append(task, tray, actions, solved);
+  sheet.append(header, exercise);
   screen.append(nav, sheet);
   root.replaceChildren(screen);
+  const host = root.closest('#screen-spojky');
+  if (host) host.scrollTop = 0;
 
-  const found = [teeth.path, null];
-  let pair = [1, 2];
+  const found = [null, null];
+  let step = 0;
+  let pair = [];
   let path = [];
   let pointer = null;
   let hintLevel = 0;
   let note = '';
   let exited = false;
+
+  const done = () => step === example.answers.length;
+  const selected = () => pair.includes(step) && pair.includes(step + 1);
+  const missing = () => [step, step + 1].filter(i => !pair.includes(i));
+  const ready = () => !done() && spell(path) === example.answers[step].word;
+  const prefix = () => path.every((i, n) => i === example.answers[step].path[n]);
 
   function leave(callback) {
     if (exited) return;
@@ -87,93 +122,129 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
     ...cards.map((card, i) => [card, () => chooseCard(i)]),
   ]);
   bindTaps(screen, 'button:not(.sj-cell)', control => {
-    if (!exited && !control.disabled) onPress.get(control)();
+    if (!exited && !pointer && !control.disabled) onPress.get(control)();
   });
 
+  function guidance() {
+    if (done()) return prompt.show('Výborně! Ve hře spojíš čtyři kartičky třemi slovy.');
+    const answer = example.answers[step].word;
+    if (note) return prompt.show(note);
+    if (ready()) return prompt.match(answer, pair.length);
+    if (!prefix()) return prompt.show(step ? 'Zkus to znovu od J.' : 'Začni na Z a pokračuj doprava.');
+    if (step && !selected() && !path.length && !hintLevel) {
+      if (!pair.length) return prompt.show('Teď začni kartičkami. Vyber Zip a Šachy.');
+      return prompt.show('Přidej kartičku ' + example.chain[missing()[0]] + '.');
+    }
+    if (!step) return prompt.show('Vyznač v mřížce slovo ', answer, ' zleva doprava.');
+    if (hintLevel) return prompt.show('Vyznač slovo ', answer, ' i přes použité Z.');
+    return prompt.show('Po zipu klouže, v šachu skáče do L. Začni na J.');
+  }
+
   function paint() {
-    const complete = Boolean(found[1]);
-    const word = spell(path);
+    const complete = done();
+    const pick = ready() || (step === 1 && !selected() && !path.length && !hintLevel);
     cards.forEach((card, i) => {
-      card.setAttribute('aria-pressed', String(!complete && pair.includes(i)));
+      card.setAttribute('aria-pressed', String(pair.includes(i)));
+      card.toggleAttribute('data-pick', !complete && pick && (ready() && !hintLevel ? !pair.includes(i) : missing().includes(i)));
       card.disabled = complete;
     });
-    paintCells(cells, found, path, !complete && hintLevel ? rider.path[0] : -1, true);
-    typed.textContent = word;
-    typed.hidden = !word;
-    message.textContent = note;
+    let tip = -1;
+    if (!complete && !ready() && prefix() && (!step || hintLevel || (selected() && !path.length))) {
+      tip = example.answers[step].path[path.length] ?? -1;
+    }
+    paintCells(cells, found, path, tip, true);
+    if (tip >= 0 && path.length) cells[tip].setAttribute('aria-description', 'Další písmeno.');
+    guidance();
     clear.hidden = !path.length || complete;
     hint.hidden = complete;
+    hint.textContent = hintLevel ? 'Ukázat řešení' : 'Nápověda';
+    clear.textContent = ready() ? 'Zrušit slovo' : 'Zrušit tah';
     finish.hidden = !complete;
     skip.hidden = complete;
     back.hidden = complete && replay;
-    if (!complete) return;
-    strip.classList.add('sj-lesson-complete');
-    missingLink.className = 'sj-lesson-link sj-fragment-link';
-    missingLink.dataset.ink = '1';
-    missingLink.textContent = 'jezdec';
-    missingLink.removeAttribute('aria-label');
-    question.textContent = 'Dvě slova, jedno společné Z';
-    instruction.textContent = 'Jezdec se pohybuje po zipu i po šachovnici. Pod Z teď vidíš značky obou slov.';
-    cells.forEach(cell => { cell.disabled = true; });
+    solved.hidden = step === 0;
+    strip.hidden = complete;
+    sheet.classList.toggle('sj-lesson-complete', complete);
+    if (complete) {
+      // Replace the cards in place. A touch on the last letter must not land on Play.
+      task.append(solved);
+      cells.forEach(cell => { cell.disabled = true; });
+    }
   }
 
   function complete(trace) {
     const keyboard = document.activeElement?.matches(':focus-visible') && screen.contains(document.activeElement);
-    found[1] = trace;
+    const link = element('span', 'sj-fragment-link', spell(trace).toLocaleLowerCase('cs'));
+    link.dataset.ink = String(step);
+    if (!step) solved.append(element('span', 'sj-fragment-card', example.chain[0]));
+    solved.append(link, element('span', 'sj-fragment-card', example.chain[step + 1]));
+    found[step] = [...trace];
+    step++;
     path = [];
-    note = 'Ve hře můžeš začít výběrem dvou kartiček nebo rovnou hledat slovo.';
+    pair = [];
+    hintLevel = 0;
+    note = '';
     paint();
-    if (keyboard) finish.focus({ preventScroll: true });
+    if (keyboard) (done() ? finish : cards[step]).focus();
   }
 
-  function checkWord() {
-    if (spell(path) === rider.word) {
-      if (pair.includes(1) && pair.includes(2)) { complete(path); return; }
-      if (pair.length === 2) pair = [];
-      note = 'Slovo máš. Vyber kartičky Zip a Šachy.';
-    } else if (spell(path) === teeth.word) {
-      note = 'Zuby už máš. Jejich písmena můžeš použít znovu.';
+  function checkWord(released = false) {
+    const word = spell(path);
+    const answer = example.answers[step];
+    if (word === answer.word) {
+      if (selected()) { complete(path); return; }
+      note = '';
+    } else if (step && word === teeth.word) {
+      path = [];
+      note = 'ZUBY už máš. Nové slovo začíná na J.';
+    } else if (released && !prefix()) {
+      path = [];
+      note = step ? 'Zkus to od J. Můžeš zatáčet i přes Z.' : 'Začni na Z a pokračuj doprava.';
     }
     paint();
   }
 
   function chooseCard(i) {
-    if (found[1]) return;
-    if (pair.includes(i)) pair = pair.filter(n => n !== i);
-    else pair = pair.length === 2 ? [i] : [...pair, i];
-    note = pair.length === 1 ? 'Přidej druhou kartičku.' : '';
-    if (pair.includes(0) && pair.includes(1)) {
-      note = 'Hřeben a zip už propojují zuby. Zkus zip a šachy.';
-      pair = [];
+    if (done()) return;
+    if (i !== step && i !== step + 1) {
+      note = step ? 'Hřeben už máš. Vyber Zip a Šachy.'
+        : ready() ? 'Šachy zuby nemají. Zkus jinou kartičku.' : 'Začni na Z a pokračuj doprava.';
+      paint();
+      return;
     }
+    pair = pair.includes(i) ? pair.filter(n => n !== i) : [...pair, i];
+    note = '';
     checkWord();
   }
 
   function clearPath() {
-    if (!path.length || found[1]) return;
+    if (!path.length || done() || pointer) return;
     path = [];
     note = '';
     paint();
   }
   function giveHint() {
-    if (found[1]) return;
-    if (hintLevel) { complete(rider.path); return; }
+    if (done()) return;
+    if (hintLevel) { complete(example.answers[step].path); return; }
     hintLevel = 1;
-    note = 'Na šachovnici skáče do L. Začni na J a cestou použij i označené Z.';
-    hint.textContent = 'Ukázat řešení';
-    pair = [1, 2];
-    if (!path.every((cell, i) => rider.path[i] === cell)) path = [];
+    if (!prefix()) path = [];
+    if (!ready() && step) pair = [step, step + 1];
+    note = '';
+    if (ready()) {
+      note = pair.length ? 'Přidej kartičku ' + example.chain[missing()[0]] + '.'
+        : step ? 'Vyber Zip a Šachy.' : 'Vyber Hřeben a Zip.';
+    } else if (!step) note = path.length ? 'Pokračuj doprava až k Y.' : 'Začni na Z a táhni doprava až k Y.';
     paint();
   }
 
   function tap(i) {
-    if (found[1]) return;
+    if (done() || pointer) return;
     const previous = path.indexOf(i);
     const end = path.at(-1);
     note = '';
     if (end === i) path.pop();
     else if (previous >= 0) path.length = previous + 1;
-    else if (end != null && adjacent(end, i) && spell(path) !== rider.word) path.push(i);
+    else if (end != null && adjacent(end, i) && spell(path) !== example.answers[step].word) path.push(i);
     else path = [i];
     checkWord();
   }
@@ -198,7 +269,7 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
       if (i < 0 || i === p.last) continue;
       p.last = i;
       if (i === path.at(-2)) path.pop();
-      else if (adjacent(path.at(-1), i) && !path.includes(i)) path.push(i);
+      else if (!ready() && adjacent(path.at(-1), i) && !path.includes(i)) path.push(i);
     }
     p.x = x;
     p.y = y;
@@ -212,12 +283,12 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
   }
 
   grid.addEventListener('pointerdown', event => {
-    if (found[1] || pointer || !event.isPrimary || event.button !== 0) return;
+    if (done() || pointer || !event.isPrimary || event.button !== 0) return;
     const start = cellAt(event.clientX, event.clientY);
     if (start < 0) { clearPath(); return; }
     pointer = { id: event.pointerId, start, last: start, moved: false, x: event.clientX, y: event.clientY };
     grid.setPointerCapture(event.pointerId);
-    if (!path.length) paintCells(cells, found, [start], hintLevel ? rider.path[0] : -1, true);
+    if (!path.length) paintCells(cells, found, [start], -1, true);
   });
   grid.addEventListener('pointermove', event => {
     if (pointer?.id === event.pointerId) trace(event.clientX, event.clientY);
@@ -228,11 +299,7 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
     const { moved, start } = pointer;
     release();
     if (!moved) { tap(start); return; }
-    if (spell(path) !== rider.word) {
-      path = [];
-      note = 'Zkus jinou cestu. Písmena musí sousedit přes společnou stranu.';
-    }
-    checkWord();
+    checkWord(true);
   });
   for (const name of ['pointercancel', 'lostpointercapture']) grid.addEventListener(name, event => {
     if (pointer?.id !== event.pointerId) return;

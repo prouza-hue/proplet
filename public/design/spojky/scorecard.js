@@ -143,12 +143,10 @@ export function mountScorecard(sheet, { header, spread, found, resultActions, we
   const main = element('div', 'sj-score-main');
   const crest = element('div', 'sj-score-crest');
   crest.setAttribute('aria-hidden', 'true');
-  const paper = element('span', 'sj-seal-paper');
   const mark = element('img', 'sj-result-mark');
-  mark.src = new URL('./spojky-print.svg', import.meta.url).href;
+  mark.src = new URL('./ptacci-v1.webp', import.meta.url).href;
   mark.alt = '';
-  paper.append(mark);
-  crest.append(paper);
+  crest.append(mark);
   header.prepend(crest);
   const imprint = element('div', 'sj-score-imprint');
   if (week) imprint.append(element('span', 'sj-edition-line', week + '. vydání Spojek'));

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from datetime import date
 import json
 from pathlib import Path
 import random
@@ -99,18 +100,38 @@ def layout(spec):
         if other_letters.isdisjoint(word):
             raise ValueError(f"{spec['id']}: {word} nesdílí s ostatními slovy žádné písmeno "
                              "se stejnou diakritikou. Zvol jinou spojku.")
-    depths = [min(len(word) - 1, spec["falseStartLength"]) for word in words]
+    # Legacy editions must be reproducible with their original seed and constraints.
+    grade = spec.get("difficulty")
+    checks = set(words)
+    if grade is not None:
+        expected = {0: "easy", 1: "medium", 3: "medium", 5: "hard"}
+        if grade != expected.get(date.fromisoformat(spec["start"]).weekday()):
+            raise ValueError(f"{spec['id']}: obtížnost neodpovídá dni vydání.")
+        if len(set(spec["chain"])) != 4 or sorted(spec["shuffle"]) != [0, 1, 2, 3]:
+            raise ValueError(f"{spec['id']}: zkontroluj čtveřici kartiček a jejich pořadí.")
+        if min(map(len, words)) < 4 or spec["falseStartLength"] != (2 if grade == "easy" else 3):
+            raise ValueError(f"{spec['id']}: zkontroluj délku spojek a slepých cest.")
+        # Require a unique route from letter four (three in four-letter words).
+        # This catches incidental branches too, including a wrong penultimate move.
+        depths = [min(len(word) - 2, spec["falseStartLength"]) for word in words]
+        for word in words:
+            checks.update(word[:end] for end in range(min(4, len(word) - 1), len(word)))
+    else:
+        depths = [min(len(word) - 1, spec["falseStartLength"]) for word in words]
     rng = random.Random(spec["seed"])
     cells = list(range(rows * cols))
     mask = set(cells)
     graph = [list(neighbours(cell, rows, cols, mask)) for cell in cells]
     forbidden = set(spec["avoid"]) | {word.upper() for word in BAD_SUBSTRINGS}
     forbidden.update("PÍČA PÍČO KUNDA KURVA ČURÁK KOKOT HOVNO SRAČ MRDKA MRDÁ DEBIL".split())
+    if grade:
+        forbidden.update("".join(card.upper().split()) for card in spec["chain"])
     for blocked in sorted(forbidden):
         if any(blocked in word or blocked[::-1] in word for word in words):
             raise ValueError(f"{spec['id']}: vyloučenému výrazu {blocked} se nelze vyhnout "
                              "na cestě některé ze spojek.")
-    screened = sorted(forbidden | set(words))
+    screened = sorted(forbidden | checks)
+    expected_paths = Counter(checks)
     lengths = {len(word) for word in screened}
     alphabet = "".join(words) + "AEIOKLNRST"
 
@@ -127,6 +148,10 @@ def layout(spec):
             continue
         if len({cell // cols for cell in occupancy}) < rows - 1 or len({cell % cols for cell in occupancy}) < cols - 1:
             continue
+        if grade:
+            turns = sorted(path_turn_metrics(list(p), cols)[0] for p in paths)
+            if (grade == "easy" and turns[0] > 1) or (grade == "hard" and turns[1] < 2):
+                continue
         if not add_false_starts(words, paths, depths, tiles, graph, rng):
             continue
         tiles = [old or rng.choice(alphabet) for old in tiles]
@@ -134,8 +159,9 @@ def layout(spec):
         counts = Counter(candidate.word for candidate in candidates)
         # With exactly one complete path each, every planted alternative start
         # is a genuine dead end and every last word has to reuse a found tile.
-        if counts == Counter(words):
+        if counts == expected_paths:
             return {**{key: spec[key] for key in ("id", "start", "chain", "shuffle")},
+                    **({"difficulty": grade} if grade else {}),
                     "rows": ["".join(tiles[i:i + cols]) for i in range(0, len(tiles), cols)],
                     "answers": [dict(answer, path=list(path)) for answer, path in zip(spec["answers"], paths)]}
     raise ValueError(f"{spec['id']}: pro daná slova a rozměry se nepodařilo umístit křížení a slepé cesty.")
