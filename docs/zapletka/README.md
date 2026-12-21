@@ -2,7 +2,7 @@
 
 ## Vydání
 
-Hlavní navigace používá Domů. Rozvrh je pod tlačítkem Týden v kartě Denní výzvy. Volná hra i Archiv mají vlastní dlaždici. Do premiéry se o řádek slovních her dělí Tajenka a Spojky.
+Hlavní navigace používá Domů. Rozvrh je pod tlačítkem Týden v kartě Denní výzvy. Volná hra má vlastní vstup i k rozehrané desce. Hned vedle ní zůstávají Pondělní novinky s postupem v aktuální várce, dokud zbývá některá nevyluštěná deska. Po jejím dokončení se na stejné místo vrátí Archiv. Přes Hrát je Archiv dostupný pořád. Do premiéry se o řádek slovních her dělí Tajenka a Spojky.
 
 Prvních šest Zápletek vychází 24. 12. 2026 v 00.00 v Praze. Po dvou od každé obtížnosti. Další vycházejí obden od 26. 12. do 17. 1. 2027 včetně, vždy po jedné. Střídají se Pro pokročilé, Pro mistry a Na pohodu. Každá obtížnost se vrátí za šest dní. Předchozí partie zůstávají dostupné. Změna data nepřeruší rozehranou hru.
 
