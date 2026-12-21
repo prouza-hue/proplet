@@ -23,7 +23,12 @@ assert set(source) == set(boundary["preserved"]) | {"free", "freeLevelCounts", "
 for field, expected in boundary["preserved"].items():
     assert digest(source[field]) == expected, field
 for field, expected in boundary["publicPreserved"].items():
-    assert digest(public[field]) == expected, field
+    value = public[field]
+    if field == "datedDaily":
+        # The daily extension only advances the last date in the public marker.
+        assert value["activeUntil"] == "2027-06-30"
+        value = {**value, "activeUntil": "2027-01-14"}
+    assert digest(value) == expected, field
 assert {k: v for k, v in source["mozkomorUnlock"].items() if k != "levels"} == {
     k: v for k, v in boundary["mozkomorUnlock"].items() if k != "levels"}
 assert source["mozkomorUnlock"]["levels"] == 410
