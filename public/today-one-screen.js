@@ -102,7 +102,7 @@
   const ordinaryResume=visible(freeResume)||(visible(archiveResume)&&freeResume?.dataset.diff&&!freeResume.hidden);
   const resume=!hasNews&&visible(archiveResume)?archiveResume:ordinaryResume?freeResume:null;
   const difficultyCount=document.querySelectorAll('#difficultyCards [data-play-free]').length;
-  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?text(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
+  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?separatedText(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
   complete?tiles.unshift(free):tiles.push(free);
   // Extra has its own card. On crowded days the bottom bar already opens competitions.
   const archiveTarget='#axPlayArchive [data-archive-action="open"]',archive=q(archiveTarget);
@@ -112,7 +112,7 @@
    const count=Number.isInteger(done)&&done>=0&&Number.isInteger(total)&&total>done;
    const detail=count?done+' / '+total:progress||'Hrát novinky';
    const label='Pondělní novinky. '+(progress?'Vybrat obtížnost. ':'Hrát novinky. ')+(count?done+' z '+total:progress||'');
-   tiles.push({key:'monday-five',title:'Pondělní novinky',detail,label,art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:'archive weekly'});
+   tiles.push({key:'monday-five',title:'Pondělní novinky',detail,label,choose:total>5||!!progress,art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:'archive weekly'});
   }else if(archive)tiles.push({key:'archive',title:'Archiv',detail:'800 desek',art:'/assets/archive/archive-letterpress-v2.webp',target:archiveTarget,label:'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
   const week=[...document.querySelectorAll('#dailyWeekRhythm .daily-week-day')].map(e=>({day:text(e.querySelector('b')),art:e.querySelector('.daily-week-icon')?.getAttribute('src'),extra:e.querySelector('.daily-week-special-mark')?.getAttribute('src'),active:e.classList.contains('active')}));
   const pending=[];
@@ -140,7 +140,9 @@
   if(e.dataset.signature!==signature){
    e.className=cls+(model.kind?' os-'+model.kind.replace(/ /g,' os-'):'');e.disabled=!!model.disabled;
    let label=model.label||model.title;for(const detail of [model.detail,model.reward])if(detail&&!label.includes(detail))label+='. '+detail;
-   e.setAttribute('aria-label',model.key==='monday-five'?model.label:label);e.onclick=()=>{if(unavailable(q(model.target),needsProgress))return;if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}run(model.target,needsProgress);};
+   e.setAttribute('aria-label',model.key==='monday-five'?model.label:label);
+   if(model.key==='monday-five')e.setAttribute('aria-haspopup',model.choose?'dialog':'false');
+   e.onclick=()=>{if(unavailable(q(model.target),needsProgress))return;if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}run(model.target,needsProgress);};
    const copy=make('span','os-copy');copy.append(make('strong','os-title',model.title));
    if(model.detail)copy.append(make('span','os-detail',model.detail));
    const dailyHero = model.key === 'feature' && !model.special;
