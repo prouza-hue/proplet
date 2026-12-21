@@ -67,7 +67,8 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   background:var(--td-paper);color:var(--td-ink);overflow-wrap:anywhere;
 }
 .os-tile:disabled,.os-feature:disabled{opacity:.68}
-.os-tile>.os-art,.os-feature>.os-art,#spojkyWeeklyBtn>img{display:block;flex:none;object-fit:contain;max-width:100%}
+.os-tile>.os-art,.os-feature>.os-art,.os-spojky-top>img{display:block;object-fit:contain;max-width:100%}
+.os-tile>.os-art,.os-feature>.os-art{flex:none}
 .os-tile>.os-arrow{display:none}
 .os-detail,.os-spojky-detail,.os-spojky-action,.os-spojky-done{
   font-size:.875rem;line-height:1.2;font-weight:525;color:inherit;
@@ -150,16 +151,19 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   text-align:center;gap:7px;padding:9px 4px;min-height:var(--home-short);
 }
-.os-shorts .os-art,#spojkyWeeklyBtn>img{order:-1;width:var(--home-icon);height:var(--home-icon)}
+.os-shorts .os-art,.os-spojky-top>img{order:-1;width:var(--home-icon);height:var(--home-icon)}
 .os-tile.os-zapletka>.os-art{transform:scale(1.27)}
 #oneScreenToday .os-taj-combo{min-width:0;position:relative}
 #oneScreenToday .os-taj-combo>.os-taj-calendar{width:36px;height:36px}
 #oneScreenToday .os-taj-combo .os-copy{align-items:center}
 #oneScreenToday .os-taj-combo .os-tile{padding-inline:3px}
 #oneScreenToday .os-taj-combo .os-art{transform:translateX(-7%)}
-#spojkyWeeklyBtn{gap:4px}
-#spojkyWeeklyBtn>img{margin-bottom:3px}
-#spojkyWeeklyBtn .os-spojky-action{color:inherit}
+.os-spojky-top{display:flex;align-items:center;justify-content:center;gap:4px;max-width:100%}
+.os-spojky-top>img{min-width:0}
+.os-spojky-top .os-spojky-detail{flex:none;max-width:62%}
+#spojkyWeeklyBtn[data-state=complete] .os-spojky-top{display:contents}
+#spojkyWeeklyBtn[data-state=complete] .os-spojky-detail{order:1;max-width:100%}
+#spojkyWeeklyBtn:has(.os-reward:not([hidden])) .os-spojky-action,
 #spojkyWeeklyBtn:has(.os-spojky-detail:not(:empty)) .os-spojky-action,
 #spojkyWeeklyBtn[data-state=complete] .os-spojky-action{display:none}
 .os-longs .os-tile{
@@ -263,7 +267,6 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-bonus .os-title{font-size:1.14rem}
   .os-bonus .os-copy,.os-copy,.os-spojky-copy,.os-spojky-name{gap:2px}
   .os-longs .os-art{width:34px;height:34px}
-  #spojkyWeeklyBtn>img{margin-bottom:0}
   #spojkyWeeklyBtn[data-state=complete] .os-spojky-detail{display:none}
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) #profileChip{padding-block:3px!important;min-height:44px!important}
 }
