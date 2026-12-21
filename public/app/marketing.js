@@ -215,7 +215,7 @@
     }});
   global.PropletMarketing = controller;
   const screen = () => typeof currentScreen === 'string' ? currentScreen : global.history?.state?.screen;
-  const playing = () => ['game', 'spojky'].includes(screen());
+  const playing = () => ['game', 'spojky', 'zapletka'].includes(screen());
   const gamePage = ['/', '/index.html'].includes(global.location.pathname) &&
     !(global.PROPLET_RUNTIME_META?.environment === 'preview' &&
       new URLSearchParams(global.location.search).get('ukazka') === 'posledni-tah');

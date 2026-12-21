@@ -261,8 +261,8 @@
   };
 
   const loadExtras=async()=>{
-    loadScript('/challenge-cta-v3333.js?v=growth4137r1','propletChallengeCtaV3333');
-    await loadScript('/runtime-meta.js?v=postwin4139r1','propletRuntimeMeta',{wait:true});
+    loadScript('/challenge-cta-v3333.js?v=zap4140r1','propletChallengeCtaV3333');
+    await loadScript('/runtime-meta.js?v=zap4140r1','propletRuntimeMeta',{wait:true});
     loadScript('/version.js?v=3','propletVersion');
     loadScript('/home-layout.js?v=perf4123','propletHomeLayout');
     loadScript('/ranking-polish.js?v=3','propletRankingPolish');
@@ -280,7 +280,7 @@
     loadScript('/footer-hotfix-v40120.js?v=gameplay-copy1','propletFooterHotfixV40120');
     await loadScript('/account-bonus-v3331.js?v=gameplay-copy1','propletAccountBonusV3331',{wait:true});
     await loadScript('/account-conversion-v3331.js?v=gameplay-copy1','propletAccountConversionV3331',{wait:true});
-    loadScript('/settings-ia-v40122.js?v=gameplay-copy1','propletSettingsIaV40122');
+    loadScript('/settings-ia-v40122.js?v=zap4140r1','propletSettingsIaV40122');
     loadScript('/settings-polish-v40122.js?v=gameplay-copy1','propletSettingsPolishV40122');
     await loadScript('/printshop-release-polish.js?v=press-ui4124r2','propletPrintshopReleasePolish',{wait:true});
     await loadScript('/tajenka-release-fix.js?v=game-feel1','propletTajenkaReleaseFix',{wait:true});

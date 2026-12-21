@@ -37,6 +37,7 @@ if implemented:
     assert registry["events"] == FIXTURE["events"] + list(REFERRAL_EVENT_NAMES) + list(GROWTH_EVENT_NAMES) + list(STARTER_DIAGNOSTIC_EVENT_NAMES) + [
         "entry_board_load_failed", "first_steps_v1_direct_coach", "first_steps_v1_direct_drag",
         "spojky_started", "spojky_completed",
+        "zapletka_started", "zapletka_completed",
         "free_exhausted", "archive_offer_shown", "archive_opened", "archive_selected",
         "first_steps_v1_direct_requested",
         "first_steps_v1_direct_data_ready",
@@ -94,7 +95,7 @@ from backend import analytics as product_analytics
 
 events = product_analytics.load_registry()["events"]
 assert len(FIXTURE["events"]) == 157
-assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.GROWTH_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 28
+assert len(events) == 157 + len(product_analytics.REFERRAL_EVENT_NAMES) + len(product_analytics.GROWTH_EVENT_NAMES) + len(product_analytics.STARTER_DIAGNOSTIC_EVENT_NAMES) + 30
 assert len(events) == len(set(events))
 inserted = []
 

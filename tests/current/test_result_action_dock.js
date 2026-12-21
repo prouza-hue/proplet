@@ -48,13 +48,13 @@ ctx.syncShareCtas();assert.equal(checkLayout(),actions,'repeated paint preserves
 const byline=make('div',null,'tajenka-result-source','Zdroj: muzeum');performance.after(byline);ctx.syncShareCtas();assert.equal(byline.parentElement,summary,'a source inserted by Tajenka remains visible under its title');byline.remove();
 
 ctx.currentGame={mode:'daily',finished:true,justCompleted:true};extra.classes.delete('hidden');ctx.syncShareCtas();checkLayout();
-assert.equal(extra.parentElement,actions);assert.equal(primary.parentElement,secondary);assert(primary.classList.contains('result-secondary-action'));assert.equal(primary.textContent,'Zpět na Dnes');assert.equal(menu.hidden,true);
+assert.equal(extra.parentElement,actions);assert.equal(primary.parentElement,secondary);assert(primary.classList.contains('result-secondary-action'));assert.equal(primary.textContent,'Zpět domů');assert.equal(menu.hidden,true);
 extra.onclick();primary.onclick();assert.deepEqual(calls.slice(-2),['canonical Extra','canonical menu']);
 extra.classes.add('hidden');ctx.syncShareCtas();assert.equal(primary.parentElement,actions);assert(!primary.classList.contains('result-secondary-action'));
 assert.equal(primary.textContent,'Přejít do Volné hry');assert.equal(menu.hidden,false);
 primary.onclick();assert.equal(calls.at(-1),'canonical continue');
-ctx.currentGame.isReplay=true;ctx.syncShareCtas();assert.equal(menu.hidden,true);assert.equal(primary.textContent,'Zpět na Dnes');
-ctx.currentGame={mode:'daily_special',finished:true};ctx.syncShareCtas();assert.equal(primary.onclick,nativeContinue,'Extra retains its canonical return route');assert.equal(primary.textContent,'Zpět na Dnes');
+ctx.currentGame.isReplay=true;ctx.syncShareCtas();assert.equal(menu.hidden,true);assert.equal(primary.textContent,'Zpět domů');
+ctx.currentGame={mode:'daily_special',finished:true};ctx.syncShareCtas();assert.equal(primary.onclick,nativeContinue,'Extra retains its canonical return route');assert.equal(primary.textContent,'Zpět domů');
 ctx.currentGame={mode:'free',finished:true,puzzle:{meta:{archiveExperience:true}}};primary.textContent='Další archivní deska';setXp('XP','Ověřujeme');ctx.syncShareCtas();checkLayout();
 assert.equal(primary.onclick,nativeContinue,'Archive keeps canonical continuation');assert.equal(primary.textContent,'Další archivní deska');assert.equal(menu.hidden,false);assert.equal(modal.querySelector('#winRewardValue').hidden,true);assert.equal(modal.querySelector('#winRewardStatus').textContent,'Odměnu ověřujeme.');
 setXp('+15 XP');ctx.syncShareCtas();assert.equal(modal.querySelector('#winRewardValue').textContent,'+15 XP');assert.equal(modal.querySelector('#winRewardStatus').hidden,true,'server-confirmed amount replaces pending presentation');

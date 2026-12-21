@@ -1,5 +1,5 @@
 import { bindTaps, gridFor, nonPointerClick, paintCells } from './ink.js';
-import { mountTutorial } from './tutorial.js';
+import { mountTutorial } from './tutorial.js?v=zap4140r1';
 import { mountScorecard } from './scorecard.js?v=spojky-score1';
 import { boardClock, clockLabel } from './clock.js?v=spojky-score1';
 
@@ -139,7 +139,7 @@ function button(className, text, action) {
   return element;
 }
 
-function topRow(onBack, onRules, backLabel = 'Dnes') {
+function topRow(onBack, onRules, backLabel = 'Domů') {
   const row = el('div', 'sj-top');
   const back = button('sj-back', backLabel, onBack);
   back.prepend(el('span', 'sj-back-arrow'));

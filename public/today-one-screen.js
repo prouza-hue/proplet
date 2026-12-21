@@ -1,5 +1,5 @@
-/* A separate presentation experiment. Every action delegates to its canonical
-   Proplet control; this module never starts sessions or changes player data. */
+/* Domů projects the current native controls. A game still owns its state,
+   availability, action and account recovery. */
 (()=>{
  'use strict';
  const q=s=>document.querySelector(s),visible=e=>!!e&&!e.hidden&&!e.classList.contains('hidden');
@@ -9,26 +9,45 @@
  const make=(tag,cls,copy)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(copy)e.textContent=copy;return e;};
  const unavailable=(control,needsProgress=false)=>!control||!!control.disabled||!!control.closest('[inert],[aria-busy="true"]')||(needsProgress&&document.body.classList.contains('account-progress-pending'));
  const run=(selector,needsProgress=false)=>{const control=q(selector);if(!unavailable(control,needsProgress))control.click();};
- let ready=false,raf=0,root=null,featureSlot,weekSlot,grid,notices;
+ let ready=false,raf=0,root=null,featureSlot,dailySlot,weekButton,shorts,shelves,notices;
  const buttons=new Map();
  function mount(){
   const screen=q('#screen-daily');if(!screen)return false;
   if(root?.isConnected)return true;
   root=make('div','os-today');root.id='oneScreenToday';
-  root.append(make('h1','os-sr','Dnes'));
-  const main=make('div','os-main');featureSlot=make('div','os-feature-slot');weekSlot=make('div','os-week-slot');
-  main.append(featureSlot,weekSlot);grid=make('div','os-grid');grid.setAttribute('aria-label','Další hry');notices=make('div','os-notices');
+  root.append(make('h1','os-sr','Domů'));
+  const main=make('div','os-main');
+  featureSlot=make('div','os-feature-slot');dailySlot=make('div','os-daily');main.append(featureSlot);
+  weekButton=make('button','os-week');weekButton.type='button';
+  weekButton.setAttribute('aria-label','Týdenní rozvrh výzev');
+  weekButton.setAttribute('aria-haspopup','dialog');
+  weekButton.setAttribute('aria-controls','dailyWeekDialog');
+  weekButton.title='Týdenní rozvrh výzev';
+  weekButton.onclick=()=>{
+   const control=q('#dailyWeekRhythm [role="button"]');
+   if(unavailable(weekButton)||(control&&unavailable(control)))return;
+   const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;
+   if(ui?.openWeek)ui.openWeek(weekButton);
+   else run('#dailyWeekRhythm [role="button"]');
+  };
+  const grid=make('div','os-grid');
+  shorts=make('section','os-shorts');shorts.setAttribute('aria-label','Slovní hry');
+  shelves=make('section','os-longs');shelves.setAttribute('aria-label','Další hraní');
+  grid.append(shorts,shelves);
+  notices=make('div','os-notices');
   const recovery=q('#tajenkaRecoveryNotice');if(recovery)root.append(recovery);
   root.append(main,grid,notices);screen.append(root);return true;
  }
- // Move the existing button so visual, keyboard and screen-reader order agree.
- function placeSpojky(){
-  const entry=q('#spojkyWeeklyBtn');if(!entry)return;
-  const anchor=entry.dataset.state==='complete'?notices:grid;
-  if(entry.nextElementSibling===anchor)return;
-  const focused=document.activeElement===entry;
-  root.insertBefore(entry,anchor);
-  if(focused)entry.focus({preventScroll:true});
+ // An unavailable or stale optional bundle must never prevent the regular games from rendering.
+ function zapletka(){
+  try{
+   const api=window.PropletZapletka;
+   if(typeof api?.open!=='function')return null;
+   const state=api.snapshot?.();
+   if(!state?.available)return null;
+   const detail=state.detail||(state.state==='done'?'✓ Hotovo':state.state==='started'?'Pokračovat':'Dárek pro všechny');
+   return {key:'zapletka',title:'Zápletka',detail,art:'/zapletka/kocka.svg?v=zap4140r1',kind:'zapletka',state:state.state};
+  }catch{return null;}
  }
  // Announce the December scoring change once per player on this device.
  const announcementKey='proplet.monthly.december-editions.announcement.v1';
@@ -66,49 +85,85 @@
    try{localStorage.setItem(key,'1');}catch{/* Keep the dismissal for this visit. */}
    card.remove();monthlyNotice=null;
   }
-  close.onclick=()=>{dismiss();buttons.get('team')?.focus({preventScroll:true});};
+  close.onclick=()=>{dismiss();q('.bottom-nav [data-nav="leaderboard"]')?.focus({preventScroll:true});};
   action.onclick=()=>{window.PropletMonthlyCompetition.open('2026-12','standings');dismiss();};
   card.append(art,title,close,copy,action);root.append(card);monthlyNotice=card;
  }
  function reward(e){return text(e?.querySelector('.studio-xp,.tajenka-entry-reward'));}
  function read(){
   const hero=q('#screen-daily .daily-hero'),play=q('#playDailyBtn');if(!hero||!play)return null;
-  const complete=hero.dataset.studioState==='complete'&&!hero.classList.contains('daily-special-selected');
   const daily=q('#studioDailyResult'),hasDaily=visible(daily),special=hero.classList.contains('daily-special-selected');
+  const complete=!special&&(hasDaily||hero.dataset.studioState==='complete');
   const mainAction=complete&&hasDaily?'#studioDailyResult button':'#playDailyBtn';
-  const target=q(mainAction),style=getComputedStyle(hero);
   const shortAction=complete||/výsledek/i.test(text(play))?'Výsledek':/pokračovat/i.test(text(play))?'Pokračovat':/načíst|zkusit/i.test(text(play))?'Zkusit znovu':'Hrát';
   const metrics=text(daily?.querySelector('.studio-result-metrics')).replace(/\s+·\s+/g,' - ');
   const meta=q('#dailyMeta'),metaDetails=meta?.children.length?[...meta.children].filter(e=>!e.classList.contains('studio-xp')).map(text).filter(Boolean).join(' - '):text(meta);
-  const feature={key:'feature',title:text(q('#dailyHeroTitle'))||'Denní výzva',art:q('#studioDailyArt')?.getAttribute('src'),
+  const feature={key:'feature',title:special?'Extra':text(q('#dailyHeroTitle'))||'Denní výzva',art:q('#studioDailyArt')?.getAttribute('src'),
    detail:complete?'✓ Hotovo':metaDetails,metrics:complete?metrics:'',
-   reward:complete?'':reward(q('#dailyMeta')),action:shortAction,target:mainAction,disabled:!target||!!target.disabled,
-   label:complete?'Denní výzva. Zobrazit výsledek. '+metrics:text(play),complete,special,
-   colors:['--feature','--feature-ink','--feature-muted','--feature-action'].map(k=>style.getPropertyValue(k).trim())};
+   reward:complete?'':reward(meta),action:shortAction,target:mainAction,complete,special};
+  if(feature.detail==='Dnešní výzvu se zatím nepodařilo načíst.')feature.brief='Nelze načíst';
   feature.label=[feature.title,feature.detail,feature.metrics,feature.reward,complete?'Zobrazit výsledek':text(play)].filter(Boolean).join('. ');
-  const tiles=[];
-  if(special&&hasDaily)tiles.push({key:'daily-result',title:'Denní',detail:'✓ '+(daily.dataset.primaryMetric||metrics.split(' - ')[0]||'Hotovo'),art:'/rewards/printshop/symbol-daily.svg',target:'#studioDailyResult button',label:'Zobrazit výsledek Denní výzvy. '+metrics,kind:'daily-done'});
-  else if(special)tiles.push({key:'daily-base',title:'Denní',detail:'Základní výzva',art:'/rewards/printshop/symbol-daily.svg',target:'#playDailyBtn',label:'Otevřít základní Denní výzvu',kind:'daily-choice'});
+  // Extra can own the native play button after a selection or a completed Daily.
+  // Keep the visual order stable while forwarding to the correct native action.
+  let primary=feature,bonus=null;
   const extra=q('#studioExtraCard'),tajenka=q('#tajenkaPreviewCard');
-  if(visible(extra)){const detail=reward(extra)?'':text(extra.querySelector('p')?.lastElementChild);tiles.push({key:'extra',title:'Extra',detail:/^(?:✓\s*)?(?:Hotovo|Dokončeno)$/i.test(detail)?'✓ Hotovo':detail,reward:reward(extra),art:icon(extra),target:'#studioExtraCard>button',label:'Extra. '+separatedText(extra.querySelector('p'))+'. '+text(extra.querySelector('button')),kind:'extra'});}
+  if(special){
+   bonus=feature;
+   const art='/rewards/printshop/symbol-daily.svg';
+   if(hasDaily)primary={key:'daily-result',title:'Denní výzva',art,action:'Výsledek',complete:true,detail:'✓ Hotovo',metrics,
+    target:'#studioDailyResult button',label:'Zobrazit výsledek Denní výzvy. '+metrics};
+   else{
+    let base=null,progress=false,xp=0;
+    try{
+     if(typeof dailyResultState==='function'){
+      const date=pragueDateISO();
+      base=dailyResultState(date);
+      if(base?.puzzle){
+       progress=!!savedProgressFor(base.puzzle,'daily',date);
+       if(!base.legacy)xp=pointsFor('daily',base.puzzle.difficulty,base.puzzle);
+      }
+     }
+    }catch{/* The board is still loading. */}
+    const difficulty=base?.puzzle?.difficulty;
+    primary={key:'daily-base',title:'Denní výzva',art,action:progress?'Pokračovat':'Hrát',reward:xp?'+'+xp+' XP':'',
+     detail:difficulty&&typeof DIFF!=='undefined'?DIFF[difficulty]?.label:'Základní výzva',
+     target:'#playDailyBtn',label:progress?'Pokračovat v Denní výzvě':'Otevřít základní Denní výzvu'};
+   }
+  }else if(visible(extra)){
+   const description=extra.querySelector('p'),action=text(extra.querySelector('button'));
+   const state=text(description?.lastElementChild);
+   const detail=/^(?:✓\s*)?(?:Hotovo|Dokončeno)$/i.test(state)?'✓ Hotovo':/pokračovat/i.test(action)?'Pokračovat':
+     reward(extra)?text(description?.firstElementChild):state;
+   bonus={key:'extra',title:'Extra',detail,reward:reward(extra),art:icon(extra),
+    target:'#studioExtraCard>button',label:'Extra. '+separatedText(description)+'. '+action,kind:'extra'};
+  }
+  let phrase=null;
   if(visible(tajenka)){
    const done=tajenka.classList.contains('completed'),archiveOnly=tajenka.classList.contains('tajenka-archive-only');
    const target=done?'#tajenkaPreviewCard [data-tajenka-recap]':'#tajenkaPreviewBtn';
-   tiles.push({key:'tajenka',title:archiveOnly?'Tajenky':'Tajenka',editions:!archiveOnly&&!!q('#tajenkaPreviewCard [data-tajenka-editions]'),detail:archiveOnly?'Poslední vydání':done?'✓ Hotovo':/pokračovat/i.test(text(q(target)))?'Rozehráno':'',reward:done?'':reward(tajenka),art:icon(tajenka)||'/tajenka.svg',target,label:'Tajenka. '+text(q(target)),kind:'tajenka'});
+   phrase={key:'tajenka',title:archiveOnly?'Tajenky':'Tajenka',editions:!archiveOnly&&!!q('#tajenkaPreviewCard [data-tajenka-editions]'),detail:archiveOnly?'Poslední vydání':done?'✓ Hotovo':/pokračovat/i.test(text(q(target)))?'Rozehráno':'',reward:done?'':reward(tajenka),art:icon(tajenka)||'/tajenka.svg',target,label:'Tajenka. '+text(q(target)),kind:'tajenka'};
+   if(archiveOnly)phrase.brief='Kalendář';
   }
   const archiveResume=q('#axArchiveResume'),freeResume=q('#homeResumeCard');
-  const resume=visible(archiveResume)?archiveResume:visible(freeResume)?freeResume:null;
+  // The legacy adapter hides the free resume when it has room only for Archive.
+  // Domů has two independent slots and can retain both original handlers.
+  const resume=visible(freeResume)||(visible(archiveResume)&&freeResume?.dataset.diff&&!freeResume.hidden);
   const difficultyCount=document.querySelectorAll('#difficultyCards [data-play-free]').length;
-  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?text(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
+  const free={key:'free',title:'Volná hra',detail:resume?'Rozehráno':difficultyCount?difficultyCount+' obtížností':'',
+   art:resume&&icon(freeResume)||'/difficulty/printshop/easy.webp',
+   target:resume?'#homeResumeCard':q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',
+   label:resume?'Volná hra. '+text(freeResume):'Volná hra. Vybrat obtížnost.',kind:'free'};
   const newsTarget='#todayNewContentBanner #playTodayNewContentBtn';
   const newsButton=q(newsTarget),progress=newsButton?.dataset.weeklyProgress;
   const playTile=!resume&&visible(q('#todayNewContentBanner'))&&newsButton
-   ?{key:'monday-five',title:progress?'Pondělní novinky':'Pondělní pětka',detail:progress||'Hrát novinky',label:progress?'Pondělní novinky. Vybrat obtížnost':'',art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:free.kind}
+   ?{key:'monday-five',title:'Volná hra',detail:progress?'Nové desky':'Pondělní pětka',label:'Volná hra. '+(progress?'Pondělní novinky. Vybrat obtížnost. '+progress:'Pondělní pětka. Hrát novinky.'),
+     art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:'free'}
    :free;
-  complete?tiles.unshift(playTile):tiles.push(playTile);
-  tiles.push({key:'team',title:'Soutěže',detail:'Týdenní a měsíční',art:'/assets/navigation/competitions-v1.webp',target:'.bottom-nav [data-nav="leaderboard"]',label:'Otevřít soutěže. Týdenní a měsíční soutěž.',kind:'team'});
-  if(tiles.length<4&&q('#axPlayArchive [data-archive-action="open"]'))tiles.push({key:'archive',title:'Archiv',detail:'800 desek',art:'/assets/archive/archive-letterpress-v2.webp',target:'#axPlayArchive [data-archive-action="open"]',label:'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
-  const week=[...document.querySelectorAll('#dailyWeekRhythm .daily-week-day')].map(e=>({day:text(e.querySelector('b')),art:e.querySelector('.daily-week-icon')?.getAttribute('src'),extra:e.querySelector('.daily-week-special-mark')?.getAttribute('src'),active:e.classList.contains('active')}));
+  const library=[playTile];
+  const archiveTarget='#axPlayArchive [data-archive-action="open"]',continued=visible(archiveResume);
+  if(continued||q(archiveTarget))library.push({key:'archive',title:'Archiv',detail:continued?'Rozehráno':'800 desek',
+   art:'/assets/archive/archive-letterpress-v2.webp',target:continued?'#axArchiveResume':archiveTarget,
+   label:continued?text(archiveResume):'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
   const pending=[];
   for(const s of ['#dailySyncStatus','#studioDailyResult .studio-result-sync']){
    const e=q(s);if(visible(e)&&!e.classList.contains('home-sync-benign')&&text(e)&&!/bezpečně v cloudu|je v cloudu/.test(text(e)))pending.push({key:'sync-'+s,text:text(e)});
@@ -123,32 +178,46 @@
   if(visible(q('#mozkokalypsaInvite')))pending.push({key:'playtest',title:text(q('#mkInviteTitle')),target:'#mkInviteButton'});
   // Keep the canonical recovery notice and its retry/login listeners. Hydration
   // readiness is separate from whether a game button itself has disabled set.
-  return {feature,tiles,week,pending,accountNotice:q('#screen-daily .account-progress-status')};
+  return {primary,bonus,phrase,library,pending,accountNotice:q('#screen-daily .account-progress-status')};
  }
  function image(src,cls){const img=make('img',cls);img.src=src;img.alt='';img.draggable=false;img.width=72;img.height=72;return img;}
  function button(model,cls){
-  const needsProgress=['feature','extra','tajenka','daily-result','daily-base','monday-five'].includes(model.key)||(model.key==='free'&&/^#(?:homeResumeCard|axArchiveResume)$/.test(model.target));
-  model={...model,disabled:!!model.disabled||unavailable(q(model.target),needsProgress)};
+  const isZapletka=model.key==='zapletka';
+  const needsProgress=['feature','extra','tajenka','daily-result','daily-base','monday-five','zapletka'].includes(model.key)||/^#(?:homeResumeCard|axArchiveResume)$/.test(model.target);
+  const blocked=()=>unavailable(isZapletka?root:q(model.target),needsProgress);
+  model={...model,disabled:!!model.disabled||blocked()};
   let e=buttons.get(model.key);if(!e){e=make('button');e.type='button';e.dataset.osKey=model.key;buttons.set(model.key,e);}
   const signature=JSON.stringify(model);
   if(e.dataset.signature!==signature){
    e.className=cls+(model.kind?' os-'+model.kind.replace(/ /g,' os-'):'');e.disabled=!!model.disabled;
    let label=model.label||model.title;for(const detail of [model.detail,model.reward])if(detail&&!label.includes(detail))label+='. '+detail;
-   e.setAttribute('aria-label',label);e.onclick=()=>{if(unavailable(q(model.target),needsProgress))return;if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}run(model.target,needsProgress);};
+   e.setAttribute('aria-label',label);
+   e.onclick=()=>{
+    if(blocked())return;
+    if(isZapletka){if(zapletka())window.PropletZapletka.open();return}
+    if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}
+    run(model.target,needsProgress);
+   };
    const copy=make('span','os-copy');copy.append(make('strong','os-title',model.title));
-   if(model.detail)copy.append(make('span','os-detail',model.detail));
-   const dailyHero = model.key === 'feature' && !model.special;
+   if(isZapletka&&model.detail==='Dárek pro všechny'){
+    const gift=make('span','os-detail os-gift');
+    gift.append(make('span','','Dárek'),make('span','os-gift-rest',' pro všechny'));copy.append(gift);
+   }else if(model.brief){
+    copy.append(make('span','os-detail os-full',model.detail),make('span','os-detail os-brief',model.brief));
+   }else if(model.detail)copy.append(make('span','os-detail',model.detail));
+   const dailyHero = cls==='os-feature';
    if(model.reward && !dailyHero)copy.append(make('span','os-reward',model.reward));
    const children=[copy];if(model.art)children.push(image(model.art,'os-art'));
    const arrow=make('span','os-arrow',model.action?model.action+' →':'→');arrow.setAttribute('aria-hidden','true');
    if (dailyHero) {
     const footer = make('span','os-feature-footer');
+    footer.append(arrow);
     if (model.reward) footer.append(make('span','os-reward',model.reward));
     if (model.metrics) footer.append(make('span','os-metrics',model.metrics));
-    footer.append(arrow); children.push(footer);
+    children.push(footer);
    } else children.push(arrow);
    e.replaceChildren(...children);
-   if(model.colors)model.colors.forEach((v,i)=>e.style.setProperty(['--os-feature','--os-ink','--os-muted','--os-action'][i],v));
+   if(isZapletka)e.dataset.state=model.state;
    e.classList.toggle('os-complete',!!model.complete);e.classList.toggle('os-special',!!model.special);e.dataset.signature=signature;
   }
   return e;
@@ -173,22 +242,37 @@
   for(const child of [...parent.children])if(!items.includes(child))child.remove();
   items.forEach((child,index)=>{if(parent.children[index]!==child)parent.insertBefore(child,parent.children[index]||null);});
  }
- let weekSignature='';
+ // Keep the calendar as a separate focus target inside the daily card. Only
+ // the native dialog renders the seven days, using its current Prague schedule.
+ function dailyControls(primary){
+  const control=q('#dailyWeekRhythm [role="button"]');
+  const hasWeek=!!control||!!(typeof dailySpecialUI==='function'&&dailySpecialUI()?.openWeek);
+  if(!hasWeek){reconcile(dailySlot,[button(primary,'os-feature')]);return dailySlot;}
+  const {art,...action}=primary;
+  if(weekButton.dataset.art!==(art||'')||!weekButton.children.length){
+   const label=make('span','os-week-label','Týden');
+   weekButton.replaceChildren(...(art?[image(art,'os-art'),label]:[label]));
+   weekButton.dataset.art=art||'';
+  }
+  weekButton.disabled=control?unavailable(control):false;
+  reconcile(dailySlot,[button(action,'os-feature'),weekButton]);
+  return dailySlot;
+ }
  function update(){
   raf=0;if(!ready)return;
   const model=read();if(!model||!mount())return;
-  placeSpojky();
-  reconcile(featureSlot,[button(model.feature,'os-feature')]);
-  reconcile(grid,model.tiles.map(tile));
+  const games=[dailyControls(model.primary)];
+  if(model.bonus)games.push(button(model.bonus,'os-tile os-bonus'));
+  reconcile(featureSlot,games);
+  const wordGames=[],entry=q('#spojkyWeeklyBtn'),story=zapletka();
+  if(model.phrase)wordGames.push(tile(model.phrase));
+  // Move the original Spojky button only once. Its listener, completion status
+  // and focus remain attached to the same node even when the game is finished.
+  if(entry)wordGames.push(entry);
+  if(story)wordGames.push(tile(story));
+  reconcile(shorts,wordGames);
+  reconcile(shelves,model.library.map(tile));
   updateMonthlyNotice();
-  const ws=JSON.stringify(model.week);
-  if(ws!==weekSignature){
-   weekSignature=ws;weekSlot.replaceChildren();
-   if(model.week.length){const week=make('button','os-week');week.type='button';week.setAttribute('aria-label','Týdenní rozvrh výzev. Otevřít přehled.');week.onclick=()=>{if(unavailable(q('#dailyWeekRhythm [role="button"]')))return;const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(ui?.openWeek)ui.openWeek(week);else run('#dailyWeekRhythm [role="button"]');};week.disabled=!q('#dailyWeekRhythm [role="button"]');
-    for(const d of model.week){const day=make('span','os-day'+(d.active?' current':''));if(d.active)day.setAttribute('aria-current','date');day.append(make('b','',d.day));const icons=make('span','os-day-icons');if(d.art)icons.append(image(d.art,''));if(d.extra)icons.append(image(d.extra,''));day.append(icons);week.append(day);}const active=model.week.find(d=>d.active);if(active)week.setAttribute('aria-label','Týdenní rozvrh výzev. Dnes '+active.day+'. Otevřít přehled.');weekSlot.append(week);
-   }
-  }
-  const weekButton=weekSlot.querySelector('button');if(weekButton)weekButton.disabled=unavailable(q('#dailyWeekRhythm [role="button"]'));
   const alerts=model.pending.map(n=>{if(n.target)return button(n,'os-notice');let e=buttons.get(n.key);if(!e){e=make('p','os-sync');e.setAttribute('role','status');buttons.set(n.key,e);}if(e.textContent!==n.text)e.textContent=n.text;return e;});
   if(model.accountNotice){if(model.accountNotice.style.getPropertyValue('display'))model.accountNotice.style.removeProperty('display');alerts.unshift(model.accountNotice);}
   reconcile(notices,alerts);notices.hidden=!alerts.some(visible);
@@ -209,6 +293,8 @@
  window.addEventListener('proplet-ui-ready',start,{once:true});
  document.addEventListener('proplet:screen-changed',schedule);
  document.addEventListener('proplet:account-changed',schedule);
+ document.addEventListener('proplet:zapletka-changed',schedule);
+ document.addEventListener('proplet:content-ready',schedule);
  window.addEventListener('pageshow',schedule);
  window.addEventListener('storage',event=>{if(event.key?.startsWith(announcementKey+':'))schedule();});
  window.addEventListener('resize',schedule,{passive:true});

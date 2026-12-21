@@ -16,7 +16,7 @@ function chooseProfile() {
     <h2 id="spojkyPlaytestTitle">Vyzkoušet Spojky na čas</h2>
     <p>Vytvoříme Ti testovací přezdívku. Po dohrání uvidíš svůj čas vedle dalších výsledků z náhledu.</p>
     <p class="sj-playtest-status" role="status" hidden></p>
-    <div class="sj-rule-actions"><button class="sj-primary" type="button">Hrát na čas</button><button type="button" class="sj-try-tutorial">Zpět na Dnes</button></div>
+    <div class="sj-rule-actions"><button class="sj-primary" type="button">Hrát na čas</button><button type="button" class="sj-try-tutorial">Zpět domů</button></div>
   </div>`;
   const start = dialog.querySelector('.sj-primary');
   const cancel = dialog.querySelector('.sj-try-tutorial');

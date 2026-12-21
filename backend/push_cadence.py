@@ -34,7 +34,8 @@ WITH owners AS (
     FROM owners o JOIN public.product_events e
       ON coalesce('p:' || e.player_id::text, 'a:' || e.anonymous_id) = o.actor
     WHERE e.environment='production' AND NOT e.is_test
-      AND e.event_type IN ('app_open','tajenka_started','tajenka_completed','spojky_started','spojky_completed')
+      AND e.event_type IN ('app_open','tajenka_started','tajenka_completed','spojky_started','spojky_completed',
+                           'zapletka_started','zapletka_completed')
     GROUP BY o.actor
 ), ledger AS (
     SELECT o.actor, l.subscription_id, max(l.opened_at) AS clicked,
@@ -98,10 +99,11 @@ def still_subscribed(sub, fresh, weekly):
                 and all(fresh[0].get(k) == sub.get(k) for k in ("endpoint", "auth", "p256dh")))
 
 
-def select_devices(subscriptions, activity, now, weekly):
+def select_devices(subscriptions, activity, now, weekly, *, prefer_content=False):
+    """A one-off content variant never grants the Monday exception for inactive players."""
     groups = defaultdict(list)
     for sub in subscriptions:
-        if allowed(sub, weekly):
+        if allowed(sub, weekly) or (prefer_content and allowed(sub, True)):
             groups[actor_key(sub)].append(sub)
     selected = []
     for actor, choices in groups.items():
@@ -131,7 +133,8 @@ def select_devices(subscriptions, activity, now, weekly):
         verified = state["verified"]
         known = [s for s in choices if str(s["id"]) in verified]
         if known:
-            selected.append(max(known, key=lambda s: (verified[str(s["id"])], str(s["id"]))))
+            selected.append(max(known, key=lambda s: (prefer_content and s.get("content_enabled") is True,
+                                                       verified[str(s["id"])], str(s["id"]))))
         elif not quiet and len(choices) == 1:
             selected.append(choices[0])  # first reminder for an active new subscriber
     return selected

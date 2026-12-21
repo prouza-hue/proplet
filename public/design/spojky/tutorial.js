@@ -28,7 +28,7 @@ export function mountTutorial(root, { onPlay, onBack, replay = false }) {
   const screen = element('section', 'sj-tutorial');
   const sheet = element('div', 'sj-sheet sj-lesson');
   const nav = element('div', 'sj-top');
-  const back = element('button', 'sj-back', replay ? 'Zpět do hry' : 'Dnes');
+  const back = element('button', 'sj-back', replay ? 'Zpět do hry' : 'Domů');
   back.prepend(element('span', 'sj-back-arrow'));
   const skip = element('button', 'sj-lesson-skip', 'Hrát rovnou');
   nav.append(back);

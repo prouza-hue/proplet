@@ -30,6 +30,8 @@ async function until(read, expected) {
         if (target.origin !== url) return route.abort();
         if (target.pathname === '/api/spojky') return route.fulfill({ json: { available: true, date: '2026-11-30',
           week: 1, start: '2026-11-27', end: '2026-12-06', nextStart: '2026-12-07', board } });
+        if (target.pathname === '/api/zapletka') return route.fulfill({ json: { available: false, serverToday: '2026-11-30',
+          latest: null, next: '2026-12-24', decks: { easy: [], hard: [], master: [] } } });
         if (['/api/product-event', '/api/product-events'].includes(target.pathname)) {
           const data = request.postDataJSON();
           for (const row of data.events || [data]) {
@@ -53,7 +55,12 @@ async function until(read, expected) {
       await until(() => seen, 1);
       await open();
       await page.locator('.sj-playing').waitFor();
-      await page.locator('#spojkyWeeklyBtn + .os-grid').waitFor({state:'attached'});
+      // On this pre-Christmas date Tajenka is the only preceding word game.
+      // It may be a single button or include the seven-edition picker.
+      const entrySelector = '.os-grid > .os-shorts > :is([data-os-key="tajenka"], .os-taj-combo) + #spojkyWeeklyBtn';
+      const entry = page.locator(entrySelector);
+      await entry.waitFor({ state: 'attached' });
+      const originalEntry = await entry.elementHandle();
       for (const [index, answer] of board.answers.entries()) {
         await page.locator(`.sj-playing [data-card="${index}"]`).press('Enter');
         await page.locator(`.sj-playing [data-card="${index + 1}"]`).press('Enter');
@@ -62,10 +69,13 @@ async function until(read, expected) {
       await page.locator('.sj-result').waitFor();
       await until(() => seen, 2);
       await page.locator('#screen-spojky .sj-back').click();
-      const completedEntry = page.locator('.os-grid + #spojkyWeeklyBtn[data-state=complete]');
+      const completedEntry = page.locator(entrySelector + '[data-state=complete]');
       await completedEntry.waitFor();
-      const lastTile = page.locator('.os-grid button:enabled:visible').last();
-      await lastTile.focus();
+      assert(await completedEntry.evaluate((button, original) => button === original, originalEntry),
+        'completion must retain the native entry and its keyboard handler');
+      const predecessor = page.locator('.os-shorts :is([data-os-key="tajenka"], .os-taj-calendar):enabled:visible').last();
+      await predecessor.focus();
+      assert(await predecessor.evaluate(button => button === document.activeElement));
       await page.keyboard.press('Tab');
       assert(await completedEntry.evaluate(button => button === document.activeElement));
       await page.keyboard.press('Enter');

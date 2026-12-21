@@ -12,7 +12,7 @@ from fastapi import Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 import free_expansion_push as expansion_push
 from backend.content import weekly_push_copy
-from backend import push_cadence
+from backend import push_cadence, zapletka_push
 
 try:
     from pywebpush import webpush
@@ -134,8 +134,9 @@ def install_push_diagnostics(
             pass
 
     def send_one(sub: dict, payload: dict, *, event_key: str, category: str, ttl: int, slot=None):
-        is_expansion = payload.get("campaignId") == expansion_push.CAMPAIGN_ID
-        if is_expansion and not expansion_push.in_window(now()):
+        campaign = {expansion_push.CAMPAIGN_ID: expansion_push,
+                    zapletka_push.CAMPAIGN_ID: zapletka_push}.get(payload.get("campaignId"))
+        if campaign and not campaign.in_window(now()):
             return "skippedWindow"
         # Do not let a delayed/retried Daily cron double-notify release recipients.
         if event_key == "daily:2026-10-04" and db_select(
@@ -165,12 +166,12 @@ def install_push_diagnostics(
             "keys": {"p256dh": sub.get("p256dh"), "auth": sub.get("auth")},
         }
         delivery_payload = {**payload, "deliveryId": delivery_id}
-        if is_expansion:
+        if campaign:
             current = now()
-            if not expansion_push.in_window(current):
+            if not campaign.in_window(current):
                 mark_delivery(delivery_id, "expired")
                 return "skippedWindow"
-            ttl = min(ttl, max(1, int((expansion_push.END - current).total_seconds())))
+            ttl = min(ttl, max(1, int((campaign.END - current).total_seconds())))
         try:
             webpush(
                 subscription_info=info,
@@ -273,6 +274,13 @@ def install_push_diagnostics(
                 if not push_cadence.valid_monday(batch, today_date):
                     return {"ok": False, "sent": 0, "skipped": "no-verified-edition"}
 
+        # A Thursday gift replaces only the ordinary Daily. Keep its event key
+        # and actor reservation even if an earlier/later invocation is ordinary.
+        gift_window = (vercel_env == "production" and today == zapletka_push.DAY and not batch
+                       and not tajenka_id and zapletka_push.in_window(now()))
+        if gift_window and not zapletka_push.release_ready():
+            return {"ok": False, "sent": 0, "skipped": "no-verified-edition"}
+
         if tajenka_id and not batch:
             completed = {
                 f"p:{row.get('player_id')}"
@@ -296,7 +304,7 @@ def install_push_diagnostics(
         if limited:
             try:
                 recipients = push_cadence.select_devices(
-                    subscriptions, push_cadence.read_activity(), now(), bool(batch))
+                    subscriptions, push_cadence.read_activity(), now(), bool(batch), prefer_content=gift_window)
             except Exception as exc:
                 log.warning("Morning notifications paused: %s", type(exc).__name__)
                 raise HTTPException(503, "Nelze bezpečně ověřit příjemce oznámení") from exc
@@ -338,18 +346,21 @@ def install_push_diagnostics(
                 sub = fresh[0]
             expansion_variant = (expansion_window and sub.get("content_enabled") is True
                                  and expansion_push.in_window(now()))
-            content_message = bool(batch or tajenka_id or expansion_variant)
+            gift_variant = gift_window and sub.get("content_enabled") is True
+            content_message = bool(batch or tajenka_id or expansion_variant or gift_variant)
             enabled = bool(sub.get("daily_enabled", True) or (content_message and sub.get("content_enabled", False)))
             if not enabled:
                 continue
             opted_in += 1
             actor_key = f"p:{sub['player_id']}" if sub.get("player_id") else f"a:{sub.get('anonymous_id')}"
-            if not expansion_variant and not batch and actor_key in completed:
+            if not expansion_variant and not gift_variant and not batch and actor_key in completed:
                 already_completed += 1
                 continue
             eligible += 1
             target_payload, target_category = payload, category
-            if expansion_variant:
+            if gift_variant:
+                target_payload, target_category = zapletka_push.payload(), "content"
+            elif expansion_variant:
                 target_payload, target_category = expansion_push.payload(canonical_origin), "content"
             slot = push_cadence.reservation_id(cron_secret, actor_key, today) if limited else None
             outcome = send_one(sub, target_payload, event_key=event_key, category=target_category,

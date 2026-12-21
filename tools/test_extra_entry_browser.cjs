@@ -48,7 +48,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    });
    await page.waitForFunction(()=>!document.querySelector('#winModal').classList.contains('hidden')&&!document.querySelector('#winExtraBtn').classList.contains('hidden')).catch(async error=>{console.error('Extra result diagnostics',JSON.stringify(await page.evaluate(()=>({today:pragueDateISO(),game:currentGame&&{mode:currentGame.mode,date:currentGame.dailyDate,finished:currentGame.finished,finishing:currentGame.finishing},special:dailySpecialResultState(),available:winExtraAvailable(),modal:document.querySelector('#winModal').className,button:document.querySelector('#winExtraBtn').className})),null,2));throw error;});
    assert.equal(await page.locator('#winExtraBtn').textContent(),'Hraj Extra');
-   assert.equal(await page.locator('#winPrimaryBtn').textContent(),'Zpět na Dnes');
+   assert.equal(await page.locator('#winPrimaryBtn').textContent(),'Zpět domů');
    assert.equal(await page.locator('#winExtraBtn').evaluate(el=>el.parentElement.id),'winResultActions');
    assert.equal(await page.locator('#winPrimaryBtn').evaluate(el=>el.parentElement.classList.contains('win-secondary-actions')),true,'Daily back action is secondary to Extra');
    const screenshot=`artifacts/extra-entry/${label}-daily-result.png`;await page.locator('#winModal .win-card').screenshot({path:screenshot});report.screenshots.push(screenshot);

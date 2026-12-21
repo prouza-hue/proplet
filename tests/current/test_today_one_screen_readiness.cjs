@@ -61,6 +61,29 @@ screenObserver.callback([{type:'characterData',target:{nodeType:3,parentElement:
 assert.equal(frames.length,1,'native notice text mutations remain observed');flushFrames();
 screenObserver.callback([{type:'childList',target:rendered('feature')}]);
 assert.equal(frames.length,0,'presentation-only mutations must not create a repaint loop');
+// The current Daily and its weekly dialog have independent, keyboard-reachable
+// controls. The week may arrive later than the Daily and change during hydration.
+const weekSelector='#dailyWeekRhythm [role="button"]',weekSource=new Element('button'),weekOpens=[];
+selectors.set(weekSelector,weekSource);
+context.dailySpecialUI=()=>({openWeek:from=>weekOpens.push(from)});
+const beforeWeek=played;
+repaint();
+const week=screen.querySelector('.os-week');
+assert(week&&week.type==='button'&&!week.disabled);
+assert.equal(week.getAttribute('aria-haspopup'),'dialog');
+assert.match(week.getAttribute('aria-label'),/Týdenní rozvrh/);
+assert.equal(week.parentElement,rendered('feature').parentElement,'separate sibling controls, never nested buttons');
+assert.equal(week.querySelector('.os-art').tagName,'IMG');
+assert.equal(week.querySelector('.os-art').src,art.attrs.src,'the original daily artwork belongs to the schedule');
+assert.equal(screen.querySelector('.os-day'),null,'no repeated row of weekdays on Home');
+week.click();assert.deepEqual(weekOpens,[week],'the native dialog receives its actual focus return target');
+weekSource.disabled=true;week.click();assert.equal(weekOpens.length,1,'check readiness before repaint');
+repaint();assert(week.disabled);
+selectors.delete(weekSelector);repaint();
+assert.equal(screen.querySelector('.os-week'),week,'a missing Extra schedule leaves the base weekly dialog usable');
+assert.equal(week.disabled,false);week.click();
+assert.deepEqual(weekOpens,[week,week]);assert.equal(played,beforeWeek,'reading the schedule never starts a game');
+console.log('PASS Domů keeps a single accessible week action and the native Daily icon');
 // Choosing Extra first must not strand the unfinished base Daily. Its visible
 // proxy must select the canonical base mode before using the canonical action.
 const dailyCalls=[];
@@ -91,15 +114,36 @@ assert.equal(rendered('feature').querySelector('.os-detail').textContent,'✓ Ho
 assert.equal(rendered('feature').querySelector('.os-metrics').textContent,'0:19 - 8 tahů');
 assert.match(rendered('feature').getAttribute('aria-label'),/0:19 - 8 tahů/);
 rendered('feature').click();assert.equal(openedResult,1);assert.equal(played,playsBeforeResult,'completed card never starts another game');
-// All players use the same broad entry; owning a team must not force weekly.
-const competitionNav=new Element('button'),weeklyOnly=new Element('button');let competitionEntries=0,weeklyEntries=0;
-competitionNav.onclick=()=>competitionEntries++;weeklyOnly.onclick=()=>weeklyEntries++;
-selectors.set('.bottom-nav [data-nav="leaderboard"]',competitionNav);
+// Domů leaves the single broad competition entry in the permanent bottom bar.
+// Exercise the real navigation binding so a team cannot redirect it to weekly only.
+const markup=fs.readFileSync(require.resolve('../../public/index.html'),'utf8');
+const bottomMarkup=markup.match(/<nav class="bottom-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+assert(bottomMarkup,'the main navigation is present');
+assert.match(bottomMarkup,/<button\b[^>]*data-nav="daily"[^>]*>[\s\S]*?<small>Domů<\/small>/);
+assert.equal(screen.querySelector('.os-sr').textContent,'Domů');
+const competitionButtons=bottomMarkup.match(/<button\b[^>]*data-nav="leaderboard"[^>]*>[\s\S]*?<\/button>/g)||[];
+assert.equal(competitionButtons.length,1);assert.match(competitionButtons[0],/<small>Soutěže<\/small>/);
+const bottomNav=new Element('nav'),competitionNav=new Element('button'),weeklyOnly=new Element('button');
+bottomNav.className='bottom-nav';competitionNav.dataset.nav='leaderboard';bottomNav.append(competitionNav);body.append(bottomNav);
+const competitionSelector='.bottom-nav [data-nav="leaderboard"]';
+selectors.set(competitionSelector,competitionNav);
+let competitionEntries=0,weeklyEntries=0;
+weeklyOnly.onclick=()=>weeklyEntries++;
+competitionNav.addEventListener=(type,listener)=>{assert.equal(type,'click');competitionNav.onclick=listener;};
+const navBinding=fs.readFileSync(require.resolve('../../public/app.js'),'utf8').match(/\$\$\('\[data-nav\]'\)\.forEach\([^;\n]+;/)?.[0];
+assert(navBinding,'bottom navigation handler');
+vm.runInNewContext(navBinding,{
+ $$:selector=>{assert.equal(selector,'[data-nav]');return [competitionNav];},
+ rankingsOrchestration:()=>({openLastView:()=>competitionEntries++}),
+ nav:()=>assert.fail('Soutěže must restore the full competition view'),
+});
 for(const teamMember of [false,true]){
  if(teamMember)selectors.set('#axHomeCompetitions .ax-card-action',weeklyOnly);else selectors.delete('#axHomeCompetitions .ax-card-action');
- repaint();rendered('team').click();
- assert.equal(rendered('team').querySelector('.os-title').textContent,'Soutěže');
- assert.equal(rendered('team').querySelector('.os-detail').textContent,'Týdenní a měsíční');
+ repaint();
+ assert.equal(rendered('team'),undefined,'no duplicate competition tile');
+ assert.doesNotMatch(screen.querySelector('.os-grid').textContent,/Soutěže/);
+ assert.equal(competitionNav.parentElement,bottomNav);assert(!competitionNav.hidden&&!competitionNav.disabled);
+ document.querySelector(competitionSelector).click();
 }
 assert.equal(competitionEntries,2);assert.equal(weeklyEntries,0);
 console.log('PASS one-screen readiness: guarded native actions, separate accessible result metrics, and completed Extra label');
@@ -109,6 +153,27 @@ const tajenka=new Element(),tajenkaPlay=new Element('button'),tajenkaRecap=new E
 for(const state of [{daily:'before',special:false,done:false},{daily:'before',special:true,done:false},{daily:'complete',special:true,done:true},{daily:'complete',special:false,done:true}]){hero.dataset.studioState=state.daily;hero.classList.toggle('daily-special-selected',state.special);tajenka.classList.toggle('completed',state.done);extra.hidden=false;repaint();assert(rendered('tajenka'),'Today retains Tajenka with Extra, free resume and completed variants');rendered('tajenka').click();}
 assert.equal(tajenkaActions,4,'all variants keep their native start/resume/result target');
 console.log('PASS Today Tajenka remains reachable with Extra, resume and all-complete layouts');
+
+// The optional third game may arrive after Domů mounts. A completed Spojky
+// entry keeps its original listener and position between both neighbours.
+const spojky=new Element('button');spojky.id='spojkyWeeklyBtn';spojky.dataset.osKey='spojky';spojky.dataset.state='started';
+let spojkyOpens=0,storyOpens=0;
+spojky.onclick=()=>spojkyOpens++;screen.append(spojky);repaint();
+const shorts=screen.querySelector('.os-shorts');
+assert.deepEqual(shorts.children.map(node=>node.dataset.osKey),['tajenka','spojky']);
+context.window.PropletZapletka={snapshot:()=>({available:true,state:'new'}),open:()=>storyOpens++};
+listeners['proplet:zapletka-changed']();flushFrames();
+const checkShorts=()=>{
+ assert.deepEqual(shorts.children.map(node=>node.dataset.osKey),['tajenka','spojky','zapletka']);
+ assert.equal(shorts.children[1],spojky);assert(!spojky.hidden&&!spojky.disabled);
+};
+checkShorts();rendered('spojky').click();assert.equal(spojkyOpens,1);
+spojky.dataset.state='complete';
+screenObserver.callback([{type:'attributes',attributeName:'data-state',target:spojky}]);flushFrames();
+checkShorts();assert.equal(rendered('spojky').dataset.state,'complete');
+rendered('spojky').click();assert.equal(spojkyOpens,2);
+rendered('zapletka').click();assert.equal(storyOpens,1);
+console.log('PASS Today keeps the original Spojky between Tajenka and Zápletka after completion');
 
 // Account hydration can publish or retire the weekly entry while Today stays open.
 const newsBanner=new Element(),newsAction=new Element('button');
@@ -158,9 +223,9 @@ const fridayNotice=cta(),ctaRoot=fridayNotice.parentElement;
 assert(ctaRoot.children.indexOf(fridayNotice)>ctaRoot.children.indexOf(screen.querySelector('.os-grid')));
 assert.match(cta().querySelector('.mc-copy').innerHTML,/Od pondělí 14. prosince/);
 repaint();assert.equal(cta(),fridayNotice,'ordinary Today renders must preserve keyboard focus');
-let focusOptions;rendered('team').focus=options=>focusOptions=options;
+let focusOptions;competitionNav.focus=options=>{document.activeElement=competitionNav;focusOptions=options;};
 fridayNotice.querySelector('.mc-dismiss').click();repaint();
-assert.equal(cta(),null);assert.equal(focusOptions.preventScroll,true);assert.equal(monthlyRoutes.length,0);
+assert.equal(cta(),null);assert.equal(document.activeElement,competitionNav);assert.equal(focusOptions.preventScroll,true);assert.equal(monthlyRoutes.length,0);
 announcementPlayer='other';listeners['proplet:account-changed']();flushFrames();
 assert(cta(),'guest dismissal must not hide a different player’s notice');
 announcementDay='2026-12-14';repaint();

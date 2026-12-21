@@ -57,7 +57,7 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
     document:{createElement:()=>host,querySelector:s=>s==='.app-footer'?{before(){}}:{classList:{add(){}}},addEventListener:(n,f)=>documentEvents.set(n,f)},
     window:{setTimeout:()=>1,clearTimeout(){},PropletRankings:{mountViewNavigation(){}},addEventListener:(n,f)=>windowEvents.set(n,f)}};
   vm.runInNewContext(source,context);
-  return {context,root,nodes,pending,calls,navs,detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),ready:()=>documentEvents.get('proplet:ready')?.(),resumeAt:when=>{clock=when;documentEvents.get('visibilitychange')?.();},setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
+  return {context,root,nodes,pending,calls,navs,dispatch:(name,detail)=>documentEvents.get(name)?.({detail}),detailWrites:()=>detailWrites,open:()=>context.window.PropletMonthlyCompetition.open(),ready:()=>documentEvents.get('proplet:ready')?.(),resumeAt:when=>{clock=when;documentEvents.get('visibilitychange')?.();},setProfile:p=>{profile=p;documentEvents.get('proplet:account-changed')?.();},click:attribute=>rootEvents.get('click')({target:{closest:()=>({hasAttribute:n=>n===attribute})}}),clickData:dataset=>{const button={...element(),dataset,hasAttribute:()=>false};rootEvents.get('click')({target:{closest:()=>button}});return button;},content:()=>nodes.get('#content').innerHTML};
 }
 (async()=>{
   // Browsing competition views must not leave a launch instruction behind for refresh.
@@ -152,6 +152,76 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
   assert.match(editions.content(),/Dvě ze tří/);
   editions.click('data-retry');editions.pending.at(-1).resolve({...receipt,competitionDate:'2026-12-10',me:null});await tick();
   assert.match(editions.content(),/Od 14. prosince/);assert.doesNotMatch(editions.content(),/data-open-today|Předběžně \+/);
+  // A device clock alone may not reveal the Christmas rules. The December
+  // ledger explicitly publishes the new rate. A cached page must refresh once.
+  const christmas=fixture('',true,'2026-12-24T11:00:00Z');
+  christmas.setProfile({id:'mine',token:'fixture-only'});
+  const rates={tajenka:20,spojky:35,daily_special:45};
+  const oldLimits={editionRates:rates,editionMax:1060,totalMax:3650};
+  const newLimits={...oldLimits,editionRates:{...rates,zapletka:20},editionMax:1240,totalMax:3830};
+  const early={...receipt,competitionDate:'2026-12-23',scoring:oldLimits};
+  const released={...receipt,competitionDate:'2026-12-24',scoring:newLimits,
+    me:{rank:3,points:195,dailyPoints:0,otherPoints:75,otherEarnedXp:900,editionPoints:120,stampPoints:0,featurePoints:0,
+        decemberRounds:[{round:1},{round:2,stampedModes:[],editionCounts:{zapletka:6}}]}};
+  const asText=f=>f.content().replace(/\u00a0/g,' ');
+  const stampsOf=f=>asText(f).match(/<section class="edition-sheet edition-round"[\s\S]*?<\/section>/)?.[0]||'';
+  christmas.open();christmas.pending[0].resolve(early);await tick();
+  assert.doesNotMatch(asText(christmas),/Zápletk|1 240|3 830/);
+  assert.match(asText(christmas),/1 060 bodů/);
+  assert.match(asText(christmas),/3 650 bodů/);
+  christmas.context.window.PropletZapletka={available:()=>true};
+  christmas.context.nav('daily');
+  christmas.dispatch('proplet:zapletka-calendar');await tick();
+  assert.equal(christmas.calls.length,1,'no hidden standings refresh');
+  christmas.open();assert.equal(christmas.calls.length,2);
+  christmas.pending.at(-1).resolve(released);await tick();
+  assert.match(asText(christmas),/Zápletka \(6 × 20\)/);
+  assert.match(asText(christmas),/Nová vydání<\/dt><dd>120 <small>\/ 1 240/);
+  assert.match(asText(christmas),/3 830 bodů/);
+  assert.match(asText(christmas),/100 XP.*150 XP.*200 XP/);
+  assert.match(asText(christmas),/180 bodů/);
+  assert.match(asText(christmas),/Hraješ bez připojení\?.*lednového Dalšího hraní/);
+  assert.equal((stampsOf(christmas).match(/class="edition-stamp"/g)||[]).length,3);
+  assert.match(stampsOf(christmas),/Tajenka \+20.*Spojky \+35.*Extra \+45/);
+  assert.match(stampsOf(christmas),/Hra týdne <strong>Extra/);
+  assert.doesNotMatch(stampsOf(christmas),/Zápletk|stamped"/);
+  // Never project an unconfirmed local result, a different owner's result,
+  // or multiple reads for the same batch of server receipts.
+  christmas.context.playerScope=()=> 'mine';
+  christmas.context.window.PropletZapletkaAwards={read:(_,id)=>({state:id==='queued'?'pending':'confirmed'})};
+  const award=(owner,boardId)=>christmas.dispatch('proplet:zapletka-award',{owner,boardId});
+  award('other','foreign');award('mine','queued');await tick();
+  assert.equal(christmas.calls.length,2);
+  christmas.clickData({monthlyPanel:'awards'});await tick();
+  award('mine','new-one');award('mine','new-two');await tick();
+  assert.equal(christmas.calls.length,2,'the gallery is not the standings');
+  christmas.clickData({monthlyPanel:'standings'});await tick();
+  assert.equal(christmas.calls.length,3);
+  const completedDecember={...released,competitionDate:'2026-12-31',me:{...released.me,points:292.5,
+    editionPoints:180,otherEarnedXp:1350,otherPoints:112.5,decemberRounds:[
+      {round:2,editionCounts:{zapletka:7}},{round:3,editionCounts:{zapletka:2}}]}};
+  christmas.pending.at(-1).resolve(completedDecember);await tick();
+  assert.match(asText(christmas),/Zápletka \(9 × 20\).*21.–27. prosince · 7 × 20.*28.–31. prosince · 2 × 20.*180 bodů/);
+  assert.match(asText(christmas),/Další hraní<\/dt><dd>112,5 /);
+  assert.match(stampsOf(christmas),/Hra týdne <strong>Tajenka/);
+  assert.doesNotMatch(stampsOf(christmas),/Zápletk/);
+  award('mine','new-one');award('mine','new-two');await tick();
+  assert.equal(christmas.calls.length,3,'no second request for the same confirmation');
+  award('mine','new-three');award('mine','new-four');await tick();
+  assert.equal(christmas.calls.length,4,'a single visible refresh covers simultaneous receipts');
+  christmas.pending.at(-1).resolve({...completedDecember,competitionDate:'2027-01-02',status:'provisional',
+    closesAt:'2027-01-02T23:00:00Z'});await tick();
+  assert.match(asText(christmas),/U Zápletky platí pro prosincové vydání jen výhry potvrzené do konce prosince/);
+  assert.match(asText(christmas),/Zápletka \(9 × 20\)/,'the archived December award is still visible in January');
+  const stale=fixture('',true,'2026-12-25T10:00:00Z');stale.open();
+  stale.pending[0].resolve({...early,competitionDate:'2026-12-25',me:null});await tick();
+  assert.doesNotMatch(asText(stale),/Zápletk|1 240|3 830/,'an older server has no Christmas rate');
+  stale.click('data-retry');stale.pending.at(-1).resolve({...early,scoring:newLimits,me:null});await tick();
+  assert.doesNotMatch(asText(stale),/Zápletk|1 240|3 830/,'the December 23 calendar cannot reveal the gift');
+  stale.click('data-retry');stale.pending.at(-1).resolve({...released,me:null});await tick();
+  assert.match(asText(stale),/Zápletka od 24. prosince/);
+  assert.doesNotMatch(asText(stale),/Moje dohraná vydání/);
+  console.log('PASS Christmas publication boundary, private receipts, three stamp modes and confirmed award invalidation');
   const archiveLink=fixture('?open=monthly&month=2026-11',true,'2026-12-11T12:00:00Z');
   archiveLink.ready();
   assert.match(archiveLink.calls.at(-1).url,/month=2026-11/,'an archive link loads the selected standings directly');
@@ -164,6 +234,7 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
   assert.match(editions.content(),/data-award-month="2026-11"/,'archived podium awards remain available from the leaderboard');
   assert.match(editions.content(),/20 s jednou/,'the sealed November rule curve is retained');
   assert.doesNotMatch(editions.content(),/Dvě ze tří|Hra týdne|Pravidla prosincové soutěže/);
+  assert.doesNotMatch(editions.content(),/Zápletk/,'November retains only its own game rules');
   editions.clickData({monthlyPanel:'awards'});await tick();
   assert.match(editions.content(),/Král listopadu/);
   assert.doesNotMatch(editions.content(),/Král prosince/);
@@ -177,6 +248,8 @@ function fixture(search='',catalogAvailable=true,now='2026-11-02T12:00:00Z',cata
   const unpublished=fixture('',true,januaryDate,throughDecember);
   unpublished.open();assert.match(unpublished.calls[0].url,/month=2027-01/);
   unpublished.pending[0].resolve(januaryState);await tick();
+  assert.match(unpublished.content(),/První výhra v Zápletce/);
+  assert.doesNotMatch(unpublished.content(),/Zápletka od 24|1.240 bodů|3.830 bodů|devíti prosincových/);
   assert.match(unpublished.content(),/Šípkový čaj/,'the standings work before the new artwork is published');
   assert.doesNotMatch(unpublished.content(),/Dvě ze tří|Hra týdne/);
   unpublished.clickData({monthlyPanel:'awards'});await tick();

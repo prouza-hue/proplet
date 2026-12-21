@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.9-postwin4139r1';
+const APP_PREVIEW_RELEASE='proplet-v4.14.0-zap4140r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -554,7 +554,7 @@ function rankingsOrchestration(){
   $,$$,api,pragueDateISO,ensureRankingProfileState,getProfile,updateAccountProfile,
   esc,countCz,levelFor,fmtTime,adjustAccountRankingData:data=>window.PROPLET_ACCOUNT_BONUS_API?.adjustRankingData?.(data)||data,
   nav,openProfileModal,openTeamMembershipModal,openFamilyLeagueModal,showToast,
-  canShowRankingPrivacyNotice:()=>{if(window.PropletFirstSteps?.quiet())return false;const stats=effectiveStats();return (stats.totalCompleted>0||stats.tajenkaCompleted>0)&&currentScreen!=='game'&&currentScreen!=='spojky'&&!document.querySelector('.modal:not(.hidden)')},
+  canShowRankingPrivacyNotice:()=>{if(window.PropletFirstSteps?.quiet())return false;const stats=effectiveStats();return (stats.totalCompleted>0||stats.tajenkaCompleted>0)&&currentScreen!=='game'&&currentScreen!=='spojky'&&currentScreen!=='zapletka'&&!document.querySelector('.modal:not(.hidden)')},
  });
  return rankingsOrchestrationController;
 }
@@ -720,7 +720,7 @@ function adoptGuestData(profileId){
   try{const gq=JSON.parse(localStorage.getItem(guestQueueKey)||'[]'),pq=JSON.parse(localStorage.getItem(playerQueueKey)||'[]');const ids=new Set(pq.map(r=>r.attemptId||`${r.challengeKey}:${r.completedAt}`));for(const r of gq){const id=r.attemptId||`${r.challengeKey}:${r.completedAt}`;if(!ids.has(id)){pq.push(r);ids.add(id)}}localStorage.setItem(playerQueueKey,JSON.stringify(pq))}catch{}
   localStorage.removeItem(guestStateKey);localStorage.removeItem(guestQueueKey);
  }
- adoptGuestTajenkaData(profileId);window.PropletArchiveExperience?.adoptGuest(profileId);window.PropletSpojky?.adoptGuest(profileId);
+ adoptGuestTajenkaData(profileId);window.PropletArchiveExperience?.adoptGuest(profileId);window.PropletSpojky?.adoptGuest(profileId);window.PropletZapletka?.adoptGuest(profileId);window.PropletZapletkaLaunch?.adoptGuest(profileId);window.PropletZapletkaAwards?.adoptGuest(profileId);
 }
 const THEME_MODES=new Set(['auto','light','dark']);
 const THEME_COLORS={light:'#6c5ce7',dark:'#111019'};
@@ -951,13 +951,13 @@ function calcStreak(dateStrings){const set=new Set(dateStrings);if(!set.size)ret
 function calcLongest(dateStrings){const arr=[...new Set(dateStrings)].sort();let best=0,cur=0,prev=null;for(const s of arr){const d=Date.parse(`${s}T12:00:00Z`);cur=prev!==null&&d-prev===86400000?cur+1:1;best=Math.max(best,cur);prev=d}return best}
 function levelFor(points){let i=0;for(let n=0;n<LEVELS.length;n++)if(points>=LEVELS[n].xp)i=n;const current=LEVELS[i],next=LEVELS[i+1]||null;const pct=next?Math.max(0,Math.min(100,((points-current.xp)/(next.xp-current.xp))*100)):100;return {index:i+1,current,next,pct}}
 
-const ROUTE_SCREENS=new Set(['daily','free','leaderboard','profile','game','spojky']);
+const ROUTE_SCREENS=new Set(['daily','free','leaderboard','profile','game','spojky','zapletka']);
 // v3.21.3 — orientation is responsive-only; it never blocks or pauses play.
 function applyScreen(screen){
  screen=ROUTE_SCREENS.has(screen)?screen:'daily';const prev=currentScreen;
  if(prev==='game'&&screen!=='game'){if(!currentGame?.finished)trackStarterPhase(currentGame?.starterTrace,'left','navigation');releaseGameWakeLock();pauseGameClock('menu');if(currentGame?.mode!=='rescue'){saveGameProgress();sendAttemptCheckpoint('leave')}trackTajenkaAbandon();stopTimer()}
  currentScreen=screen;$$('.screen').forEach(x=>x.classList.remove('active'));$(`#screen-${screen}`).classList.add('active');
- const playing=screen==='game'||screen==='spojky';
+ const playing=screen==='game'||screen==='spojky'||screen==='zapletka';
  document.body.classList.toggle('playing',playing);$$('.bottom-nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===(screen==='archive'?'free':screen)));$('.bottom-nav').classList.toggle('hidden',playing);
  if(screen==='daily'){renderDaily();refreshRescueStatus()}if(screen==='free'){renderFree();if(prev!==screen)refreshFreeOrder()}if(screen==='leaderboard')renderLeaderboard();if(screen==='profile')renderProfile({focusRoadmap:prev!=='profile'});if(screen==='game')requestAnimationFrame(fitGameBoard);else window.scrollTo({top:0,behavior:'instant'});
  globalThis.PropletArchiveExperience?.screen(screen,prev);
@@ -968,6 +968,7 @@ function applyScreen(screen){
 }
 function nav(screen,{replace=false,fromPop=false}={}){
  screen=ROUTE_SCREENS.has(screen)?screen:'daily';
+ if(screen==='zapletka'&&!window.PropletZapletka)screen='daily';
  if(screen==='spojky'&&!window.PropletSpojky?.available()&&spojkyScorePreviewRoute(new URLSearchParams(location.search))!=='sample')screen='daily';
  if(!fromPop&&screen!==currentScreen){const state={proplet:true,screen};if(replace)history.replaceState(state,'',location.href);else history.pushState(state,'',location.href)}
  applyScreen(screen);
@@ -977,11 +978,16 @@ function initNavigation(){
  const initial='daily';
  history.replaceState({proplet:true,screen:initial},'',location.href);applyScreen(initial);
  async function handleBack(e){
+  if(currentScreen==='zapletka'&&window.PropletZapletka?.back()){
+   if(e)history.pushState({proplet:true,screen:'zapletka'},'',location.href);
+   return
+  }
   const modal=openTransientModal();
   if(modal){
    if(modal.id==='friendModal')window.PropletFriendRound?.close();
    else if(modal.id==='tajenkaEditionsDialog')window.PropletDailyTajenka.close();
    else if(modal.id==='weeklyDifficultyDialog'||modal.id==='spojkyPoll')modal.close();
+   else if(modal.id==='zapletkaLaunch')window.PropletZapletkaLaunch?.close();
    else if(modal.id==='freeExpansionRelease')window.PropletFreeExpansionRelease?.close();
    else if(currentScreen==='spojky'&&modal.matches?.('.sj-dialog[open]'))modal.close();
    else if(modal.id==='winModal'&&(window.PropletDailyTajenka?.isReview()||tajenkaRecapOpen&&tajenkaRecapFromEditions))await closeWinAndContinue();
@@ -1037,8 +1043,8 @@ function bindPwaBack(dismissModal){
  syncWatcher();
 }
 function transientModals(){return ['friendModal','archiveExperienceModal','tajenkaRulesModal','winModal','accountNudgeModal','progressGuardModal','pushNudgeModal','installNudgeModal','profileModal','teamMembershipModal','passwordModal','hintModal','supportModeModal','helperOfferModal','rescueOfferModal','onboardingModal','wordReportModal','validWordFailsafeModal','playedLevelsModal','levelDetailModal','mk100LaunchPreview','freeRefreshAnnouncement','dailyExtraIntro'].map(id=>document.getElementById(id)).filter(Boolean)}
-function openTransientModal(){return document.querySelector('#spojkyPoll[open]')||document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||document.querySelector('#weeklyDifficultyDialog[open],#freeExpansionRelease[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
-function closeTransientModals(){document.querySelector('#weeklyDifficultyDialog[open]')?.close();window.PropletFreeExpansionRelease?.close();window.PropletDailyTajenka?.close();globalThis.PropletArchiveExperience?.closeModal();window.PropletAchievementDetails?.close();window.PropletRefreshRelease?.close();window.PropletContentRelease?.close();if(typeof dailySpecialUIController!=='undefined')dailySpecialUIController?.closeIntro();transientModals().forEach(el=>el.classList.add('hidden'))}
+function openTransientModal(){return window.PropletZapletka?.modal()||document.querySelector('#zapletkaLaunch[open]')||document.querySelector('#spojkyPoll[open]')||document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||document.querySelector('#weeklyDifficultyDialog[open],#freeExpansionRelease[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
+function closeTransientModals(){window.PropletZapletka?.closeModal();window.PropletZapletkaLaunch?.close(false);document.querySelector('#weeklyDifficultyDialog[open]')?.close();window.PropletFreeExpansionRelease?.close();window.PropletDailyTajenka?.close();globalThis.PropletArchiveExperience?.closeModal();window.PropletAchievementDetails?.close();window.PropletRefreshRelease?.close();window.PropletContentRelease?.close();if(typeof dailySpecialUIController!=='undefined')dailySpecialUIController?.closeIntro();transientModals().forEach(el=>el.classList.add('hidden'))}
 function goBackFromGame(){
  if(currentScreen!=='game')return;
  if(currentGame?.mode!=='rescue')saveGameProgress();hideGameUndo();stopTimer();
@@ -1740,7 +1746,7 @@ async function finishTajenkaGame(g){
  trackProductEvent('tajenka_completed');
  await sleep(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?220:760);
  if(currentGame!==g||currentScreen!=='game'||g.tajenkaScope&&g.tajenkaScope!==playerScope())return;
- $('#screen-game').classList.add('tajenka-mode');$('#winModal').classList.remove('starter-win','hidden');$('#levelLeaderboardBox')?.classList.add('hidden');$('#winAccountBtn')?.classList.add('hidden');renderWinBadges();$('#winFeedback')?.classList.add('hidden');$('#winDetails')?.classList.add('hidden');$('#winBadge').textContent='✦';$('#winTitle').textContent='Tajenka odhalena!';$('#winPraise').classList.add('hidden');$('#winText').textContent=`${fmtTime(g.elapsedMs)} - ${countCz(g.moves,'tah','tahy','tahů')}, Tajenka`;setWinXpDisplay(rewardXp?`+${rewardXp} XP (jednou za tuto Tajenku)`:'Znovu bez dalších XP');$('#winClean').classList.remove('hidden','hinted');$('#winClean').textContent='Bonus bez žebříčku';const phrase=$('#tajenkaWinPhrase'),words=tajenkaPhraseWords(g.puzzle);if(phrase){phrase.classList.remove('hidden');phrase.innerHTML=`<strong>${esc(g.puzzle.tajenka.phrase)}</strong><small>${countCz(words.length,'nalezené slovo','nalezená slova','nalezených slov')}</small>`}$('#winWords').innerHTML='';$('#winReplayBtn').classList.add('hidden');$('#winShareBtn').classList.add('hidden');$('#winMenuBtn').classList.add('hidden');$('#winPrimaryBtn').classList.remove('hidden');$('#winPrimaryBtn').textContent='Zpět na Dnes';confetti();fx('win');renderTajenkaEntry();
+ $('#screen-game').classList.add('tajenka-mode');$('#winModal').classList.remove('starter-win','hidden');$('#levelLeaderboardBox')?.classList.add('hidden');$('#winAccountBtn')?.classList.add('hidden');renderWinBadges();$('#winFeedback')?.classList.add('hidden');$('#winDetails')?.classList.add('hidden');$('#winBadge').textContent='✦';$('#winTitle').textContent='Tajenka odhalena!';$('#winPraise').classList.add('hidden');$('#winText').textContent=`${fmtTime(g.elapsedMs)} - ${countCz(g.moves,'tah','tahy','tahů')}, Tajenka`;setWinXpDisplay(rewardXp?`+${rewardXp} XP (jednou za tuto Tajenku)`:'Znovu bez dalších XP');$('#winClean').classList.remove('hidden','hinted');$('#winClean').textContent='Bonus bez žebříčku';const phrase=$('#tajenkaWinPhrase'),words=tajenkaPhraseWords(g.puzzle);if(phrase){phrase.classList.remove('hidden');phrase.innerHTML=`<strong>${esc(g.puzzle.tajenka.phrase)}</strong><small>${countCz(words.length,'nalezené slovo','nalezená slova','nalezených slov')}</small>`}$('#winWords').innerHTML='';$('#winReplayBtn').classList.add('hidden');$('#winShareBtn').classList.add('hidden');$('#winMenuBtn').classList.add('hidden');$('#winPrimaryBtn').classList.remove('hidden');$('#winPrimaryBtn').textContent='Zpět domů';confetti();fx('win');renderTajenkaEntry();
 }
 function retryPendingFinish(g){
  clearTimeout(g.finishRetryTimer);
@@ -1797,7 +1803,7 @@ async function finishGame(){
  const celebratedMk=newAchievements.filter(a=>a.group==='mozkokalypsa').map(a=>a.id);
  positionWinBadges();
  if(celebratedMk.length&&!g.postStarterWarmup){const latest=getState();latest.mozkokalypsaCelebrated=[...new Set([...(Array.isArray(latest.mozkokalypsaCelebrated)?latest.mozkokalypsaCelebrated:[]),...celebratedMk])];saveState(latest)}
- configureWinReplay(g.mode,g.dailyDate,rec);$('#winShareBtn').classList.toggle('hidden',!!g.postStarterWarmup);$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent=g.postStarterWarmup?'Zůstat ve Volné hře':(g.mode==='daily'||g.mode==='daily_special')?'← Dnes':'← Menu';$('#winPrimaryBtn').textContent=g.postStarterWarmup?'☀️ Jdu na dnešní výzvu':g.mode==='daily_special'?'Zpět na Dnes':g.mode==='daily'?'Vybrat další hru':g.mode==='free'&&g.contentBatchId?weeklyResultAction(g):'Hraj další úroveň';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();confetti();fx('win');renderDaily();renderFree();renderProfile();
+ configureWinReplay(g.mode,g.dailyDate,rec);$('#winShareBtn').classList.toggle('hidden',!!g.postStarterWarmup);$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent=g.postStarterWarmup?'Zůstat ve Volné hře':(g.mode==='daily'||g.mode==='daily_special')?'← Domů':'← Menu';$('#winPrimaryBtn').textContent=g.postStarterWarmup?'☀️ Jdu na dnešní výzvu':g.mode==='daily_special'?'Zpět domů':g.mode==='daily'?'Vybrat další hru':g.mode==='free'&&g.contentBatchId?weeklyResultAction(g):'Hraj další úroveň';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();confetti();fx('win');renderDaily();renderFree();renderProfile();
  if(g.puzzle?.meta?.archiveExperience){
   if(getProfile()?.token)syncQueue({announce:false,waitForProfile:false}).catch(()=>{});
  }else if(g.mode==='free'&&!g.postStarterWarmup){
@@ -1868,7 +1874,7 @@ function progressGuardLastPromptAt(){
 }
 function canOfferProgressGuard(source){
  if(window.PropletFirstSteps?.quiet())return false;
- if(getProfile()?.token||completedGameCount()<1||currentScreen==='game'||currentScreen==='spojky'||openTransientModal())return false;
+ if(getProfile()?.token||completedGameCount()<1||currentScreen==='game'||currentScreen==='spojky'||currentScreen==='zapletka'||openTransientModal())return false;
  if(source==='desktop'&&progressGuardHasCoarsePointer())return false;
  if(source==='mobile'&&!progressGuardHasCoarsePointer())return false;
  const last=progressGuardLastPromptAt();return !last||Date.now()-last>=PROGRESS_GUARD_COOLDOWN_MS;
@@ -1938,7 +1944,7 @@ async function showDailyResult(date,rec,mode='daily'){
  const tajenkaWin=$('#tajenkaWinPhrase');if(tajenkaWin){tajenkaWin.classList.add('hidden');tajenkaWin.innerHTML=''}$('#screen-game')?.classList.remove('tajenka-mode','starter-mode','rescue-mode');$('#winModal')?.classList.remove('starter-win');$('#starterHardActions')?.classList.add('hidden');$('#winDetails')?.classList.remove('hidden');$('#winFeedback')?.classList.remove('hidden');
  $('#winBadge').textContent=mode==='daily_special'?'✦':'☀️';renderCompletionPraise(p.difficulty,rec);$('#winText').textContent=`${fmtTime(rec.elapsedMs)} - ${countCz(rec.moves,'tah','tahy','tahů')}, ${DIFF[p.difficulty].label}${mode==='daily_special'?' (speciál)':''}`;renderRunWinXp(currentGame);const wc=$('#winClean');wc.classList.remove('hidden','hinted');wc.textContent=resultHintLabel(rec)||'Výsledek z předchozího postupu';
  $('#winWords').innerHTML=p.answers.map((a,i)=>`<span class="win-word" style="--word-color:${COLORS[i%COLORS.length]};background:color-mix(in srgb,${COLORS[i%COLORS.length]} 55%,white)">${a.word}</span>`).join('');
- renderWinBadges();configureWinReplay(mode,date,rec);$('#winShareBtn').classList.remove('hidden');$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent='← Dnes';$('#winPrimaryBtn').textContent=mode==='daily_special'?'Zpět na Dnes':'Vybrat další hru';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();if(mode==='daily_special')loadWinSpecialLeaderboard(date,rec);else loadWinDailyGlobalLeaderboard(date,rec);
+ renderWinBadges();configureWinReplay(mode,date,rec);$('#winShareBtn').classList.remove('hidden');$('#winMenuBtn').classList.remove('hidden');$('#winMenuBtn').textContent='← Domů';$('#winPrimaryBtn').textContent=mode==='daily_special'?'Zpět domů':'Vybrat další hru';$('#winModal').classList.remove('hidden');updateWinAccountCta();renderWinFeedback();if(mode==='daily_special')loadWinSpecialLeaderboard(date,rec);else loadWinDailyGlobalLeaderboard(date,rec);
 }
 function shareText(){
  const g=currentGame;if(!g?.puzzle)return `Proplet 🧩
@@ -2106,7 +2112,8 @@ function analyticsHeaders(eventType,properties){
  const referralEvent=eventType?.startsWith('referral_')===true||eventType?.startsWith('growth_')===true;
  const spojkyEvent=eventType==='spojky_started'||eventType==='spojky_completed';
  const archiveEvent=eventType?.startsWith('archive_')||eventType==='free_exhausted';
- const g=referralEvent||spojkyEvent||archiveEvent?null:currentGame,puzzleId=referralEvent?null:properties?.puzzleId||g?.puzzle?.id;
+ const zapletkaEvent=eventType==='zapletka_started'||eventType==='zapletka_completed';
+ const g=referralEvent||spojkyEvent||zapletkaEvent||archiveEvent?null:currentGame,puzzleId=referralEvent?null:properties?.puzzleId||g?.puzzle?.id;
  const archiveHeaders={};
  if(archiveEvent&&properties?.archiveSource)archiveHeaders['X-Proplet-Archive-Source']=properties.archiveSource;
  if(archiveEvent&&properties?.archiveDifficulty)archiveHeaders['X-Proplet-Archive-Difficulty']=properties.archiveDifficulty;
@@ -2149,7 +2156,7 @@ function trackInboundCampaign(){
 function trackAppSession(){
  try{const now=Date.now(),day=pragueDateISO(),last=JSON.parse(sessionStorage.getItem(ANALYTICS_SESSION_KEY)||'null');if(last?.day===day&&now-last.at<1800000)return;sessionStorage.setItem(ANALYTICS_SESSION_KEY,JSON.stringify({at:now,day}))}catch{}
  trackProductEvent('app_session_started');
- if(currentScreen!=='game'&&currentScreen!=='spojky')trackProductEvent(`screen_${currentScreen}_viewed`);
+ if(currentScreen!=='game'&&currentScreen!=='spojky'&&currentScreen!=='zapletka')trackProductEvent(`screen_${currentScreen}_viewed`);
 }
 
 async function syncQueue({announce=false,waitForProfile=true}={}){
@@ -2263,7 +2270,7 @@ async function deleteAccount(){
  button.disabled=true;button.textContent='Mažu účet…';const deletedId=p.id;
  try{
   await api('/api/account',{method:'DELETE',body:JSON.stringify({confirmation:'SMAZAT',password:p.hasPassword?password:null})});
-  window.PropletSpojky?.removeAccount(deletedId);
+  window.PropletSpojky?.removeAccount(deletedId);window.PropletZapletka?.removeAccount(deletedId);window.PropletZapletkaLaunch?.removeAccount(deletedId);window.PropletZapletkaAwards?.removeAccount(deletedId);
   try{const reg=await getPushRegistration(),sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch{}
   try{const reg=await navigator.serviceWorker?.ready,sub=await reg?.pushManager?.getSubscription?.();if(sub)await sub.unsubscribe()}catch{}
   clearAccountProfile();localStorage.removeItem(scopedStorageKey(STORE_KEY,deletedId));localStorage.removeItem(scopedStorageKey(QUEUE_KEY,deletedId));localStorage.removeItem(scopedStorageKey(REJECTED_QUEUE_KEY,deletedId));localStorage.removeItem(scopedStorageKey(RESCUE_OFFER_KEY,deletedId));tajenkaStorage()?.remove(deletedId);localStorage.removeItem(tajenkaStateKey(deletedId));localStorage.removeItem(ACCOUNT_NUDGE_KEY);localStorage.removeItem(PROGRESS_GUARD_KEY);localStorage.removeItem(PUSH_NUDGE_KEY);localStorage.removeItem(SUPPORT_MODE_KEY);rotateAnonymousId();syncState={status:'idle',error:null,lastAt:null};currentGame=null;stopTimer();$('#deleteAccountModal').classList.add('hidden');updateProfileChip();renderProfile();renderDaily();renderFree();nav('daily',{replace:true});showToast('Účet a serverová data jsou smazaná.');
@@ -2434,7 +2441,7 @@ async function logoutPlayer(){
  // aby nový hráč nedostával připomínky podle cizí Denní výzvy.
  try{const reg=await getPushRegistration(),sub=await reg.pushManager.getSubscription();if(sub){try{await api('/api/push/unsubscribe',{method:'POST',body:JSON.stringify({endpoint:sub.endpoint})})}catch{}await sub.unsubscribe()}}catch{}
  try{await api('/api/logout',{method:'POST'})}catch{}
- clearAccountProfile();rotateAnonymousId();localStorage.removeItem(ACCOUNT_NUDGE_KEY);localStorage.removeItem(PROGRESS_GUARD_KEY);localStorage.removeItem(PUSH_NUDGE_KEY);localStorage.removeItem(SUPPORT_MODE_KEY);localStorage.removeItem(scopedStorageKey(STORE_KEY,'guest'));localStorage.removeItem(scopedStorageKey(QUEUE_KEY,'guest'));tajenkaStorage()?.remove('guest');localStorage.removeItem(tajenkaStateKey('guest'));syncState={status:'idle',error:null,lastAt:null};currentGame=null;stopTimer();updateProfileChip();renderProfile();renderDaily();renderFree();showToast(`${p.name} je odhlášený. Teď může hrát někdo další.`);nav('daily',{replace:true});
+ clearAccountProfile();rotateAnonymousId();localStorage.removeItem(ACCOUNT_NUDGE_KEY);localStorage.removeItem(PROGRESS_GUARD_KEY);localStorage.removeItem(PUSH_NUDGE_KEY);localStorage.removeItem(SUPPORT_MODE_KEY);localStorage.removeItem(scopedStorageKey(STORE_KEY,'guest'));localStorage.removeItem(scopedStorageKey(QUEUE_KEY,'guest'));tajenkaStorage()?.remove('guest');window.PropletZapletka?.removeAccount('guest');window.PropletZapletkaLaunch?.removeAccount('guest');window.PropletZapletkaAwards?.removeAccount('guest');localStorage.removeItem(tajenkaStateKey('guest'));syncState={status:'idle',error:null,lastAt:null};currentGame=null;stopTimer();updateProfileChip();renderProfile();renderDaily();renderFree();showToast(`${p.name} je odhlášený. Teď může hrát někdo další.`);nav('daily',{replace:true});
 }
 
 function renderSettings(){
@@ -2545,7 +2552,7 @@ async function maybeOpenQaDashboard(){
 }
 
 function canAutomaticallyUpdate(){
- return currentScreen!=='game'&&currentScreen!=='spojky'&&document.visibilityState==='visible'&&navigator.onLine!==false&&!openTransientModal()&&!document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
+ return currentScreen!=='game'&&currentScreen!=='spojky'&&currentScreen!=='zapletka'&&document.visibilityState==='visible'&&navigator.onLine!==false&&!openTransientModal()&&!document.activeElement?.matches('input,textarea,select,[contenteditable="true"]');
 }
 function automaticUpdateAttempt(targetVersion){
  try{
@@ -3533,7 +3540,9 @@ async function boot(){
  const restoreSpojky=history.state?.proplet===true&&history.state.screen==='spojky';
  const spojkyEntry=!forcedTutorial&&(entryParams.get('open')==='spojky'||restoreSpojky||spojkyScorePreviewRoute(entryParams));
  const spojkyReview=window.PROPLET_RUNTIME_META?.environment==='preview'&&/^\d{4}-\d{2}-\d{2}$/.test(entryParams.get('spojkyReview')||'');
- const reserved=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample;
+ const restoreZapletka=history.state?.proplet===true&&history.state.screen==='zapletka'&&!entryParams.has('open');
+ const zapletkaEntry=!!window.PropletZapletka&&!forcedTutorial&&!guideMode&&!tajenkaReview&&!stampPreview&&!lastMoveSample&&!entryParams.has('auth')&&!entryParams.has('play')&&!entryParams.has('invite')&&(entryParams.get('open')==='zapletka'||restoreZapletka);
+ const reserved=guideMode||tajenkaReview||stampPreview||spojkyEntry||spojkyReview||lastMoveSample||zapletkaEntry;
  const sharedEntry=!reserved&&!forcedTutorial&&!entryParams.has('auth')&&(boardLink||extraLink);
  const standaloneEntry=reserved||sharedEntry;
  if(navigator.onLine!==false&&freshStarterVisit()&&!forcedTutorial)await loadRuntimeCapabilities();
@@ -3543,7 +3552,7 @@ async function boot(){
   const unknownEntry=!runtimeCapabilitiesChecked&&window.PROPLET_RUNTIME_META?.environment==='production'&&freshStarterVisit();
   if(navigator.onLine!==false&&!standaloneEntry&&!forcedTutorial)await window.PropletFirstSteps.prepareEntry(entryExperimentEnabled||unknownEntry,entryExperimentTest);
  }catch{reportClientError('entry_assignment_failed','entry-contract');showPuzzleBootError();return}
- if(!sharedEntry&&!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
+ if(!sharedEntry&&!guideMode&&!tajenkaReview&&!spojkyEntry&&!spojkyReview&&!zapletkaEntry&&freshStarterVisit()&&!window.PropletFirstSteps?.directEntryPending()){starterBootTrace=createStarterTrace();trackStarterPhase(starterBootTrace,'requested')}
  try{puzzleDB=await loadPuzzleDatabaseWithRecovery();trackStarterPhase(starterBootTrace,'data_ready')}catch{if(!guideMode)window.PropletFirstSteps?.recordEntryLoadFailure?.();trackStarterPhase(starterBootTrace,'failed','data');try{reportClientError('puzzle_boot_failed','both-attempts-failed')}catch{}showPuzzleBootError();return}
  // A fresh direct visit needs just the assigned board. The hydrator checks
  // its provenance again and still falls back to the full bank if necessary.
@@ -3588,6 +3597,7 @@ async function boot(){
   const directEntry=!standaloneEntry&&!installPreview&&!forcedTutorial&&window.PropletFirstSteps?.openDirectEntry();
   if(lastMoveSample)openLastMoveSample();
   else if(guideMode)openGuideGame(guideMode);
+  else if(zapletkaEntry)window.PropletZapletka.openEntry(restoreZapletka);
   else if(spojkyEntry){
    const open=()=>window.PropletSpojky?.openEntry(restoreSpojky);
    if(window.PropletSpojky)open();else document.addEventListener('proplet:spojky-ready',open,{once:true});

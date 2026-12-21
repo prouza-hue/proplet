@@ -68,7 +68,9 @@ declare s jsonb; r jsonb;
 begin
   s := public.proplet_monthly_state_v1(p, date '2026-12-01'); r := s->'me';
   if (s->>'scoringVersion')::int is distinct from 4 or s->>'rulesVersion' is distinct from 'monthly-editions-v4'
-    or (s#>>'{scoring,totalMax}')::int is distinct from 3650 or (s->>'competitionDate')::date
+    or (s#>>'{scoring,totalMax}')::int is distinct from
+       (case when public.proplet_monthly_now_v1() >= timestamptz '2026-12-24 00:00 Europe/Prague' then 3830 else 3650 end)
+    or (s->>'competitionDate')::date
       is distinct from (public.proplet_monthly_now_v1() at time zone 'Europe/Prague')::date
     or (r->>'editionPoints')::int is distinct from editions or (r->>'stampPoints')::int is distinct from stamps
     or (r->>'featurePoints')::int is distinct from feature or (r->>'points')::numeric is distinct from

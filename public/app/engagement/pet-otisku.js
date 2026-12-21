@@ -226,7 +226,7 @@
     if (!finished || preview) return;
     const button = event.target.closest?.('[data-nav],button');
     if (!button) return;
-    requestedReturn = button.dataset.nav === 'daily' || (['winMenuBtn','winPrimaryBtn'].includes(button.id) && /dnes|dnešek/i.test(button.textContent));
+    requestedReturn = button.dataset.nav === 'daily' || (['winMenuBtn','winPrimaryBtn'].includes(button.id) && /domů|dnes|dnešek/i.test(button.textContent));
   }, true);
   window.addEventListener('popstate', () => { if (finished) requestedReturn = true; }, true);
   document.addEventListener('proplet:screen-changed', event => {

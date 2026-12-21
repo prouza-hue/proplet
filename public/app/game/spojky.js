@@ -1,6 +1,6 @@
 import { boardScore, forgetScoreReceipts } from './spojky-score.js?v=spojky-result1';
 import { resultAward, transferAwards } from './spojky-award.js';
-import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky-result1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=zap4140r1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -223,7 +223,7 @@ function resultActions(boardEdition, score) {
     onResult(firstFinish, updateReward, paths, stats) {
       const status = dailyStatus();
       const award = review ? {} : resultAward(boardEdition, firstFinish, updateReward, paths);
-      return { ...award, ...score.result(stats, updateReward), primaryLabel: status === 'done' ? 'Zpět na Dnes' : status === 'started' ? 'Pokračovat v denní výzvě' : 'Hrát dnešní výzvu' };
+      return { ...award, ...score.result(stats, updateReward), primaryLabel: status === 'done' ? 'Zpět domů' : status === 'started' ? 'Pokračovat v denní výzvě' : 'Hrát dnešní výzvu' };
     },
     onPrimary() {
       const done = dailyStatus() === 'done';

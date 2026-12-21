@@ -12,13 +12,14 @@ html.tiskarna-ui[data-theme=dark]:has(body.one-screen-ready:not(.playing) #scree
   --daily-paper: #cce5ff;
   --daily-ink: #152f56;
   --daily-action: #21477e;
-  --day-highlight: #ffdb68;
   --free-paper: #365c92;
   --free-ink: #fff7e8;
   --tajenka-paper: #cee5b7;
   --tajenka-ink: #24442e;
-  --team-paper: #f0bdc2;
-  --team-ink: #632638;
+  --spojky-paper: #f3e4bd;
+  --spojky-ink: #4c361e;
+  --zapletka-paper: #f0bdc2;
+  --zapletka-ink: #632638;
   --archive-paper: #decae6;
   --archive-ink: #4d3158;
   --extra-paper: #f4d9a2;
@@ -28,14 +29,15 @@ html[data-theme=dark] #oneScreenToday {
   --daily-paper: #244c70;
   --daily-ink: #fff5df;
   --daily-action: #ffdf80;
-  --day-highlight: #ffe28a;
   --free-paper: #304f86;
   --tajenka-paper: #24614e;
-  --team-paper: #803b49;
+  --spojky-paper: #453720;
+  --zapletka-paper: #803b49;
   --archive-paper: #52415e;
   --extra-paper: #71502e;
   --tajenka-ink: var(--daily-ink);
-  --team-ink: var(--daily-ink);
+  --spojky-ink: #fff0d3;
+  --zapletka-ink: var(--daily-ink);
   --archive-ink: var(--daily-ink);
   --extra-ink: var(--daily-ink);
 }
@@ -46,10 +48,11 @@ html[data-theme=dark] #oneScreenToday {
 }
 #oneScreenToday .os-free { --card-paper: var(--free-paper); --card-ink: var(--free-ink); }
 #oneScreenToday .os-tajenka { --card-paper: var(--tajenka-paper); --card-ink: var(--tajenka-ink); }
-#oneScreenToday .os-team { --card-paper: var(--team-paper); --card-ink: var(--team-ink); }
+#oneScreenToday .os-spojky { --card-paper: var(--spojky-paper); --card-ink: var(--spojky-ink); }
+#oneScreenToday .os-zapletka { --card-paper: var(--zapletka-paper); --card-ink: var(--zapletka-ink); }
 #oneScreenToday .os-archive { --card-paper: var(--archive-paper); --card-ink: var(--archive-ink); }
 #oneScreenToday :is(.os-extra, .os-special) { --card-paper: var(--extra-paper); --card-ink: var(--extra-ink); }
-#oneScreenToday :is(.os-tile, .os-feature) {
+#oneScreenToday :is(.os-tile, .os-feature, .os-spojky) {
   background: var(--card-paper, var(--td-paper));
   color: var(--card-ink, var(--td-ink));
   border-color: color-mix(in srgb, currentColor 24%, var(--card-paper, var(--td-paper)));
@@ -60,9 +63,4 @@ html[data-theme=dark] #oneScreenToday {
 #oneScreenToday .os-feature-footer .os-arrow {
   background: var(--daily-action);
   color: var(--daily-paper);
-}
-#oneScreenToday .os-day.current {
-  background: var(--day-highlight);
-  color: #283448;
-  border-color: #c78b23;
 }
