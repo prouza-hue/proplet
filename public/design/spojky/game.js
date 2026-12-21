@@ -1,6 +1,6 @@
 import { bindTaps, gridFor, nonPointerClick, paintCells } from './ink.js';
-import { mountTutorial } from './tutorial.js?v=zap4140r1';
-import { mountScorecard } from './scorecard.js?v=spojky-score1';
+import { mountTutorial, taskPrompt } from './tutorial.js?v=spojky4141r1';
+import { mountScorecard } from './scorecard.js?v=spojky4141r1';
 import { boardClock, clockLabel } from './clock.js?v=spojky-score1';
 
 const storagePrefix = 'proplet.spojky.crossings.v1.';
@@ -144,8 +144,12 @@ function topRow(onBack, onRules, backLabel = 'Domů') {
   const back = button('sj-back', backLabel, onBack);
   back.prepend(el('span', 'sj-back-arrow'));
   row.append(back);
-  if (onRules) row.append(button('sj-rules-button', 'Pravidla', onRules));
+  if (onRules) row.append(button('sj-rules-button', 'Jak hrát', onRules));
   return row;
+}
+
+export function difficultyLabel(board) {
+  return ({ easy: 'Lehká', medium: 'Střední', hard: 'Těžká' })[board.difficulty] || '';
 }
 
 function heading(text, week) {
@@ -164,11 +168,54 @@ function rulesDialog(frame, onTutorial) {
   const actions = el('div', 'sj-rule-actions');
   actions.append(button('sj-primary', 'Zpátky ke hře', () => dialog.close()),
     button('sj-try-tutorial', 'Zahrát si ukázku', () => { dialog.close(); onTutorial(); }));
-  rules.append(el('h2', '', 'Jak hrát Spojky'),
-    el('p', '', 'Čtyři kartičky spojíš třemi slovy. Vyber dvě kartičky a v mřížce najdi slovo, které patří k oběma. Můžeš začít i slovem a kartičky přiřadit potom.'),
-    el('p', '', 'Písmena spojuj tahem nebo klepáním přes společnou stranu políček. V jednom slově smíš každé políčko použít jednou. Další slovo přes něj může vést znovu.'),
-    el('p', '', 'Nalezenou spojku poznáš podle stejné značky na kartičkách a pod písmeny. Některá písmena zůstanou volná i po dohrání.'),
-    el('p', '', 'Klepnutím na poslední písmeno ho odebereš. Klepnutím do prázdna zrušíš celý tah.'), actions);
+  // Static worked example. Never attach game handlers, timing or progress to these tiles.
+  const pair = el('div', 'sj-example-pair');
+  pair.setAttribute('role', 'img');
+  pair.setAttribute('aria-label', 'Kniha i strom mají list.');
+  pair.append(el('span', 'sj-example-card', 'Kniha'), el('span', 'sj-example-gap', 'LIST'),
+    el('span', 'sj-example-card', 'Strom'));
+  const example = el('div', 'sj-example-answer');
+  const grid = el('div', 'sj-example-grid');
+  grid.setAttribute('role', 'img');
+  grid.setAttribute('aria-label', 'LIST. Začni na L, pokračuj doprava na I, dolů na S a doprava na T.');
+  const route = [0, 1, 4, 5];
+  Array.from('LIKAST').forEach((letter, i) => {
+    const cell = el('span', '', letter);
+    const step = route.indexOf(i);
+    if (step >= 0) {
+      cell.dataset.step = String(step + 1);
+      const next = route[step + 1];
+      if (next != null) cell.dataset.to = next === i + 1 ? 'r' : 'd';
+    }
+    grid.append(cell);
+  });
+  const caption = el('p', '', 'Táhni nebo klepej vodorovně a svisle. Můžeš zatáčet.');
+  example.append(grid, caption);
+  const goal = el('div', 'sj-example-goal');
+  const chain = el('span', 'sj-example-chain');
+  chain.setAttribute('aria-hidden', 'true');
+  for (let i = 0; i < 4; i++) {
+    if (i) {
+      const link = el('i');
+      link.dataset.ink = String(i - 1);
+      chain.append(link);
+    }
+    chain.append(el('b'));
+  }
+  goal.append(chain, el('strong', '', 'Spoj čtyři kartičky třemi slovy.'));
+  const extra = el('details', 'sj-rule-extra');
+  extra.append(el('summary', '', 'Křížení a oprava tahu'),
+    el('p', '', 'V jednom slově použij políčko jen jednou. V dalším přes něj můžeš vést novou cestu. Některá písmena zůstanou volná.'),
+    el('p', '', 'Klepnutím na poslední písmeno ho odebereš. Klepnutím do prázdna zrušíš celý tah.'),
+    el('p', '', 'Stejná značka na kartičkách a pod písmeny ukáže, co k sobě patří.'));
+  const title = el('h2', '', 'Jak hrát Spojky');
+  title.tabIndex = -1;
+  title.autofocus = true;
+  rules.append(title,
+    el('p', 'sj-card-prompt', 'Najdi v mřížce slovo.'), example,
+    el('p', 'sj-chain-goal', 'Vyber dvě kartičky, které spojuje.'), pair,
+    el('p', 'sj-example-move', 'Můžeš začít i dvojicí kartiček a pak hledat slovo.'),
+    goal, extra, actions);
   dialog.append(rules);
   dialog.addEventListener('click', event => {
     if (event.target === dialog) {
@@ -180,7 +227,7 @@ function rulesDialog(frame, onTutorial) {
   return dialog;
 }
 
-function showChainProgress(board, found, { cards, counter, track, goal, groups, inks }) {
+function showChainProgress(board, found, { cards, counter, track, groups, inks }) {
   const known = board.chain.map(() => []);
   found.forEach((path, link) => {
     if (!path) return;
@@ -204,19 +251,15 @@ function showChainProgress(board, found, { cards, counter, track, goal, groups, 
     if (words.length) card.setAttribute('aria-description', `Spojeno ${words.length === 1 ? 'slovem' : 'slovy'} ${words.join(', ')}.`);
     else card.removeAttribute('aria-description');
   });
-  const free = board.shuffle.filter(i => !known[i].length);
-  const names = free.map(i => `„${board.chain[i]}“`);
-  if (remaining === found.length) goal.textContent = 'Začni dvojicí kartiček nebo slovem v mřížce.';
-  else if (free.length === 2) goal.textContent = `${names.join(' a ')} ještě nemají spojku.`;
-  else if (free.length === 1) goal.textContent = `Připoj kartičku ${names[0]}.`;
-  else goal.textContent = 'Propoj obě dvojice.';
-
   groups.replaceChildren();
   const seen = new Set();
   // Walk only discovered edges. Choose the first visible endpoint in the shuffled card order.
   for (const start of board.shuffle) {
     if (known[start].length !== 1 || seen.has(start)) continue;
-    const group = el('p', 'sj-fragment');
+    const details = el('details', 'sj-found');
+    const group = el('summary', 'sj-fragment');
+    details.append(group);
+    const explanations = [];
     let card = start;
     while (true) {
       seen.add(card);
@@ -226,9 +269,12 @@ function showChainProgress(board, found, { cards, counter, track, goal, groups, 
       const link = el('span', 'sj-fragment-link', board.answers[next.link].word.toLocaleLowerCase('cs'));
       link.dataset.ink = String(inks[next.link]);
       group.append(link);
+      const answer = board.answers[next.link];
+      explanations.push(el('p', 'sj-found-meaning', answer.explanation || answer.clue));
       card = next.card;
     }
-    groups.append(group);
+    details.append(...explanations);
+    groups.append(details);
   }
   groups.hidden = !groups.children.length;
 }
@@ -292,6 +338,14 @@ function showResult(frame, { board, week, onBack, nextLabel, backLabel, resultAc
   const spread = el('div', 'sj-result-spread');
   spread.append(list, details);
   if (actionsConfig) {
+    // Let the player see the actual words they found before opening the full solution.
+    const words = el('div', 'sj-won-words');
+    board.answers.forEach(({ word }, i) => {
+      const link = el('span', 'sj-fragment-link', word.toLocaleLowerCase('cs'));
+      link.dataset.ink = String(inks[i]);
+      words.append(link);
+    });
+    header.append(words);
     mountScorecard(sheet, { header, spread, found, resultActions: actionsConfig, week, stats, firstFinish, nextLabel });
   } else {
     sheet.append(header, spread);
@@ -352,7 +406,7 @@ export function mountGame(root, options) {
   let tutorial;
   let chainProgress;
   let previousFinds;
-  let cards, cells, grid, word, status, hints, clear, feedback;
+  let cards, cells, grid, hints, clear, clue;
 
   function resultOptions() {
     return clock ? { ...options, stats: { ...clock.readResult(), hints: hintCount() } } : options;
@@ -422,7 +476,7 @@ export function mountGame(root, options) {
     return state.found[index] ? -1 : index;
   };
   const targetPair = () => state.pair.length === 2 && Math.abs(state.pair[0] - state.pair[1]) === 1 ? Math.min(...state.pair) : -1;
-  const duplicateMessage = 'Tuhle spojku už máš. Její písmena můžeš použít znovu.';
+  const duplicateMessage = 'Tohle slovo už máš. Zkus jiné.';
 
   function hintText(index) {
     const answer = board.answers[index];
@@ -435,7 +489,7 @@ export function mountGame(root, options) {
     const activeHint = state.hintTarget;
     const target = targetWord();
     const typed = selectedWord();
-    const tip = activeHint >= 0 && state.hints[activeHint] >= 2 ? board.answers[activeHint].path[0] : -1;
+    const tip = !typed && activeHint >= 0 && state.hints[activeHint] >= 2 ? board.answers[activeHint].path[0] : -1;
     cards.forEach(card => card.setAttribute('aria-pressed', String(state.pair.includes(Number(card.dataset.card)))));
     paintCells(cells, state.found, state.path, tip, true);
     const finds = state.found.map(Boolean).join(',');
@@ -443,22 +497,31 @@ export function mountGame(root, options) {
       showChainProgress(board, state.found, chainProgress);
       previousFinds = finds;
     }
-    word.textContent = typed;
-    word.hidden = !typed;
-    if (notice) status.textContent = notice;
-    else if (target >= 0 && activePointer?.moved && state.pair.length === 2) status.textContent = 'Puštěním ukončíš tah.';
-    else if (target >= 0) status.textContent = state.pair.length === 1 ? 'Přidej druhou kartičku.' : 'Ke kterým dvěma kartičkám patří?';
-    else if (state.found[matchingWord()]) status.textContent = duplicateMessage;
-    else if (activeHint >= 0) status.textContent = hintText(activeHint);
-    else if (typed) status.textContent = typed.length === 1 ? 'Pokračuj sousedním písmenem.' : '';
-    else if (state.pair.length === 2) status.textContent = 'Najdi v mřížce slovo, které k oběma sedí.';
-    else if (state.pair.length === 1) status.textContent = 'Přidej druhou kartičku.';
-    else status.textContent = '';
-    feedback.classList.toggle('sj-no-feedback', !typed && !status.textContent);
-    clear.hidden = !state.pair.length && !state.path.length;
-    clear.textContent = state.path.length ? 'Zrušit tah' : 'Zrušit výběr';
+    const { prompt, area } = chainProgress;
+    const count = state.pair.length;
+    const ready = target >= 0 && !activePointer?.moved;
+    const duplicate = state.found[matchingWord()];
+    const showingClue = activeHint >= 0 && !ready && !notice && !duplicate;
+    // Keep the motion of the pointer independent of text wrapping above the grid.
+    area.toggleAttribute('data-choosing', ready || (count === 1 && !typed));
+    if (ready) prompt.match(typed, count, Boolean(notice));
+    else if (notice) prompt.show(notice);
+    else if (duplicate) prompt.show(duplicateMessage);
+    else if (typed) prompt.trace(typed);
+    else if (count === 2) prompt.show('Najdi v mřížce slovo, které je spojuje.');
+    else if (count) prompt.show('Vyber druhou kartičku.');
+    else if (state.found.filter(Boolean).length === 2) prompt.show('Najdi poslední spojku.');
+    else if (state.found.some(Boolean)) prompt.show('Najdi další slovo pro dvě kartičky.');
+    else prompt.show('Najdi slovo v mřížce. Pak k němu vyber dvě kartičky.');
+    const help = showingClue ? hintText(activeHint) : '';
+    if (clue.textContent !== help) clue.textContent = help;
+    clue.hidden = !help;
+    clear.hidden = !count && !typed;
+    clear.textContent = typed ? 'Zrušit tah' : 'Zrušit výběr';
     const hintLabel = hints.querySelector('span');
-    hintLabel.textContent = activeHint >= 0 && state.hints[activeHint] < 3 ? 'Další nápověda' : 'Nápověda';
+    hintLabel.textContent = ready ? 'Napovědět dvojici' : activeHint >= 0 && state.hints[activeHint] < 3 ? 'Další nápověda' : 'Nápověda';
+    if (ready) hints.setAttribute('aria-description', 'Doplní správné kartičky a započítá nápovědu.');
+    else hints.removeAttribute('aria-description');
   }
 
   function stopPointer() {
@@ -494,7 +557,7 @@ export function mountGame(root, options) {
         state.pair = [];
         state.hintTarget = -1;
         stopPointer();
-        notice = board.answers[target].explanation || board.answers[target].clue;
+        notice = '';
         if (state.found.every(Boolean)) {
           finishing = true;
           save();
@@ -509,7 +572,7 @@ export function mountGame(root, options) {
       } else {
         state.pair = [];
         state.hintTarget = -1;
-        notice = 'Slovo máš. Patří ale k jiné dvojici kartiček.';
+        notice = 'Zkus jinou dvojici.';
       }
     }
     save();
@@ -527,7 +590,7 @@ export function mountGame(root, options) {
     else state.pair = state.pair.length === 2 ? [n] : [...state.pair, n];
     if (state.found[targetPair()]) {
       state.pair = [];
-      notice = 'Tuhle dvojici už máš spojenou. Vyber jiné kartičky.';
+      notice = 'Tuhle dvojici už máš. Vyber jinou.';
     }
     update();
   }
@@ -570,7 +633,11 @@ export function mountGame(root, options) {
   function askHint() {
     const ready = targetWord();
     const pair = targetPair();
-    const target = ready >= 0 ? ready : pair >= 0 && !state.found[pair] ? pair : state.found.findIndex(path => !path);
+    // A single selected card already expresses intent. Keep it if a link remains.
+    const related = state.found.findIndex((path, i) => !path && state.pair.length === 1
+      && (i === state.pair[0] || i + 1 === state.pair[0]));
+    const target = ready >= 0 ? ready : pair >= 0 && !state.found[pair] ? pair
+      : related >= 0 ? related : state.found.findIndex(path => !path);
     if (target < 0) return;
     notice = '';
     const hintPath = board.answers[target].path;
@@ -670,9 +737,20 @@ export function mountGame(root, options) {
     save();
     if (firstStart) onMilestone?.('started');
     const sheet = el('section', 'sj-sheet sj-playing');
+    const screen = frame.closest('#screen-spojky');
+    if (screen) screen.scrollTop = 0;
     playSheet = sheet;
-    if (board.chain.some(noun => noun.length > 7)) sheet.classList.add('sj-long-cards');
     const header = heading('Spojky', week);
+    const grade = difficultyLabel(board);
+    if (grade) {
+      const label = el('span', 'sj-grade', grade);
+      label.dataset.difficulty = board.difficulty;
+      header.append(label);
+    }
+    const birds = el('img', 'sj-birds');
+    birds.alt = '';
+    birds.src = new URL('./ptacci-v1.webp', import.meta.url).href;
+    header.append(birds);
     const tally = el('div', 'sj-count');
     const counter = el('strong', 'sj-count-text');
     counter.setAttribute('role', 'status');
@@ -683,13 +761,13 @@ export function mountGame(root, options) {
     header.append(tally);
     const content = el('div', 'sj-play-layout');
     const cardArea = el('div', 'sj-card-area');
+    const prompt = taskPrompt();
     const nouns = el('div', 'sj-nouns');
     nouns.setAttribute('role', 'group');
-    nouns.setAttribute('aria-label', 'Kartičky k propojení');
+    nouns.setAttribute('aria-label', 'Kartičky k propojení. Můžeš začít slovem v mřížce nebo výběrem dvou kartiček.');
     cards = board.shuffle.map(i => {
       const card = button('sj-noun');
       card.dataset.card = String(i);
-      if (board.chain[i].length >= 7) card.classList.add('sj-noun-wide');
       const marks = el('span', 'sj-noun-marks');
       marks.setAttribute('aria-hidden', 'true');
       card.append(el('span', 'sj-noun-name', board.chain[i]), marks);
@@ -697,17 +775,12 @@ export function mountGame(root, options) {
       return card;
     });
     bindTaps(nouns, '[data-card]', card => chooseCard(Number(card.dataset.card)));
-    const goal = el('p', 'sj-chain-goal');
-    cardArea.append(nouns, goal);
+    cardArea.append(prompt.box, nouns);
     const field = gridFor(board, true);
     ({ grid, cells } = field);
     const moves = el('div', 'sj-moves');
-    feedback = el('div', 'sj-feedback');
-    feedback.setAttribute('role', 'status');
-    feedback.setAttribute('aria-atomic', 'true');
-    word = el('b', 'sj-word');
-    status = el('span', 'sj-status');
-    feedback.append(word, status);
+    clue = el('p', 'sj-clue');
+    clue.setAttribute('role', 'status');
     const buttons = el('div', 'sj-actions');
     hints = button('sj-hint', null, askHint);
     if (hintImage) {
@@ -726,11 +799,11 @@ export function mountGame(root, options) {
       update();
     });
     buttons.append(hints, clear);
-    moves.append(feedback, buttons);
+    moves.append(clue, buttons);
     const fragments = el('div', 'sj-fragments');
     fragments.setAttribute('role', 'region');
     fragments.setAttribute('aria-label', 'Objevené části řetězu');
-    chainProgress = { cards, counter, track, goal, groups: fragments, inks: field.inks };
+    chainProgress = { cards, counter, track, area: cardArea, prompt, groups: fragments, inks: field.inks };
     content.append(cardArea, field.tray, moves, fragments);
     sheet.append(header, content);
     let resumeAfterRules = false;

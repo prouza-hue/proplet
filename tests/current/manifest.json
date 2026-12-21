@@ -7,6 +7,8 @@
     "tests": [
       {"path":"tests/current/test_spojky_pilot_boards.cjs","runner":"node"},
       {"path":"tests/current/test_spojky_calendar.py","runner":"python"},
+      {"path":"tests/current/test_spojky_protected_release.py","runner":"python"},
+      {"path":"tests/current/test_spojky_midnight_sync.cjs","runner":"node"},
       {"path":"tests/current/test_zapletka_calendar.py","runner":"python"},
       {"path":"tests/current/test_zapletka_answers.cjs","runner":"node"},
       {"path":"tests/current/test_zapletka_result.py","runner":"python"},

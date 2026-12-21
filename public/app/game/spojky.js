@@ -1,6 +1,6 @@
 import { boardScore, forgetScoreReceipts } from './spojky-score.js?v=spojky-result1';
 import { resultAward, transferAwards } from './spojky-award.js';
-import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, mountGame, transferProgress } from '../../design/spojky/game.js?v=zap4140r1';
+import { accountProgress, mergeAccountProgress, getProgress, launchSubtitle, difficultyLabel, mountGame, transferProgress } from '../../design/spojky/game.js?v=spojky4141r1';
 
 const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' });
 const prettyDate = new Intl.DateTimeFormat('cs-CZ', { timeZone: 'Europe/Prague', day: 'numeric', month: 'long' });
@@ -55,11 +55,11 @@ function updateCard() {
   const detail = entry.querySelector('.os-spojky-detail');
   const action = entry.querySelector('.os-spojky-action-text');
   entry.dataset.state = status;
-  const newBoardDetail = edition.week === 1 ? launchSubtitle(today(), edition.start) : '';
+  const newBoardDetail = edition.week === 1 ? launchSubtitle(today(), edition.start) : difficultyLabel(edition.board);
   detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno: ${found} ze 3` : newBoardDetail;
   entry.querySelector('.os-spojky-done').hidden = status !== 'complete';
   action.textContent = status === 'complete' ? 'Výsledek' : status === 'started' ? 'Pokračovat' : 'Hrát';
-  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout výsledek.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : 'Hrát Spojky');
+  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout výsledek.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : ['Hrát Spojky', newBoardDetail].filter(Boolean).join('. '));
 }
 
 function readSaved(day) {
@@ -74,6 +74,55 @@ let queued = false;
 let retryMs = 15000;
 let lastSync;
 let syncGeneration = 0;
+let refusedGeneration;
+
+// Keep only outstanding progress, never a board, score, award or credential.
+// Four editions cover one publishing week. Normal per-word receipts are untouched.
+const progressKey = owner => 'proplet.spojky.unsent.v1:' + owner;
+const volatileProgress = new Map();
+function unsent(owner) {
+  try {
+    const raw = volatileProgress.get(owner) ?? localStorage.getItem(progressKey(owner));
+    if (!raw || raw.length > 8192) return [];
+    const rows = JSON.parse(raw);
+    if (!Array.isArray(rows)) return [];
+    return rows.slice(-4).filter(row => typeof row?.boardId === 'string' && row.boardId.length <= 80
+      && Array.isArray(row.paths) && row.paths.length === 3 && row.paths.every(Array.isArray)
+      && Array.isArray(row.hints) && row.hints.length === 3)
+      .map(({boardId, started, hints, paths}) => ({boardId, started, hints, paths}));
+  } catch { return []; }
+}
+function storeUnsent(owner, rows) {
+  const raw = JSON.stringify(rows.slice(-4));
+  try {
+    if (rows.length) localStorage.setItem(progressKey(owner), raw);
+    else localStorage.removeItem(progressKey(owner));
+    volatileProgress.delete(owner);
+  } catch { volatileProgress.set(owner, raw); }
+}
+function acknowledge(owner, saved, remote) {
+  // The server merges finds across devices. A response must include each find
+  // and at least the submitted hint levels before its local marker can go.
+  if ((saved.started && !remote.started) ||
+      saved.paths.some((path, i) => path.length && !remote.paths[i]?.length) ||
+      saved.hints.some((level, i) => level > (remote.hints?.[i] ?? 0))) {
+    throw new Error('Server nepotvrdil celý postup Spojek');
+  }
+  const rows = unsent(owner);
+  const index = rows.findIndex(row => row.boardId === saved.boardId);
+  if (index < 0) return;
+  if (JSON.stringify(rows[index]) !== JSON.stringify(saved)) { queued = true; return; }
+  rows.splice(index, 1);
+  storeUnsent(owner, rows);
+}
+function progressSaved(board, owner) {
+  const profile = window.getProfile?.();
+  if (review || !profile?.token || !profile.id || scopeFor(profile.id) !== owner || scope() !== owner) return;
+  const rows = unsent(owner).filter(row => row.boardId !== board.id);
+  rows.push({boardId:board.id, ...accountProgress(board, owner)});
+  storeUnsent(owner, rows);
+  scheduleSync(200);
+}
 
 function scheduleSync(delay = 0) {
   clearTimeout(syncTimer);
@@ -82,34 +131,51 @@ function scheduleSync(delay = 0) {
 
 async function syncProgress() {
   const profile = window.getProfile?.();
-  if (review || !available() || !profile?.token || navigator.onLine === false) return;
-  if (mountedScore?.opening) await mountedScore.opening;
+  if (review || !profile?.token || !profile.id || navigator.onLine === false || refusedGeneration === syncGeneration) return;
   const owner = scopeFor(profile.id);
   if (scope() !== owner) return;
   if (syncing) { queued = true; return; }
-  const { board } = edition;
   const generation = syncGeneration;
-  const snapshot = () => JSON.stringify({ boardId: board.id, ...accountProgress(board, owner) });
-  const body = snapshot();
-  if (lastSync?.owner === owner && lastSync.body === body && Date.now() - lastSync.at < 1500) return;
+  const current = () => generation === syncGeneration && scope() === owner && window.getProfile?.()?.token === profile.token;
+  let retry = false;
   syncing = true;
   try {
-    const remote = await window.api('/api/spojky/progress', { method: 'POST', authProfile: profile, body });
-    if (generation !== syncGeneration || scope() !== owner || !available() || edition.board.id !== board.id) return;
-    if (!Array.isArray(remote?.paths)) throw new Error('Chybí postup Spojek');
-    const localChanged = snapshot() !== body;
-    if (mergeAccountProgress(board, owner, remote)) {
-      if (mountedScope === owner && mountedBoard === board.id) playing?.refreshProgress();
-      updateCard();
+    if (mountedScore?.opening) await mountedScore.opening;
+    if (!current()) return;
+    // The open game and Today's card can refer to different editions after midnight.
+    const todayBoard = available() ? edition.board : null;
+    const jobs = new Map(unsent(owner).map(row => [row.boardId, row]));
+    if (todayBoard && !jobs.has(todayBoard.id)) jobs.set(todayBoard.id, null);
+    for (const [boardId, saved] of jobs) {
+      if (!current() || navigator.onLine === false) return;
+      const board = todayBoard?.id === boardId ? todayBoard :
+        mountedScope === owner && mountedBoard?.id === boardId ? mountedBoard : null;
+      const snapshot = () => JSON.stringify(board ? {boardId, ...accountProgress(board, owner)} : saved);
+      const body = snapshot();
+      if (!saved && lastSync?.owner === owner && lastSync.body === body && Date.now() - lastSync.at < 1500) continue;
+      try {
+        const remote = await window.api('/api/spojky/progress', { method: 'POST', authProfile: profile, body });
+        if (!current()) return;
+        if (!Array.isArray(remote?.paths) || (remote.boardId != null && remote.boardId !== boardId)) throw new Error('Chybí postup Spojek');
+        if (saved) acknowledge(owner, saved, remote);
+        if (!board) continue;
+        const localChanged = snapshot() !== body;
+        if (mergeAccountProgress(board, owner, remote)) {
+          if (mountedScope === owner && mountedBoard?.id === boardId) playing?.refreshProgress();
+          updateCard();
+        }
+        if (localChanged) queued = true;
+        else lastSync = { owner, body: snapshot(), at: Date.now() };
+      } catch (error) {
+        if (!current()) return;
+        if (error.status === 401 || error.status === 403) { refusedGeneration = generation; return; }
+        if (!error.status || error.status === 429 || error.status >= 500) retry = true;
+      }
     }
-    retryMs = 15000;
-    if (localChanged) queued = true;
-    else lastSync = { owner, body: snapshot(), at: Date.now() };
-  } catch {
-    // Local receipts survive offline and are sent again after reconnect or restart.
-    if (!document.hidden && generation === syncGeneration) {
+    if (!retry) retryMs = 15000;
+    else if (!document.hidden && retryMs <= 60000) {
       scheduleSync(retryMs);
-      retryMs = Math.min(300000, retryMs * 2);
+      retryMs *= 2;
     }
   } finally {
     syncing = false;
@@ -243,7 +309,7 @@ function syncScreen(name) {
   }
   if (name === 'spojky' && !playing && previewRoute() === 'sample') {
     const ticket = ++sampleTicket;
-    import('./spojky-result-example.js').then(({ mountSample }) => {
+    import('./spojky-result-example.js?v=spojky4141r1').then(({ mountSample }) => {
       if (ticket !== sampleTicket || playing || !screen.classList.contains('active')) return;
       const playUrl = window.PROPLET_SPOJKY_SCORE_PREVIEW === true ? '/?open=spojky&spojkyPlaytest=1' : '/?open=spojky';
       playing = mountSample(screen, { onPlay: () => location.assign(playUrl), onBack: () => window.nav('daily', { replace: true }) });
@@ -256,9 +322,10 @@ function syncScreen(name) {
   }
   if (name === 'spojky' && available() && !playing) {
     mountedScope = scope();
-    mountedBoard = edition.board.id;
+    mountedBoard = edition.board;
     scheduleSync();
     const boardEdition = edition;
+    const boardOwner = mountedScope;
     mountedScore = boardScore(boardEdition, {editorial: review});
     screen.scrollTop = 0;
     playing = mountGame(screen, { board: boardEdition.board, week: boardEdition.week, storageScope: mountedScope,
@@ -267,7 +334,7 @@ function syncScreen(name) {
         if (!review) window.PropletGrowth?.spojky?.('played');
         if (!document.documentElement.classList.contains('calm-preference-v334')) window.fx?.(complete ? 'win' : 'correct');
       },
-      onBack: () => history.back(), onProgress: updateCard, onSave: () => scheduleSync(200),
+      onBack: () => history.back(), onProgress: updateCard, onSave: () => progressSaved(boardEdition.board, boardOwner),
       onMilestone: phase => {
         if (!review) {
           window.trackProductEvent?.(`spojky_${phase}`, { puzzleId: boardEdition.board.id });
@@ -287,6 +354,7 @@ function syncScreen(name) {
 function accountChanged() {
   syncGeneration++;
   lastSync = null;
+  retryMs = 15000;
   scheduleSync();
   if (playing && mountedScope && mountedScope !== scope()) window.nav('daily', { replace: true });
   updateCard();
@@ -302,6 +370,7 @@ window.PropletSpojky = {
   removeAccount: id => {
     syncGeneration++;
     lastSync = null;
+    storeUnsent(scopeFor(id), []);
     forgetScoreReceipts(id);
     if (!review) transferAwards(id, null);
     return transferProgress(scopeFor(id), null);

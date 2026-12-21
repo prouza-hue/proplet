@@ -21,7 +21,14 @@
     // Modules may finish after the shell's ready event; a failed import can fall back after load.
     if (!spojky && document.getElementById('spojkyWeeklyBtn') && document.readyState !== 'complete') return null;
     if (spojky?.settled() === false) return null;
-    if (spojky?.available() && deliveries.get(joint)?.controller.snapshot().state?.enabled !== false) return joint;
+    if (spojky?.available() && deliveries.get(joint)?.controller.snapshot().state?.enabled !== false) {
+      // The Christmas invitation has its own release window, even on a later
+      // visit after the player has already dismissed it. Never consume a
+      // pending joint receipt while that introduction is active.
+      const gift = window.PropletZapletka?.launchStatus?.();
+      if (!review() && (gift?.pending || (gift?.serverToday >= '2026-12-24' && gift.serverToday <= '2026-12-26'))) return null;
+      return joint;
+    }
     return daily;
   }
 
@@ -48,8 +55,10 @@
     if (!dialog?.open) return;
     dialog.close();
     if (restore) {
-      const fallback = document.querySelector('#oneScreenToday [data-tile="spojky"],#oneScreenToday [data-tile="tajenka"],#oneScreenToday .os-feature,#playDailyBtn');
-      const target = opener?.getClientRects().length ? opener : fallback;
+      const target = [opener, visibleCampaign === joint && document.getElementById('spojkyWeeklyBtn'),
+        document.querySelector('#oneScreenToday [data-os-key="tajenka"]'),
+        document.querySelector('#oneScreenToday .os-feature'), document.getElementById('playDailyBtn')]
+        .find(node => node && !node.disabled && !node.closest('[inert]') && node.getClientRects().length);
       target?.focus({preventScroll:true});
     }
     opener = null;
@@ -200,7 +209,7 @@
     window.PropletAnnouncements?.kick();
   }
   document.addEventListener('proplet:ready', () => { ready = true; refresh(); }, {once:true});
-  for (const event of ['proplet:tajenka-ready','proplet:spojky-ready','proplet:screen-changed','proplet:account-changed','visibilitychange']) {
+  for (const event of ['proplet:tajenka-ready','proplet:spojky-ready','proplet:zapletka-calendar','proplet:screen-changed','proplet:account-changed','visibilitychange']) {
     document.addEventListener(event,refresh);
   }
   document.addEventListener('proplet:profile-refreshed',() => {

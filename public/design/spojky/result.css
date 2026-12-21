@@ -1,46 +1,31 @@
 /* The Spojky result uses the same paper, display type and XP stamp as the other boards. */
 .sj-game .sj-scorecard {
   --sj-rule: color-mix(in srgb, var(--sj-edge) 66%, var(--sj-paper));
-  --sj-brass: #bb762d;
-  --sj-foil: #f3cb7e;
-  --sj-tint: color-mix(in srgb, var(--sj-paper) 94%, var(--sj-brass));
-  --sj-space: clamp(1rem, 3.5cqi, 1.65rem);
-  border-top: 5px solid var(--sj-brass);
-  padding: clamp(1rem, 4.7cqi, 2.2rem);
+  --sj-space: clamp(.85rem, 3.2cqi, 1.35rem);
+  --sj-inset: clamp(.9rem, 4cqi, 1.7rem);
   background: var(--sj-paper);
-}
-html[data-theme=dark] .sj-game .sj-scorecard {
-  --sj-paper: #292e30;
-  --sj-ink: #fff4e1;
-  --sj-muted: #c1c3ba;
-  --sj-rule: #535653;
-  --sj-brass: #e3aa56;
-  --sj-tint: #333633;
 }
 .sj-score-layout, .sj-score-main { display: grid; min-width: 0; gap: var(--sj-space); align-content: start; }
 .sj-scorecard .sj-heading {
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; justify-items: center;
-  gap: .45rem; margin: 0; padding: 0; border: 0; text-align: center;
+  gap: .5rem; border: 0; text-align: center;
+  background: var(--sj-hero); color: var(--sj-hero-ink); border-radius: 1rem 1rem 0 0;
+  margin: calc(-1 * var(--sj-inset)) calc(-1 * var(--sj-inset)) 0;
+  padding: 1rem .65rem;
 }
-.sj-score-crest { display: flex; align-items: center; justify-content: center; gap: .8rem; }
-.sj-score-crest::before, .sj-score-crest::after {
-  content: ''; width: 1.9rem; height: 6px;
-  background: linear-gradient(var(--sj-rule),var(--sj-rule)) center / 100% 1px no-repeat,
-              linear-gradient(var(--sj-rule),var(--sj-rule)) right / 1px 5px no-repeat;
+.sj-score-crest { width: min(75%, 14.8rem); }
+.sj-scorecard .sj-result-mark { display: block; grid-area: auto; width: 100%; aspect-ratio: 660 / 269; }
+.sj-won-words { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; justify-content: center; }
+.sj-won-words .sj-fragment-link {
+  font-size: 1.04rem; font-weight: 660; padding: .22em .55em; border-radius: .45rem;
+  border: 1px solid color-mix(in srgb, var(--sj-color) 38%, transparent);
 }
-.sj-score-crest::after { transform: scaleX(-1); }
-.sj-scorecard .sj-seal-paper {
-  display: grid; place-items: center; position: relative; width: 3.9rem; height: 3.3rem; transform: rotate(-5deg);
-  border: 1px solid #c1ac80; border-radius: 2px 3px 2px 1px; background: #faefd4;
-}
-.sj-seal-paper::before { content: ''; position: absolute; inset: 3px; border: 1px dashed #c9b48d; }
-.sj-scorecard .sj-result-mark { display: block; grid-area: 1 / 1; width: 88%; height: auto; }
 .sj-scorecard .sj-heading .sj-title {
   grid-area: auto; margin: .15rem 0 0; font: 675 clamp(1.95rem, 6.8cqi, 2.75rem)/1.07 Fraunces, Georgia, serif;
-  letter-spacing: -.045em; color: var(--sj-ink); overflow-wrap: anywhere;
+  letter-spacing: -.045em; color: inherit; overflow-wrap: anywhere;
 }
 .sj-score-imprint { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .45rem .75rem; min-height: 1.25rem; }
-.sj-edition-line { font-size: .94rem; font-weight: 500; color: var(--sj-muted); }
+.sj-edition-line { font-size: .94rem; font-weight: 500; }
 .sj-score-reward:empty { display: none; }
 .sj-scorecard .sj-score-reward .xp-sticker {
   display: inline-block; padding: .18rem .46rem; border: 1px solid #f6d280; border-radius: .28rem;
@@ -51,14 +36,14 @@ html[data-theme=dark] .sj-game .sj-scorecard {
 .sj-score-metrics { min-width: 0; }
 .sj-score-numbers {
   display: grid; grid-template-columns: 1.4fr .85fr 1fr; align-items: center; margin: 0;
-  padding: .86rem .25rem; border-block: 1px solid var(--sj-rule); background: var(--sj-tint);
+  padding: .32rem 0;
 }
 .sj-score-numbers > div {
   display: flex; flex-direction: column-reverse; gap: .32rem; min-width: 0;
   align-items: center; justify-content: center; padding: 0 .25rem;
 }
 .sj-score-numbers > div + div { border-inline-start: 1px solid var(--sj-rule); }
-.sj-score-numbers dt { margin: 0; font: 510 .79rem/1.2 Outfit, sans-serif; color: var(--sj-muted); }
+.sj-score-numbers dt { margin: 0; font: 510 .88rem/1.2 Outfit, sans-serif; color: var(--sj-muted); }
 .sj-score-numbers dd {
   margin: 0; color: var(--sj-ink); font: 640 clamp(1.46rem, 5cqi, 2.05rem)/1 Fraunces, Georgia, serif;
   font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.04em;
@@ -125,9 +110,11 @@ html[data-theme=dark] .sj-game .sj-scorecard {
   .sj-score-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.6rem; align-items: start; }
   .sj-scorecard .sj-rank-sheet { border-top: 0; border-left: 1px solid var(--sj-rule); padding: .45rem 0 .5rem 1.6rem; min-height: 100%; }
   .sj-score-main { gap: 1rem; }
+  .sj-scorecard .sj-heading { margin: 0; border-radius: .85rem; }
+  .sj-scorecard .sj-heading .sj-title { font-size: clamp(1.75rem, 4.95cqi, 2.4rem); }
 }
 @media (forced-colors: active) {
-  .sj-own-place, .sj-seal-paper, .sj-scorecard .sj-score-reward .xp-sticker { border: 2px solid Highlight; }
+  .sj-own-place, .sj-scorecard .sj-score-reward .xp-sticker { border: 2px solid Highlight; }
   .sj-place-avatar, .sj-result-mark { forced-color-adjust: none; }
 }
 .sj-rank-controls { display: flex; flex-wrap: wrap; gap: 0 1rem; }

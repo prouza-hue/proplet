@@ -10,6 +10,7 @@ STAGES = (
     ("tools/build_runtime_content.py", "--check"),
     ("tools/generate_puzzles_bootstrap.py",),
     ("tools/check_dated_daily_release.py",),
+    ("tools/check_spojky_release.py",),
     ("tools/build_archive_experience.py",),
     ("tools/build_weekly_rewards_review.py",),
     ("tools/build_refinements_review.py",),
