@@ -97,17 +97,23 @@
    tiles.push({key:'tajenka',title:archiveOnly?'Tajenky':'Tajenka',editions:!archiveOnly&&!!q('#tajenkaPreviewCard [data-tajenka-editions]'),detail:archiveOnly?'Poslední vydání':done?'✓ Hotovo':/pokračovat/i.test(text(q(target)))?'Rozehráno':'',reward:done?'':reward(tajenka),art:icon(tajenka)||'/tajenka.svg',target,label:'Tajenka. '+text(q(target)),kind:'tajenka'});
   }
   const archiveResume=q('#axArchiveResume'),freeResume=q('#homeResumeCard');
-  const resume=visible(archiveResume)?archiveResume:visible(freeResume)?freeResume:null;
-  const difficultyCount=document.querySelectorAll('#difficultyCards [data-play-free]').length;
-  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?text(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
   const newsTarget='#todayNewContentBanner #playTodayNewContentBtn';
-  const newsButton=q(newsTarget),progress=newsButton?.dataset.weeklyProgress;
-  const playTile=!resume&&visible(q('#todayNewContentBanner'))&&newsButton
-   ?{key:'monday-five',title:progress?'Pondělní novinky':'Pondělní pětka',detail:progress||'Hrát novinky',label:progress?'Pondělní novinky. Vybrat obtížnost':'',art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:free.kind}
-   :free;
-  complete?tiles.unshift(playTile):tiles.push(playTile);
-  tiles.push({key:'team',title:'Soutěže',detail:'Týdenní a měsíční',art:'/assets/navigation/competitions-v1.webp',target:'.bottom-nav [data-nav="leaderboard"]',label:'Otevřít soutěže. Týdenní a měsíční soutěž.',kind:'team'});
-  if(tiles.length<4&&q('#axPlayArchive [data-archive-action="open"]'))tiles.push({key:'archive',title:'Archiv',detail:'800 desek',art:'/assets/archive/archive-letterpress-v2.webp',target:'#axPlayArchive [data-archive-action="open"]',label:'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
+  const newsButton=q(newsTarget),hasNews=visible(q('#todayNewContentBanner'))&&!!newsButton;
+  const ordinaryResume=visible(freeResume)||(visible(archiveResume)&&freeResume?.dataset.diff&&!freeResume.hidden);
+  const resume=!hasNews&&visible(archiveResume)?archiveResume:ordinaryResume?freeResume:null;
+  const difficultyCount=document.querySelectorAll('#difficultyCards [data-play-free]').length;
+  const free={key:'free',title:resume?'Rozehráno':'Volná hra',detail:resume?text(resume.querySelector('strong')).replace(/^Rozehráno:\s*/,'').replace(/^Rozehráno v Archivu\s*[:·]?\s*/,'Archiv: '):difficultyCount?difficultyCount+' obtížností':'',art:resume?icon(resume):'/difficulty/printshop/easy.webp',target:resume?'#'+resume.id:q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',label:resume?separatedText(resume):'Volná hra. Vybrat obtížnost.',kind:complete?'free next':'free'};
+  complete?tiles.unshift(free):tiles.push(free);
+  // Extra has its own card. On crowded days the bottom bar already opens competitions.
+  const archiveTarget='#axPlayArchive [data-archive-action="open"]',archive=q(archiveTarget);
+  if(tiles.length<3||(!hasNews&&!archive))tiles.push({key:'team',title:'Soutěže',detail:'Týdenní a měsíční',art:'/assets/navigation/competitions-v1.webp',target:'.bottom-nav [data-nav="leaderboard"]',label:'Otevřít soutěže. Týdenní a měsíční soutěž.',kind:'team'});
+  if(hasNews){
+   const progress=newsButton.dataset.weeklyProgress,done=Number(newsButton.dataset.weeklyDone),total=Number(newsButton.dataset.weeklyTotal);
+   const count=Number.isInteger(done)&&done>=0&&Number.isInteger(total)&&total>done;
+   const detail=count?done+' / '+total:progress||'Hrát novinky';
+   const label='Pondělní novinky. '+(progress?'Vybrat obtížnost. ':'Hrát novinky. ')+(count?done+' z '+total:progress||'');
+   tiles.push({key:'monday-five',title:'Pondělní novinky',detail,label,choose:total>5||!!progress,art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:'archive weekly'});
+  }else if(archive)tiles.push({key:'archive',title:'Archiv',detail:'800 desek',art:'/assets/archive/archive-letterpress-v2.webp',target:archiveTarget,label:'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
   const week=[...document.querySelectorAll('#dailyWeekRhythm .daily-week-day')].map(e=>({day:text(e.querySelector('b')),art:e.querySelector('.daily-week-icon')?.getAttribute('src'),extra:e.querySelector('.daily-week-special-mark')?.getAttribute('src'),active:e.classList.contains('active')}));
   const pending=[];
   for(const s of ['#dailySyncStatus','#studioDailyResult .studio-result-sync']){
@@ -134,7 +140,9 @@
   if(e.dataset.signature!==signature){
    e.className=cls+(model.kind?' os-'+model.kind.replace(/ /g,' os-'):'');e.disabled=!!model.disabled;
    let label=model.label||model.title;for(const detail of [model.detail,model.reward])if(detail&&!label.includes(detail))label+='. '+detail;
-   e.setAttribute('aria-label',label);e.onclick=()=>{if(unavailable(q(model.target),needsProgress))return;if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}run(model.target,needsProgress);};
+   e.setAttribute('aria-label',model.key==='monday-five'?model.label:label);
+   if(model.key==='monday-five')e.setAttribute('aria-haspopup',model.choose?'dialog':'false');
+   e.onclick=()=>{if(unavailable(q(model.target),needsProgress))return;if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}run(model.target,needsProgress);};
    const copy=make('span','os-copy');copy.append(make('strong','os-title',model.title));
    if(model.detail)copy.append(make('span','os-detail',model.detail));
    const dailyHero = model.key === 'feature' && !model.special;
@@ -179,7 +187,12 @@
   const model=read();if(!model||!mount())return;
   placeSpojky();
   reconcile(featureSlot,[button(model.feature,'os-feature')]);
+  const focused=document.activeElement,wasWeekly=focused===buttons.get('monday-five'),wasArchive=focused===buttons.get('archive');
   reconcile(grid,model.tiles.map(tile));
+  if(focused&&!focused.isConnected&&(wasWeekly||wasArchive)){
+   const replacement=buttons.get(wasWeekly?'archive':'monday-five');
+   if(replacement?.isConnected)replacement.focus({preventScroll:true});
+  }
   updateMonthlyNotice();
   const ws=JSON.stringify(model.week);
   if(ws!==weekSignature){

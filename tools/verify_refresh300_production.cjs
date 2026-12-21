@@ -72,7 +72,7 @@ const checks=[],errors=[];function check(name,pass){checks.push({name,pass:!!pas
  const todayNews=page.locator('#oneScreenToday [data-os-key="monday-five"]');
  const todayResume=page.locator('#oneScreenToday [data-os-key="free"]');
  await page.waitForFunction(()=>document.querySelector('#oneScreenToday [data-os-key="free"]')?.textContent.includes('Rozehráno'));
- check('Today gives the saved game priority over the weekly batch',await todayResume.isVisible()&&(await todayResume.getAttribute('aria-label')).includes('Snadná')&&await todayNews.count()===0);
+ check('The saved free game and weekly drop are both reachable',await todayResume.isVisible()&&(await todayResume.getAttribute('aria-label')).includes('Snadná')&&await todayNews.isVisible()&&await todayNews.isEnabled()&&await page.locator('#oneScreenToday [data-os-key="archive"]').count()===0);
  await todayResume.click();await verifyResume('Today resume',saved);
  await page.evaluate(()=>nav('free'));saved=await readSaved();
  await page.locator('#newContentBanner #playNewContentBtn').click();
@@ -90,7 +90,7 @@ const checks=[],errors=[];function check(name,pass){checks.push({name,pass:!!pas
  },weeklyIds[0]);
  await page.locator('.bottom-nav [data-nav="daily"]').click();
  await todayNews.waitFor({state:'visible'});
- check('Today offers the weekly batch when there is no unfinished game',await todayNews.isEnabled()&&await todayResume.count()===0);
+ check('The week shows its progress beside free play',await todayNews.isEnabled()&&await todayResume.isVisible()&&(await todayNews.innerText()).includes('1 / 5'));
  await todayNews.click();
  await page.waitForFunction(id=>currentScreen==='game'&&currentGame?.contentBatchId==='qa-monday'&&currentGame.puzzle.id===id,weeklyIds[1]);
  await page.locator('#backFromGame').click();await page.locator('#screen-free').waitFor({state:'visible'});
