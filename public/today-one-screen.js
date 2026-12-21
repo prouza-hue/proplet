@@ -90,6 +90,28 @@
   card.append(art,title,close,copy,action);root.append(card);monthlyNotice=card;
  }
  function reward(e){return text(e?.querySelector('.studio-xp,.tajenka-entry-reward'));}
+ const newsTarget='#todayNewContentBanner #playTodayNewContentBtn';
+ function weeklyTile(){
+  const action=q(newsTarget);
+  if(!visible(action)||!visible(q('#todayNewContentBanner')))return null;
+  let done=Number(action.dataset.weeklyDone),total=Number(action.dataset.weeklyTotal);
+  if(!Number.isInteger(total)||!Number.isInteger(done)){
+   // An older cached shell only supplied a progress label for large batches.
+   const label=action.dataset.weeklyProgress||'';
+   const match=/^(?:Hotovo (\d+) z )?(\d+)(?: desek)?$/.exec(label);
+   if(match){done=Number(match[1]||0);total=Number(match[2]);}
+   else if(typeof latestContentBatch==='function'&&typeof latestContentUnplayed==='function'){
+    const batch=latestContentBatch();
+    total=batch?.levels?.length||batch?.count;
+    done=total-latestContentUnplayed().length;
+   }
+  }
+  if(!Number.isSafeInteger(total)||!Number.isSafeInteger(done)||total<=0||done<0||done>=total)return null;
+  const choose=total>5;
+  return {key:'monday-five',title:'Pondělní novinky',detail:done+' / '+total,kind:'weekly',choose,
+   label:'Pondělní novinky. '+(choose?'Vybrat obtížnost. ':'Hrát novinky. ')+'Hotovo '+done+' z '+total+'.',
+   art:'/assets/navigation/monday-five-v1.webp',target:newsTarget};
+ }
  function read(){
   const hero=q('#screen-daily .daily-hero'),play=q('#playDailyBtn');if(!hero||!play)return null;
   const daily=q('#studioDailyResult'),hasDaily=visible(daily),special=hero.classList.contains('daily-special-selected');
@@ -152,18 +174,13 @@
   const free={key:'free',title:'Volná hra',detail:resume?'Rozehráno':difficultyCount?difficultyCount+' obtížností':'',
    art:resume&&icon(freeResume)||'/difficulty/printshop/easy.webp',
    target:resume?'#homeResumeCard':q('#axHomeFree .ax-card-action')?'#axHomeFree .ax-card-action':'.bottom-nav [data-nav="free"]',
-   label:resume?'Volná hra. '+text(freeResume):'Volná hra. Vybrat obtížnost.',kind:'free'};
-  const newsTarget='#todayNewContentBanner #playTodayNewContentBtn';
-  const newsButton=q(newsTarget),progress=newsButton?.dataset.weeklyProgress;
-  const playTile=!resume&&visible(q('#todayNewContentBanner'))&&newsButton
-   ?{key:'monday-five',title:'Volná hra',detail:progress?'Nové desky':'Pondělní pětka',label:'Volná hra. '+(progress?'Pondělní novinky. Vybrat obtížnost. '+progress:'Pondělní pětka. Hrát novinky.'),
-     art:'/assets/navigation/monday-five-v1.webp',target:newsTarget,kind:'free'}
-   :free;
-  const library=[playTile];
+   label:resume?'Volná hra. '+separatedText(freeResume):'Volná hra. Vybrat obtížnost.',kind:'free'};
+  const library=[free],news=weeklyTile();
   const archiveTarget='#axPlayArchive [data-archive-action="open"]',continued=visible(archiveResume);
-  if(continued||q(archiveTarget))library.push({key:'archive',title:'Archiv',detail:continued?'Rozehráno':'800 desek',
+  if(news)library.push(news);
+  else if(continued||q(archiveTarget))library.push({key:'archive',title:'Archiv',detail:continued?'Rozehráno':'800 desek',
    art:'/assets/archive/archive-letterpress-v2.webp',target:continued?'#axArchiveResume':archiveTarget,
-   label:continued?text(archiveResume):'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
+   label:continued?separatedText(archiveResume):'Archiv Propletu. Vybrat z 800 desek.',kind:'archive'});
   const pending=[];
   for(const s of ['#dailySyncStatus','#studioDailyResult .studio-result-sync']){
    const e=q(s);if(visible(e)&&!e.classList.contains('home-sync-benign')&&text(e)&&!/bezpečně v cloudu|je v cloudu/.test(text(e)))pending.push({key:'sync-'+s,text:text(e)});
@@ -190,11 +207,23 @@
   const signature=JSON.stringify(model);
   if(e.dataset.signature!==signature){
    e.className=cls+(model.kind?' os-'+model.kind.replace(/ /g,' os-'):'');e.disabled=!!model.disabled;
-   let label=model.label||model.title;for(const detail of [model.detail,model.reward])if(detail&&!label.includes(detail))label+='. '+detail;
+   let label=model.label||model.title;
+   if(model.key==='monday-five')e.setAttribute('aria-haspopup',model.choose?'dialog':'false');
+   else for(const detail of [model.detail,model.reward])if(detail&&!label.includes(detail))label+='. '+detail;
    e.setAttribute('aria-label',label);
    e.onclick=()=>{
     if(blocked())return;
     if(isZapletka){if(zapletka())window.PropletZapletka.open();return}
+    if(model.key==='monday-five'){
+     const current=weeklyTile();
+     if(!current||!e.isConnected)return;
+     run(newsTarget,true);
+     // Account sync can finish the batch while the native picker is open.
+     q('#weeklyDifficultyDialog[open]')?.addEventListener('close',()=>requestAnimationFrame(()=>{
+      if(q('#screen-daily.active')&&document.activeElement===document.body)focusSecondTile();
+     }),{once:true});
+     return;
+    }
     if(model.key==='daily-base'){const ui=typeof dailySpecialUI==='function'?dailySpecialUI():null;if(!ui)return;ui.select('base');}
     run(model.target,needsProgress);
    };
@@ -242,6 +271,10 @@
   for(const child of [...parent.children])if(!items.includes(child))child.remove();
   items.forEach((child,index)=>{if(parent.children[index]!==child)parent.insertBefore(child,parent.children[index]||null);});
  }
+ function focusSecondTile(){
+  const second=shelves.children[1],fallback=shelves.children[0];
+  (!unavailable(second)?second:fallback)?.focus({preventScroll:true});
+ }
  // Keep the calendar as a separate focus target inside the daily card. Only
  // the native dialog renders the seven days, using its current Prague schedule.
  function dailyControls(primary){
@@ -271,7 +304,9 @@
   if(entry)wordGames.push(entry);
   if(story)wordGames.push(tile(story));
   reconcile(shorts,wordGames);
+  const focused=document.activeElement,wasSecond=!!focused&&shelves.children[1]===focused;
   reconcile(shelves,model.library.map(tile));
+  if(wasSecond&&focused!==shelves.children[1]&&q('#screen-daily.active'))focusSecondTile();
   updateMonthlyNotice();
   const alerts=model.pending.map(n=>{if(n.target)return button(n,'os-notice');let e=buttons.get(n.key);if(!e){e=make('p','os-sync');e.setAttribute('role','status');buttons.set(n.key,e);}if(e.textContent!==n.text)e.textContent=n.text;return e;});
   if(model.accountNotice){if(model.accountNotice.style.getPropertyValue('display'))model.accountNotice.style.removeProperty('display');alerts.unshift(model.accountNotice);}

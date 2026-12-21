@@ -50,7 +50,7 @@ html[data-theme=dark] #oneScreenToday {
 #oneScreenToday .os-tajenka { --card-paper: var(--tajenka-paper); --card-ink: var(--tajenka-ink); }
 #oneScreenToday .os-spojky { --card-paper: var(--spojky-paper); --card-ink: var(--spojky-ink); }
 #oneScreenToday .os-zapletka { --card-paper: var(--zapletka-paper); --card-ink: var(--zapletka-ink); }
-#oneScreenToday .os-archive { --card-paper: var(--archive-paper); --card-ink: var(--archive-ink); }
+#oneScreenToday :is(.os-archive, .os-weekly) { --card-paper: var(--archive-paper); --card-ink: var(--archive-ink); }
 #oneScreenToday :is(.os-extra, .os-special) { --card-paper: var(--extra-paper); --card-ink: var(--extra-ink); }
 #oneScreenToday :is(.os-tile, .os-feature, .os-spojky) {
   background: var(--card-paper, var(--td-paper));
