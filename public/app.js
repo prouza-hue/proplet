@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.13.9-postwin4139r1';
+const APP_PREVIEW_RELEASE='proplet-v4.13.10-monday41310r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1237,7 +1237,7 @@ function renderNewContentBanner(selector='#newContentBanner'){
  const total=batch.levels?.length||batch.count,expanded=total>5,done=total-left.length;
  const title=total===5?'Pondělní pětka':'Pondělní novinky';
  const detail=done?`Hotovo ${done} z ${total}`:`${total} desek`;
- const info=expanded?`data-weekly-progress="${detail}" aria-haspopup="dialog"`:'';
+ const info=`data-weekly-done="${done}" data-weekly-total="${total}"`+(expanded?` data-weekly-progress="${detail}" aria-haspopup="dialog"`:'');
  const action=expanded?`${detail}. Vybrat obtížnost`:'Hrát novinky';
  root.innerHTML=compact?
   `<button type="button" id="playNewContentBtn" class="play-news-strip" ${info} aria-label="${title}. ${action}."><img src="/assets/navigation/monday-five-v1.webp" alt="" width="34" height="34"><strong>${title}</strong><span class="play-news-action">${expanded?done+' / '+total:'Hrát<span class="play-news-long"> novinky</span>'}<svg class="play-news-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></span></button>`:
@@ -3557,7 +3557,16 @@ async function boot(){
  // The installed game's ordinary launch can render the saved bank and account
  // history immediately. Explicit connected entry links keep their published content gates.
  const localLaunch=navigator.onLine===false||(isStandaloneApp()&&!puzzleDB.bootstrapSchema&&!location.hash&&!guideMode&&(!requestedOpen||requestedOpen==='free')&&!entryParams.has('play')&&!forcedTutorial);
+ let lastKnownDate=pragueDateISO();
  const refreshDailyAfterResume=async()=>{
+  const now=pragueDateISO();
+  if(now!==lastKnownDate){
+   lastKnownDate=now;
+   // Expire last week's entry on both screens even if the device wakes up offline.
+   renderNewContentBanner('#todayNewContentBanner');renderNewContentBanner();
+   refreshRollingContent().catch(()=>{});
+   loadTajenkaFixture().finally(renderTajenkaEntry);
+  }
   if(navigator.onLine===false)return;
   await Promise.allSettled([refreshDatedDaily(),refreshDatedSpecial()]);
   if(currentScreen!=='game')renderDaily();
@@ -3611,7 +3620,7 @@ async function boot(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshFreeOrderAfterResume()});
  window.addEventListener('storage',()=>{renderFree();renderQuickPlay();if(currentScreen!=='game'){renderDaily();renderProfile()}});
  registerServiceWorker();installOfflineSupport();setTimeout(updatePushUI,700);setTimeout(maybeOpenQaDashboard,900);
- let lastKnownDate=pragueDateISO();setInterval(()=>{const now=pragueDateISO();if(now!==lastKnownDate){lastKnownDate=now;refreshDailyAfterResume();refreshRollingContent().catch(()=>{});loadTajenkaFixture().finally(renderTajenkaEntry)}if(navigator.onLine){productAnalytics()?.flush();if(getQueue().length)syncQueue({announce:false})}},60000);
+ setInterval(()=>{if(pragueDateISO()!==lastKnownDate)refreshDailyAfterResume();if(navigator.onLine){productAnalytics()?.flush();if(getQueue().length)syncQueue({announce:false})}},60000);
 }
 function installEngagementModules(){
  window.PropletEngagementOnboarding?.install();
