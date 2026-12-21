@@ -47,6 +47,13 @@ for relative_path, (expected_size, expected_hash) in EXPECTED_FILES.items():
         # Verify the reviewed additive release before recovering the exact
         # historical bytes; all original source/output hashes stay protected.
         payload = json.loads(raw)
+        if relative_path == "public/puzzles.json":
+            # Reverse only the reviewed Daily calendar extension before verifying old hashes.
+            assert payload["datedDaily"]["activeUntil"] == "2027-06-30"
+            bootstrap = json.loads((ROOT / "public/puzzles-bootstrap.json").read_bytes())
+            assert bootstrap["datedDaily"] == payload["datedDaily"]
+            assert bootstrap["bootstrapSource"]["sha256"] == sha256(raw)
+            payload["datedDaily"]["activeUntil"] = "2027-01-14"
         winter = payload.pop("freeWinterRelease")
         assert winter["batchId"] == "winter-20261213" and winter["totalNewLevels"] == 440
         assert winter["newLevelCounts"] == {

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from functools import lru_cache
+import logging
 import os
 from typing import Optional
 
@@ -10,6 +11,7 @@ from fastapi import HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from backend.dated_daily import DatedDaily, DailyPackInvalid, DailyUnavailable, iso_date, puzzle_digest, next_midnight
+from backend.daily_extension import load_bank
 
 
 def install(namespace: dict) -> None:
@@ -24,10 +26,14 @@ def install(namespace: dict) -> None:
     @lru_cache(maxsize=1)
     def pack() -> DatedDaily:
         try:
-            return DatedDaily.load(pack_path)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            # A candidate pack does not become approved by setting the env flag.
-            raise HTTPException(503, "Denní výzva teď není dostupná") from exc
+            return load_bank(pack_path, required=os.environ.get("VERCEL_ENV") == "production")
+        except (ImportError, OSError, ValueError, KeyError, TypeError) as exc:
+            # Keep unrelated modes and published history usable during a key outage.
+            logging.getLogger(__name__).error("Daily continuation unavailable (%s)", type(exc).__name__)
+            try:
+                return DatedDaily.load(pack_path)
+            except (OSError, ValueError, KeyError, TypeError) as err:
+                raise HTTPException(503, "Denní výzva teď není dostupná") from err
 
     original = {name: namespace[name] for name in (
         "expected_daily_puzzle_id", "valid_daily_puzzle_ids", "resolved_puzzle",
@@ -126,5 +132,6 @@ def install(namespace: dict) -> None:
         except DailyUnavailable as exc:
             raise HTTPException(404, "Tato Denní výzva není dostupná") from exc
         payload.update(namespace.get("monthly_preview_capabilities", lambda: {})())
-        return JSONResponse(payload, headers={"Cache-Control": "private, no-store",
+        return JSONResponse(payload, headers={"X-Proplet-Daily-Through": bank.active_until.isoformat(),
+                            "Cache-Control": "private, no-store",
                             "Vercel-CDN-Cache-Control": "no-store", "CDN-Cache-Control": "no-store"})
