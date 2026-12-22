@@ -275,17 +275,39 @@
   const second=shelves.children[1],fallback=shelves.children[0];
   (!unavailable(second)?second:fallback)?.focus({preventScroll:true});
  }
- // Keep the calendar as a separate focus target inside the daily card. Only
- // the native dialog renders the seven days, using its current Prague schedule.
+ // Mirror the native calendar without copying focus targets or calculating
+ // another schedule. The whole preview opens the original weekly dialog.
+ function weekPreview(){
+  const days=Array.from(document.querySelectorAll('#dailyWeekRhythm .daily-week-day'),cell=>({
+   label:text(cell.querySelector('b')),today:cell.getAttribute('aria-current')==='date',
+   base:cell.querySelector('.daily-week-icon')?.getAttribute('src'),
+   extra:cell.querySelector('.daily-week-special-mark')?.getAttribute('src'),
+   title:cell.getAttribute('title')
+  }));
+  return days.length===7&&days.every(day=>day.label&&day.base)?days:[];
+ }
  function dailyControls(primary){
   const control=q('#dailyWeekRhythm [role="button"]');
   const hasWeek=!!control||!!(typeof dailySpecialUI==='function'&&dailySpecialUI()?.openWeek);
   if(!hasWeek){reconcile(dailySlot,[button(primary,'os-feature')]);return dailySlot;}
   const {art,...action}=primary;
-  if(weekButton.dataset.art!==(art||'')||!weekButton.children.length){
+  const days=weekPreview(),signature=JSON.stringify([art,days]);
+  if(weekButton.dataset.signature!==signature){
    const label=make('span','os-week-label','Týden');
    weekButton.replaceChildren(...(art?[image(art,'os-art'),label]:[label]));
-   weekButton.dataset.art=art||'';
+   if(days.length){
+    const strip=make('span','os-week-days');
+    strip.setAttribute('aria-hidden','true');
+    for(const day of days){
+     const cell=make('span',day.today?'os-day is-today':'os-day');
+     cell.title=day.title||day.label;
+     cell.append(make('b','',day.label),image(day.base,'os-day-icon'));
+     if(day.extra)cell.append(image(day.extra,'os-day-icon'));
+     strip.append(cell);
+    }
+    weekButton.append(strip);
+   }
+   weekButton.dataset.signature=signature;
   }
   weekButton.disabled=control?unavailable(control):false;
   reconcile(dailySlot,[button(action,'os-feature'),weekButton]);
