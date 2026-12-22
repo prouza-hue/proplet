@@ -19,7 +19,7 @@
     const entries=new Map(),receipts=new Set();
     let consumed=false,busy=null,active=null,rerun=false;
     const read=(storage,key)=>{try{return storage?.getItem(key)}catch{return null}};
-    const write=(storage,key)=>{try{storage?.setItem(key,'1')}catch{}};
+    const write=(storage,key,value='1')=>{try{storage?.setItem(key,value)}catch{}};
     function seen(id,account=deps.context()?.account){
       if(!account)return false;
       const key=receiptKey(id,account);
@@ -36,7 +36,13 @@
       entry.onShown?.(account);
       return true;
     }
-    function sessionUsed(){return consumed||read(deps.sessionStorage,SESSION_KEY)==='1'}
+    function sessionUsed(){return !!(consumed||read(deps.sessionStorage,SESSION_KEY))}
+    // A named predecessor can yield to a later, separately dated invitation.
+    // Other announcements retain the one-dialog budget, even in a long-lived PWA.
+    function hasRoom(entry){
+      const prior=consumed||read(deps.sessionStorage,SESSION_KEY);
+      return entry.nonModal===true||!prior||(entry.followsSessionTag && entry.followsSessionTag===prior);
+    }
     function cancelStale(context){
       if(busy&&busy.account!==context.account){busy=null;}
       if(active&&active.account!==context.account){const previous=active;active=null;previous.entry.close?.();}
@@ -51,7 +57,7 @@
       }
       return automaticAllowed(context,entry.minimumCompleted,entry.allowGuest);
     };
-    const nextEntry=context=>[...entries.values()].sort((a,b)=>(b.priority||0)-(a.priority||0)).find(entry=>(entry.nonModal===true||!sessionUsed())&&entryAllowed(entry,context)&&hasPending(entry.id,context));
+    const nextEntry=context=>[...entries.values()].sort((a,b)=>(b.priority||0)-(a.priority||0)).find(entry=>hasRoom(entry)&&entryAllowed(entry,context)&&hasPending(entry.id,context));
     async function kick(){
       const context=deps.context();cancelStale(context);
       if(busy){rerun=true;return false}
@@ -63,13 +69,13 @@
       // before opening. Navigation/account changes must never open a stale dialog.
       const isCurrent=()=>{
         const fresh=deps.context();
-        return busy===ticket&&fresh.account===ticket.account&&(entry.nonModal===true||!sessionUsed())
+        return busy===ticket&&fresh.account===ticket.account&&hasRoom(entry)
           &&entryAllowed(entry,fresh)&&nextEntry(fresh)?.id===entry.id;
       };
       try{
         const displayed=await entry.show({account:ticket.account,isCurrent});
         if(displayed!==true||busy!==ticket||deps.context().account!==ticket.account)return false;
-        if(entry.nonModal!==true){consumed=true;write(deps.sessionStorage,SESSION_KEY);}
+        if(entry.nonModal!==true){consumed=entry.sessionTag||'1';write(deps.sessionStorage,SESSION_KEY,consumed);}
         active=ticket;acknowledge(entry.id,ticket.account);deps.onShown?.(entry.id,ticket.account);
         return true;
       }catch(error){deps.onError?.(error);return false}

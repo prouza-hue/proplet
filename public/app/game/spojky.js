@@ -54,12 +54,18 @@ function updateCard() {
   const { status, found } = getProgress(edition.board, scope());
   const detail = entry.querySelector('.os-spojky-detail');
   const action = entry.querySelector('.os-spojky-action-text');
+  const reward = entry.querySelector('.os-reward');
+  const complete = status === 'complete';
   entry.dataset.state = status;
   const newBoardDetail = edition.week === 1 ? launchSubtitle(today(), edition.start) : difficultyLabel(edition.board);
-  detail.textContent = status === 'complete' ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `Rozehráno: ${found} ze 3` : newBoardDetail;
-  entry.querySelector('.os-spojky-done').hidden = status !== 'complete';
-  action.textContent = status === 'complete' ? 'Výsledek' : status === 'started' ? 'Pokračovat' : 'Hrát';
-  entry.setAttribute('aria-label', status === 'complete' ? ['Spojky. Hotovo. Prohlédnout výsledek.', detail.textContent].filter(Boolean).join(' ') : status === 'started' ? 'Pokračovat ve Spojkách' : ['Hrát Spojky', newBoardDetail].filter(Boolean).join('. '));
+  detail.textContent = complete ? nextCardLabel(edition.nextStart, today()) : status === 'started' ? `${found} ze 3` : newBoardDetail;
+  entry.querySelector('.os-spojky-done').hidden = !complete;
+  if (reward) reward.hidden = complete || review;
+  action.textContent = complete ? 'Výsledek' : status === 'started' ? 'Pokračovat' : 'Hrát';
+  const label = complete ? ['Spojky. Hotovo. Prohlédnout výsledek', detail.textContent]
+    : status === 'started' ? ['Pokračovat ve Spojkách', 'Nalezeno ' + detail.textContent] : ['Hrát Spojky', newBoardDetail];
+  if (reward && !reward.hidden) label.push(reward.textContent);
+  entry.setAttribute('aria-label', label.filter(Boolean).join('. '));
 }
 
 function readSaved(day) {

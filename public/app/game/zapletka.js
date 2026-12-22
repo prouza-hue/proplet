@@ -329,7 +329,7 @@
     return true;
   }
   global.PropletZapletka = {
-    launchStatus: () => ({ pending: !!pending, serverToday: checked && catalogue?.available ? catalogue.serverToday : null }),
+    launchStatus: () => ({ pending: !!pending, serverToday: checked && checked === dateFormat.format(new Date()) ? catalogue?.serverToday : null }),
     snapshot, available, openEntry, open: () => available() && openEntry(),
     back: () => session?.view?.back() === true,
     modal: () => session?.view?.modal() || null,

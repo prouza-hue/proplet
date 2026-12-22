@@ -22,11 +22,11 @@
     if (!spojky && document.getElementById('spojkyWeeklyBtn') && document.readyState !== 'complete') return null;
     if (spojky?.settled() === false) return null;
     if (spojky?.available() && deliveries.get(joint)?.controller.snapshot().state?.enabled !== false) {
-      // The Christmas invitation has its own release window, even on a later
+      // The redesign and Christmas invitations have their own windows, even on a later
       // visit after the player has already dismissed it. Never consume a
       // pending joint receipt while that introduction is active.
       const gift = window.PropletZapletka?.launchStatus?.();
-      if (!review() && (gift?.pending || (gift?.serverToday >= '2026-12-24' && gift.serverToday <= '2026-12-26'))) return null;
+      if (!review() && (gift?.pending || (gift?.serverToday >= '2026-12-22' && gift.serverToday <= '2026-12-26'))) return null;
       return joint;
     }
     return daily;

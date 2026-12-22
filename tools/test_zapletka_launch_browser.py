@@ -22,6 +22,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "browser"
 OUT = Path(os.environ.get("ZAPLETKA_LAUNCH_OUT", "artifacts/zapletka-launch"))
 ORIGIN = "https://zapletka-launch.test"
 DIALOG = "#zapletkaLaunch[open]"
+BIRDS = "#spojkyLaunch[open]"
+BIRD_KEY = "proplet:announcement:spojky-redesign-20261222:"
 TILE = "#oneScreenToday [data-os-key=zapletka]"
 RECEIPT = "proplet:announcement:zapletka-launch-2026:"
 DAILY = json.loads((PUBLIC / "puzzles.json").read_text(encoding="utf-8"))["daily"][0]
@@ -31,7 +33,7 @@ PROFILE = {"id": "launch-fixture", "token": "synthetic-only", "name": "Hráč",
 
 @contextmanager
 def visit(browser, day, *, size=(390, 844), dark=False, signed=False, starter=False,
-          query="", consent=True, hold=False, offline_catalogue=False, setup=""):
+          query="", consent=True, hold=False, offline_catalogue=False, setup="", with_spojky=False):
     width, height = size
     context = browser.new_context(
         viewport={"width": width, "height": height}, is_mobile=width < 900, has_touch=width < 900,
@@ -53,7 +55,7 @@ def visit(browser, day, *, size=(390, 844), dark=False, signed=False, starter=Fa
             requests.append(path)
             if offline_catalogue:
                 return route.abort()
-            if hold and not waiting:
+            if hold and len(requests) == 1:
                 waiting.append(route)
                 return
             return route.fulfill(json=calendar)
@@ -77,6 +79,10 @@ def visit(browser, day, *, size=(390, 844), dark=False, signed=False, starter=Fa
                 if event["event_type"] in ("zapletka_started", "zapletka_completed"):
                     milestones.append(event["event_type"])
             return route.fulfill(json={"ok": True})
+        if with_spojky and path == "/api/spojky":
+            board = json.loads((ROOT / "data/spojky_weeks.json").read_bytes())["boards"][0]
+            return route.fulfill(json={"available": True, "date": device_day, "start": device_day, "end": device_day,
+                                       "week": 8, "nextStart": None, "board": board})
         if path in ("/api/tajenka", "/api/spojky"):
             fixture = "tajenka.json" if path.endswith("tajenka") else "spojky-before-launch.json"
             return route.fulfill(path=FIXTURES / fixture, content_type="application/json")
@@ -138,6 +144,62 @@ def screenshot(page, name, edition):
     assert dialog.locator("[data-zapletka-play]").bounding_box()["height"] >= 44
     assert not page.locator(".marketing-consent:visible").count()
     page.screenshot(path=OUT / (name + ".png"), animations="disabled")
+
+
+def redesign(browser):
+    with visit(browser, "2026-12-21", with_spojky=True) as p:
+        p.locator("#spojkyWeeklyBtn").wait_for()
+        assert not p.locator(BIRDS).count()
+    with visit(browser, "2026-12-22", with_spojky=True, hold=True) as p:
+        dialog = p.locator(BIRDS)
+        dialog.wait_for()
+        assert "Spojky" in dialog.inner_text()
+        assert not p.locator(DIALOG).count()
+        assert p.locator("#spojkyWeeklyBtn .os-reward").inner_text() == "+200 XP"
+        assert p.evaluate("key=>localStorage.getItem(key)", BIRD_KEY + "guest") == "1"
+        assert p.evaluate("key=>localStorage.getItem(key)", RECEIPT + "guest") is None
+        dialog.locator("img").evaluate("img => img.decode()")
+        p.evaluate("document.fonts.ready")
+        p.screenshot(path=OUT / "spojky-mobil.png", animations="disabled")
+        dialog.locator("[data-spojky-play]").tap()
+        p.locator("#screen-spojky.active .sj-game").wait_for()
+        assert not p.locator(BIRDS).count()
+        p.evaluate("sessionStorage.clear()")
+        p.goto(ORIGIN + "/", wait_until="domcontentloaded")
+        p.wait_for_function("window.__PROPLET_CURRENT_UI_READY === true")
+        p.locator("#propletBootScreen").wait_for(state="detached")
+        p.wait_for_function("window.PropletSpojky?.settled() && !window.PropletZapletka?.launchStatus().pending")
+        p.wait_for_function("document.readyState === 'complete'")
+        assert not p.locator(BIRDS).count()
+    with visit(browser, "2026-12-23", with_spojky=True, signed=True, size=(768, 1000), dark=True) as p:
+        dialog = p.locator(BIRDS)
+        dialog.wait_for()
+        assert p.evaluate("key=>localStorage.getItem(key)", BIRD_KEY + "account:launch-fixture") == "1"
+        dialog.locator("img").evaluate("img => img.decode()")
+        p.screenshot(path=OUT / "spojky-fold.png", animations="disabled")
+        p.keyboard.press("Escape")
+        assert p.evaluate("document.activeElement.id === 'spojkyWeeklyBtn'")
+        assert not dialog.count()
+    # The tab and previous invitation remain open when the server crosses midnight.
+    with visit(browser, "2026-12-23", with_spojky=True, size=(320, 568)) as p:
+        dialog = p.locator(BIRDS)
+        dialog.wait_for()
+        dialog.locator("img").evaluate("img => img.decode()")
+        assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth + 1 && d.scrollHeight <= d.clientHeight + 1")
+        assert dialog.evaluate("d => d.querySelector('img').getBoundingClientRect().bottom <= d.querySelector('h2').getBoundingClientRect().top")
+        p.screenshot(path=OUT / "spojky-maly.png", animations="disabled")
+        p.route("**/api/zapletka", lambda route: route.fulfill(json=published_on(date(2026, 12, 24))))
+        p.evaluate("window.dispatchEvent(new Event('online'))")
+        p.locator(DIALOG).wait_for()
+        assert not dialog.count() and p.locator("dialog[open]").count() == 1
+        assert p.evaluate("key=>localStorage.getItem(key)", RECEIPT + "guest") == "1"
+    with visit(browser, "2026-12-23", with_spojky=True, query="?open=spojky") as p:
+        p.locator("#screen-spojky.active").wait_for()
+        assert not p.locator(BIRDS).count()
+    with visit(browser, "2026-12-24", with_spojky=True) as p:
+        p.locator(DIALOG).wait_for()
+        assert not p.locator(BIRDS).count()
+        assert p.evaluate("key=>localStorage.getItem(key)", BIRD_KEY + "guest") is None
 
 
 def exercise(browser):
@@ -230,6 +292,7 @@ if __name__ == "__main__":
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, executable_path=os.environ.get("CHROME_PATH"))
         try:
+            redesign(browser)
             exercise(browser)
             print("PASS Zápletka invitation, calendar, identity, queue, direct and protected entry, five viewports")
         finally:
