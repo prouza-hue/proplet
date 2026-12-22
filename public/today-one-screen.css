@@ -2,17 +2,17 @@
    larger system type can scroll. No fixed-height cards or clipped text. */
 .os-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) {
-  --home-gap:clamp(7px,1.3svh,12px);
+  --home-gap:10px;
   --home-header:60px;
   --home-feature:clamp(110px,16.3svh,148px);
-  --home-short:clamp(117px,16.7svh,158px);
-  --home-long:clamp(76px,10.9svh,106px);
-  --home-icon:clamp(46px,6.9svh,68px);
-  --home-nav:76px;
+  --home-tile:clamp(96px,14svh,140px);
+  --home-icon:clamp(46px,8.5svh,84px);
+  --home-nav:88px;
 }
 html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) .app-shell{
   padding-bottom:calc(var(--home-nav) + env(safe-area-inset-bottom))!important;
-  min-height:0!important;box-sizing:border-box;
+  display:flex;flex-direction:column;
+  min-height:min(100svh,1100px)!important;box-sizing:border-box;
 }
 html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) .app-header{
   min-height:var(--home-header)!important;margin-bottom:var(--home-gap)!important;
@@ -36,11 +36,15 @@ html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#scree
   font:500 13px/1.3 Outfit,sans-serif!important;text-decoration:underline;text-underline-offset:3px;
 }
 html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) #patronTodayLink.patron-today-link:not([hidden]){
-  margin:clamp(8px,1.45svh,12px) auto 0!important;
+  margin:var(--home-gap) auto 0!important;
 }
-html.tiskarna-ui body.today-one-screen.one-screen-ready #screen-daily.active{display:block!important}
+/* Let the three game rows share only the space left by the header, notices,
+   support and footer. Intrinsic heights still win when text needs more room. */
+html.tiskarna-ui body.today-one-screen.one-screen-ready #screen-daily.active{
+  display:flex!important;flex-direction:column;flex:1 0 auto;
+}
 html.tiskarna-ui body.today-one-screen #screen-daily #oneScreenToday{
-  display:grid!important;grid-template-columns:minmax(0,1fr);gap:var(--home-gap);
+  display:flex!important;flex-direction:column;flex:1 0 auto;gap:var(--home-gap);
   width:100%;margin:0!important;color:var(--td-ink);font-family:Outfit,sans-serif;
 }
 #screen-spojky.active{
@@ -54,12 +58,14 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 .os-today button:disabled{cursor:default}
 .os-today button:not(:disabled):active{transform:translateY(1px)}
 .os-main,.os-grid,.os-feature-slot,.os-shorts,.os-longs{display:grid;min-width:0;gap:var(--home-gap);grid-template-columns:minmax(0,1fr)}
+.os-main{flex:1 0 auto}
+.os-grid{flex:2 0 auto;grid-auto-rows:1fr}
 .os-shorts:not(:has(> :not([hidden]))),.os-notices[hidden],
 #spojkyWeeklyBtn[hidden],#spojkyWeeklyBtn [hidden]{display:none!important}
 .os-feature-slot:has(.os-bonus){grid-template-columns:minmax(0,2fr) minmax(98px,1fr)}
 .os-title,.os-spojky-name strong{
   font-family:Fraunces,Georgia,serif;font-weight:730;font-optical-sizing:auto;
-  font-size:clamp(1.1rem,4.85vw,1.4rem);line-height:1.09;letter-spacing:-.035em;color:inherit;
+  font-size:clamp(1.1rem,5.1vw,1.4rem);line-height:1.09;letter-spacing:-.035em;color:inherit;
 }
 .os-copy,.os-spojky-copy,.os-spojky-name{display:flex;flex-direction:column;align-items:inherit;gap:4px;min-width:0;max-width:100%}
 .os-tile,.os-feature,#spojkyWeeklyBtn{
@@ -86,6 +92,10 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 }
 .os-feature>.os-copy{align-items:flex-start;grid-area:1/1}
 .os-feature .os-title{font-size:clamp(1.31rem,5.75vw,1.85rem);letter-spacing:-.04em}
+@media(min-height:676px){
+  .os-feature-slot:not(:has(.os-bonus)) .os-feature .os-title{font-size:clamp(1.48rem,7vw,2.1rem)}
+  .os-feature-slot:not(:has(.os-bonus)) .os-daily{--plan-art:clamp(40px,6.4svh,70px)}
+}
 .os-feature .os-detail{font-size:.98rem}
 .os-feature>.os-art{grid-area:1/2;width:clamp(50px,14vw,76px);height:clamp(50px,14vw,76px)}
 .os-feature-slot:has(.os-bonus) .os-feature>.os-art{width:46px;height:46px}
@@ -117,7 +127,7 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 .os-daily:has(.os-week) .os-feature{
   grid-template-columns:minmax(0,1fr) var(--plan-width);
   grid-template-rows:minmax(var(--plan-height),auto) auto;
-  align-content:space-between;
+  align-content:space-around;
 }
 #oneScreenToday .os-week{
   position:absolute;right:var(--plan-right);top:10px;
@@ -134,6 +144,40 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 @media (hover:hover){
   #oneScreenToday .os-week:hover{background:color-mix(in srgb,var(--daily-ink) 9%,transparent)}
 }
+.os-week-days{display:none}
+@media(min-width:640px){
+  .os-feature-slot:has(.os-bonus){grid-template-columns:minmax(0,3fr) minmax(140px,1fr)}
+  .os-daily:has(.os-week-days){
+    --week-width:min(61%,490px);
+    grid-template-columns:minmax(0,1fr) var(--week-width);
+  }
+  .os-daily:has(.os-week-days) .os-feature{
+    grid-area:1/1/2/3;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;
+    padding-inline-end:var(--week-width);align-content:center;row-gap:14px;
+  }
+  .os-daily:has(.os-week-days) .os-feature-footer{justify-content:flex-start;gap:12px}
+  .os-daily:has(.os-week-days) .os-arrow{margin-left:0}
+  #oneScreenToday .os-week:has(.os-week-days){
+    grid-area:1/2;position:relative;inset:auto;align-self:center;
+    width:auto;margin:6px clamp(8px,1.5vw,20px) 6px 6px;
+    display:grid;grid-template-columns:1fr 1fr;gap:6px;min-height:0;
+  }
+  #oneScreenToday .os-week:has(.os-week-days) .os-art{
+    width:36px;height:36px;justify-self:end;
+  }
+  #oneScreenToday .os-week:has(.os-week-days) .os-week-label{font-size:.95rem}
+  .os-week-days{
+    display:grid;grid-column:1/-1;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;
+  }
+  .os-day{
+    display:flex;flex-wrap:wrap;justify-content:center;align-content:center;
+    row-gap:4px;min-width:0;padding:7px 0;border-radius:8px;
+    background:color-mix(in srgb,var(--daily-ink) 9%,transparent);
+  }
+  .os-day b{flex-basis:100%;text-align:center;font:650 .875rem/1.2 Outfit,sans-serif}
+  .os-day.is-today{background:#ffda70;color:#453318;outline:1px solid currentColor}
+  .os-day-icon{width:clamp(16px,2.1vw,25px);max-width:49%;height:clamp(18px,2.4vw,27px);object-fit:contain}
+}
 /* The existing week dialog focuses its last button on open. Keep the title
    and all seven rows in view on a short phone at the default reading size. */
 @media(max-height:650px){
@@ -146,13 +190,12 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 /* Auto columns let two games share the same space before the third is released.
    Calendar and main Tajenka are sibling targets, without nested buttons. */
 .os-shorts,.os-longs{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);align-items:stretch}
-.os-shorts{column-gap:min(9px,var(--home-gap))}
-.os-shorts .os-tile,#spojkyWeeklyBtn{
+.os-grid .os-tile,#spojkyWeeklyBtn{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;gap:7px;padding:9px 4px;min-height:var(--home-short);
+  text-align:center;gap:7px;padding:9px 4px;min-height:var(--home-tile);
 }
-.os-shorts .os-art,.os-spojky-top>img{order:-1;width:var(--home-icon);height:var(--home-icon)}
-.os-tile.os-zapletka>.os-art{transform:scale(1.27)}
+.os-grid .os-art,.os-spojky-top>img{order:-1;width:var(--home-icon);height:var(--home-icon)}
+.os-tile.os-zapletka>.os-art{max-width:76%;transform:scale(1.27)}
 #oneScreenToday .os-taj-combo{min-width:0;position:relative}
 #oneScreenToday .os-taj-combo>.os-taj-calendar{width:36px;height:36px}
 #oneScreenToday .os-taj-combo .os-copy{align-items:center}
@@ -166,16 +209,9 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
 #spojkyWeeklyBtn:has(.os-reward:not([hidden])) .os-spojky-action,
 #spojkyWeeklyBtn:has(.os-spojky-detail:not(:empty)) .os-spojky-action,
 #spojkyWeeklyBtn[data-state=complete] .os-spojky-action{display:none}
-.os-longs .os-tile{
-  display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.4vw,16px);
-  min-height:var(--home-long);padding:8px;
-}
-.os-longs .os-art{order:-1;width:clamp(33px,10vw,50px);height:clamp(33px,10vw,50px)}
-.os-longs .os-copy{align-items:flex-start}
-.os-longs .os-title{font-size:clamp(1.1rem,4.9vw,1.45rem)}
 .os-longs .os-weekly .os-title{text-wrap:balance;line-height:1.04}
 .os-longs .os-weekly .os-detail{font-variant-numeric:tabular-nums;font-weight:650}
-.os-notices{display:flex;flex-direction:column;gap:6px}
+.os-notices{display:flex;flex-direction:column;gap:var(--home-gap)}
 .os-notice{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:8px 12px;color:var(--td-ink);background:var(--td-paper);border:1px solid var(--td-line);border-radius:9px}
 .os-notice .os-title{font-size:14px;line-height:1.3;font-weight:600}
 .os-notice .os-arrow{margin-left:auto;color:var(--td-blue)}
@@ -205,15 +241,12 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-feature .os-detail{font-size:.88rem}
   .os-shorts .os-title,.os-longs .os-title,.os-spojky-name strong{font-size:1.035rem}
   .os-detail,.os-shorts .os-gift,.os-spojky-detail,.os-spojky-done,.os-spojky-action{font-size:.81rem}
-  .os-longs .os-tile{padding-inline:5px}
-  .os-longs .os-art{width:31px;height:31px}
-  .os-shorts,.os-longs{column-gap:4px}
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) .app-footer{column-gap:5px}
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) .app-footer .footer-links :is(a,button){padding-inline:3px!important;font-size:12px!important}
 }
 @media(min-width:730px){
   .os-daily{--plan-art:58px;--plan-right:20px}
-  .os-feature-slot:has(.os-bonus) .os-feature,.os-feature{padding:16px 21px}
+  .os-feature{padding:16px 21px}
   .os-feature-slot:has(.os-bonus) .os-feature .os-title{font-size:1.75rem}
   #oneScreenToday .os-week{top:14px}
   .os-bonus .os-art{width:52px;height:52px}
@@ -223,8 +256,7 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-shorts .os-detail,.os-longs .os-detail,.os-spojky-detail,.os-spojky-done,.os-spojky-action{font-size:.96rem}
   #oneScreenToday .os-taj-combo>.os-taj-calendar{width:44px;height:44px}
   #oneScreenToday .os-taj-combo .os-art{transform:none}
-  .os-longs .os-tile{justify-content:flex-start;padding-inline:20px;gap:15px}
-  .os-shorts .os-tile,#spojkyWeeklyBtn{gap:9px}
+  .os-grid .os-tile,#spojkyWeeklyBtn{gap:9px}
 }
 @media(min-width:900px){
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
@@ -235,29 +267,31 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-feature-footer .os-arrow,.os-feature .os-reward{font-size:1rem}
   .os-daily{--plan-art:64px;--plan-right:24px}
   .os-shorts .os-title,.os-longs .os-title,.os-spojky-name strong{font-size:1.52rem}
-  .os-shorts{column-gap:var(--home-gap)}
 }
 @media(min-width:730px) and (min-height:920px){
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
-    --home-feature:173px;--home-short:188px;--home-long:122px;--home-gap:18px;--home-icon:77px;
+    --home-feature:173px;--home-tile:180px;--home-gap:18px;
   }
+}
+@media(max-height:810px){
+  html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
+    --home-icon:clamp(42px,calc(15svh - 59px),63px);
+  }
+  .os-grid .os-tile,#spojkyWeeklyBtn{padding-block:6px;gap:4px}
 }
 @media(max-height:755px){
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
-    --home-gap:7px;--home-header:52px;--home-feature:102px;--home-short:107px;--home-long:74px;
-    --home-icon:42px;
+    --home-header:52px;--home-feature:102px;--home-tile:107px;
   }
   .os-daily{--plan-art:36px}
   #oneScreenToday .os-week{top:7px}
   .os-feature,.os-feature-slot:has(.os-bonus) .os-feature{padding-block:8px}
   .os-bonus>.os-art{width:32px;height:32px}
   .os-tile.os-bonus{gap:3px;padding-block:5px}
-  .os-shorts .os-tile,#spojkyWeeklyBtn{padding-block:6px;gap:4px}
-  .os-longs .os-tile{padding-block:6px}
 }
 @media(max-height:675px){
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
-    --home-gap:6px;--home-header:50px;--home-feature:96px;--home-short:96px;--home-long:65px;
+    --home-header:50px;--home-feature:96px;--home-tile:96px;
     --home-icon:39px;
   }
   .os-daily{--plan-art:33px}
@@ -266,14 +300,13 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-feature>.os-art{height:42px;width:42px}
   .os-bonus .os-title{font-size:1.14rem}
   .os-bonus .os-copy,.os-copy,.os-spojky-copy,.os-spojky-name{gap:2px}
-  .os-longs .os-art{width:34px;height:34px}
   #spojkyWeeklyBtn[data-state=complete] .os-spojky-detail{display:none}
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) #profileChip{padding-block:3px!important;min-height:44px!important}
 }
 @media(max-height:600px){
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){
-    --home-gap:5px;--home-feature:92px;--home-short:91px;--home-long:60px;
-    --home-icon:36px;
+    --home-feature:92px;--home-tile:80px;
+    --home-icon:31px;
   }
   .os-daily{--plan-art:30px}
   .os-tile.os-bonus{padding-block:3px;gap:2px}
@@ -282,19 +315,15 @@ html[data-theme=dark] #screen-spojky.active{background:var(--td-bg,#222323)}
   .os-feature-footer{gap:4px}
   .os-metrics{font-size:.8rem}
   .os-bonus .os-detail{font-size:.775rem}
-  .os-shorts .os-tile,#spojkyWeeklyBtn{padding-block:4px}
-  .os-longs .os-tile{padding-block:5px}
+  .os-grid .os-tile,#spojkyWeeklyBtn{padding-block:2px;gap:3px}
   .os-feature-footer .os-arrow{padding-block:5px}
   .os-feature-footer{min-height:27px}
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active) .app-footer{padding-top:3px!important}
 }
 @media(max-height:600px) and (max-width:899px){
-  html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){--home-nav:69px}
+  html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active){--home-nav:76px}
 }
 @media(max-height:610px) and (max-width:899px){
-  html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active .os-notices:not([hidden])){
-    --home-gap:4px;--home-long:57px;
-  }
   html.tiskarna-ui body.today-one-screen.one-screen-ready:not(.playing):has(#screen-daily.active .os-notices:not([hidden])) .app-footer{margin-top:2px!important;padding-top:1px!important}
   #oneScreenToday .os-full{display:none}
   #oneScreenToday .os-brief{display:block}

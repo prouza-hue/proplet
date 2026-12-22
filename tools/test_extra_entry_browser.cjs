@@ -28,7 +28,8 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    // Publish a single immutable server binding from the first request. A pending
    // boot refresh returning special:null must not race later fixture injection.
    const descriptor={schemaVersion:1,serverToday:'2026-10-21',validUntil:'2026-10-21T22:00:00Z',dailyDate:'2026-10-21',difficulty:'hardcore',bankVersion:'synthetic-extra',contentHash:'a'.repeat(64),challengeKey:'daily-special:2026-10-21:hardcore',puzzleId:specialPuzzle.id,puzzle:specialPuzzle,official:true,rewardEligible:true};
-   await page.route('**/api/daily-special*',r=>r.fulfill({json:{schemaVersion:1,serverToday:'2026-10-21',validUntil:'2026-10-21T22:00:00Z',special:descriptor,schedule:[]}}));
+   const schedule=[{dailyDate:descriptor.dailyDate,difficulty:descriptor.difficulty}];
+   await page.route('**/api/daily-special*',r=>r.fulfill({json:{schemaVersion:1,serverToday:'2026-10-21',validUntil:'2026-10-21T22:00:00Z',special:descriptor,schedule}}));
    await page.goto(url,{waitUntil:'domcontentloaded'});
    await page.waitForFunction(()=>typeof puzzleDB!=='undefined'&&puzzleDB&&document.querySelectorAll('#difficultyCards [data-play-free]').length>=4&&window.PropletArchiveExperience?.isEnabled());
    await page.waitForFunction(()=>window.__PROPLET_ONBOARDING_MODEL_V3328__&&window.__PROPLET_ONBOARDING_RETURN_V3332__);
@@ -39,8 +40,23 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
    });
    const ready=await page.evaluate(()=>({today:pragueDateISO(),special:dailySpecialResultState().descriptor?.puzzleId,active:!!dailySpecialResultState().active,daily:dailyPuzzleFor(pragueDateISO()).id}));
    assert.deepEqual(ready,{today:'2026-10-21',special:descriptor.puzzleId,active:false,daily:dailyDescriptor.puzzleId},'real native controllers must accept the immutable synthetic API bindings before play');
-   // One-screen Today delegates current entry behavior; its contract is covered
-   // by test_today_one_screen_readiness.cjs. Exercise the actual result CTA here.
+   const week=page.getByRole('button',{name:'Týdenní rozvrh výzev'});
+   await page.locator('#oneScreenToday .os-bonus').waitFor();
+   await page.evaluate(()=>document.fonts.ready);
+   assert.equal(await week.locator('.os-day:visible').count(),label==='mobile'?0:7);
+   if(label==='fold'){
+    const today=week.locator('.is-today');
+    assert.equal(await today.innerText(),'St');
+    assert.equal(await today.locator('img').count(),2,'both Daily and Extra appear today');
+    const strip=await week.boundingBox(),extra=await page.locator('#oneScreenToday .os-bonus').boundingBox();
+    assert(strip.x+strip.width<=extra.x,'weekly preview must leave Extra clickable');
+    await today.click();
+   }else await week.click();
+   await page.locator('#dailyWeekDialog').waitFor();
+   await page.keyboard.press('Escape');
+   await page.locator('#dailyWeekDialog').waitFor({state:'hidden'});
+   assert(await week.evaluate(el=>document.activeElement===el),'closing the schedule returns to its trigger');
+   assert.equal(await page.evaluate(()=>currentScreen),'daily');
    await page.evaluate(async()=>{
     nav('daily');const p=dailyPuzzleFor(pragueDateISO());await startGame(p,'daily',pragueDateISO());
     currentGame.found=p.answers.map((a,i)=>({...a,answerIndex:i,colorIndex:i%COLORS.length}));currentGame.moves=p.answers.length;

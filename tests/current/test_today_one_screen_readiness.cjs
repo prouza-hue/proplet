@@ -76,7 +76,7 @@ assert.match(week.getAttribute('aria-label'),/Týdenní rozvrh/);
 assert.equal(week.parentElement,rendered('feature').parentElement,'separate sibling controls, never nested buttons');
 assert.equal(week.querySelector('.os-art').tagName,'IMG');
 assert.equal(week.querySelector('.os-art').src,art.attrs.src,'the original daily artwork belongs to the schedule');
-assert.equal(screen.querySelector('.os-day'),null,'no repeated row of weekdays on Home');
+assert.equal(screen.querySelector('.os-day'),null,'do not invent weekdays without the native schedule');
 week.click();assert.deepEqual(weekOpens,[week],'the native dialog receives its actual focus return target');
 weekSource.disabled=true;week.click();assert.equal(weekOpens.length,1,'check readiness before repaint');
 repaint();assert(week.disabled);
