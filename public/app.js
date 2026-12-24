@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.14.5-zs4145r1';
+const APP_PREVIEW_RELEASE='proplet-v4.14.6-zpoll4146r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -986,7 +986,7 @@ function initNavigation(){
   if(modal){
    if(modal.id==='friendModal')window.PropletFriendRound?.close();
    else if(modal.id==='tajenkaEditionsDialog')window.PropletDailyTajenka.close();
-   else if(modal.id==='weeklyDifficultyDialog'||modal.id==='spojkyPoll')modal.close();
+   else if(modal.id==='weeklyDifficultyDialog'||modal.id==='spojkyPoll'||modal.id==='zapletkaPoll')modal.close();
    else if(modal.id==='zapletkaLaunch'||modal.id==='spojkyLaunch')window.PropletZapletkaLaunch?.close();
    else if(modal.id==='freeExpansionRelease')window.PropletFreeExpansionRelease?.close();
    else if(currentScreen==='spojky'&&modal.matches?.('.sj-dialog[open]'))modal.close();
@@ -1043,7 +1043,7 @@ function bindPwaBack(dismissModal){
  syncWatcher();
 }
 function transientModals(){return ['friendModal','archiveExperienceModal','tajenkaRulesModal','winModal','accountNudgeModal','progressGuardModal','pushNudgeModal','installNudgeModal','profileModal','teamMembershipModal','passwordModal','hintModal','supportModeModal','helperOfferModal','rescueOfferModal','onboardingModal','wordReportModal','validWordFailsafeModal','playedLevelsModal','levelDetailModal','mk100LaunchPreview','freeRefreshAnnouncement','dailyExtraIntro'].map(id=>document.getElementById(id)).filter(Boolean)}
-function openTransientModal(){return window.PropletZapletka?.modal()||document.querySelector('#zapletkaLaunch[open],#spojkyLaunch[open]')||document.querySelector('#spojkyPoll[open]')||document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||document.querySelector('#weeklyDifficultyDialog[open],#freeExpansionRelease[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
+function openTransientModal(){return window.PropletZapletka?.modal()||document.querySelector('#zapletkaLaunch[open],#spojkyLaunch[open]')||document.querySelector('#spojkyPoll[open],#zapletkaPoll[open]')||document.querySelector('#screen-spojky .sj-dialog[open]')||document.querySelector('#tajenkaEditionsDialog[open]')||document.querySelector('#achievementDetail[open]')||document.querySelector('#contentReleaseModal[open]')||document.querySelector('#weeklyDifficultyDialog[open],#freeExpansionRelease[open]')||transientModals().find(el=>!el.classList.contains('hidden'))||null}
 function closeTransientModals(){window.PropletZapletka?.closeModal();window.PropletZapletkaLaunch?.close(false);document.querySelector('#weeklyDifficultyDialog[open]')?.close();window.PropletFreeExpansionRelease?.close();window.PropletDailyTajenka?.close();globalThis.PropletArchiveExperience?.closeModal();window.PropletAchievementDetails?.close();window.PropletRefreshRelease?.close();window.PropletContentRelease?.close();if(typeof dailySpecialUIController!=='undefined')dailySpecialUIController?.closeIntro();transientModals().forEach(el=>el.classList.add('hidden'))}
 function goBackFromGame(){
  if(currentScreen!=='game')return;
