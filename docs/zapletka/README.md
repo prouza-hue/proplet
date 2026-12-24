@@ -36,3 +36,14 @@ Každá nová partie má stálé ID podle obtížnosti a původní pozice. Do ba
 Na lokálním počítači a v CI se používají smyšlené desky z `tests/fixtures/zapletka/bank.json`. Příklady ověřují tytéž hranice vydání i typy odpovědí. Testy API a fronty odměn jsou v `tests/current`, browserové průchody v `tools/test_zapletka_browser.py` a `tools/test_zapletka_launch_browser.py`. Izolovaný PostgreSQL test `supabase/tests/zapletka_awards.sql` zahrnuje i přesun mezi týmy, prosincový limit a přelom roku. Skutečné desky podléhají samostatné místní kontrole.
 
 Při chybě aplikace se vrať k poslednímu funkčnímu společnému sestavení webu a API. Zachovej serverové odměny a místní klíče, aby se dal po opravě obnovit postup. Při výpadku katalogu a bez místní kopie musí jít dál hrát ostatní hry.
+
+## Anketa po výhře
+
+Hráčům, kteří už vyřešili alespoň jednu Zápletku, nabídneme od **27. prosince 2026** do **2. ledna 2027 včetně** na Domů krátkou anketu. Rozhoduje pražský čas. Začíná o půlnoci na 27. prosince, končí o půlnoci na 3. ledna. Termín ověřuje server. Otevření ani ukončení nevyžaduje ruční zásah nebo samostatnou úlohu.
+
+Anketa má tři povinné volby. Ptá se na oblibu hry, četnost vydávání a obtížnost. Hráč může připojit vzkaz o nejvýše 300 znacích. Nic se nevybírá předem. Křížek nebo návrat zavře anketu bez odeslání. Při výpadku spojení zůstane formulář vyplněný a odeslání lze zopakovat.
+
+- Stačí i předčasná výhra po jednom nálezu. Pouhá rozehrávka nestačí. Na účtu se výhra ověřuje z odměny nebo správně vyřešeného rozuzlení. Hosta pozná hra podle výhry v místním uložení.
+- Anketa používá frontu oznámení. Přednost má vánoční pozvánka a v jedné relaci se nenabídnou obě okna. Anketa se otevře pouze na Domů. Při hře se neukazuje a nic se neposílá do telefonu.
+- `POST /api/zapletka/poll` vybírá účet výhradně podle přihlášení. Dokud hráč zůstane hostem, nabídka je svázaná s jeho prohlížečem. Při přihlášení se jeho lístek převede k účtu. Na účtu se nabídka neopakuje ani po zavření bez odpovědi. Odpovědi se nezapisují do místního úložiště nebo analytiky.
+- Pro soukromé vyhodnocení slouží [souhrnný dotaz](../../supabase/reports/zapletka_poll.sql). Vrací účast a rozložení voleb bez jmen, identifikátorů a obsahu vzkazů. Podklady pro jednotlivé hlasy jsou pouze v neveřejné tabulce. Podíl odpovědí se počítá ze zobrazených anket, podíly variant otázky z odeslaných hlasů. Výsledky vypovídají o hráčích, kteří Zápletku dohráli a odpověděli.

@@ -12,6 +12,8 @@
       {"path":"tests/current/test_zapletka_calendar.py","runner":"python"},
       {"path":"tests/current/test_zapletka_answers.cjs","runner":"node"},
       {"path":"tests/current/test_zapletka_result.py","runner":"python"},
+      {"path":"tests/current/test_zapletka_poll.py","runner":"python"},
+      {"path":"tests/current/test_zapletka_poll.cjs","runner":"node"},
       {"path":"tests/current/test_zapletka_progress.py","runner":"python"},
       {"path":"tests/current/test_zapletka_sync.cjs","runner":"node"},
       {"path":"tests/current/test_zapletka_awards.cjs","runner":"node"},

@@ -177,6 +177,7 @@
     apply(owner, state) {
       write(progressKey(owner), state);
       announce();
+      document.dispatchEvent(new CustomEvent('proplet:zapletka-progress'));
       if (session?.view && current(session)) session.view.refreshProgress?.(bridgeFor(session, catalogue));
     }
   });
@@ -356,6 +357,7 @@
   }
   global.PropletZapletka = {
     launchStatus: () => ({ pending: !!pending, serverToday: checked && checked === dateFormat.format(new Date()) ? catalogue?.serverToday : null }),
+    hasWon:() => { const owner=scope(); return !!owner && available() && summary(owner, catalogue).won > 0; },
     snapshot, available, openEntry, open: () => available() && openEntry(),
     back: () => session?.view?.back() === true,
     modal: () => session?.view?.modal() || null,

@@ -424,6 +424,8 @@ def main():
         c.execute((ROOT / 'supabase/tests/spojky_score.sql').read_text())
     report['checks'].append('Spojky: server clock, ownership, pause, final result and board ranks')
     with connect() as c:
+        c.execute((ROOT / 'supabase/tests/zapletka_poll.sql').read_text(encoding="utf-8"))
+        report["checks"].append("Zápletka survey: Prague boundaries, first win, claims, retry and guest adoption")
         c.execute((ROOT / 'supabase/tests/zapletka_progress.sql').read_text(encoding="utf-8"))
         report["checks"].append("Zápletka: cross-device progress, wrong guesses, account isolation, revisions and legacy rewards")
         c.execute((ROOT / 'supabase/tests/zapletka_awards.sql').read_text(encoding="utf-8"))
