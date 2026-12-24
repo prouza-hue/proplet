@@ -186,7 +186,7 @@ def local_board_preview() -> bool:
 async def launch_safety_middleware(request: Request, call_next):
     # Use the ASGI routing path, independent of the untrusted Host header.
     path = request.scope["path"]
-    if VERCEL_ENV == "preview" and not (isolated_fair_play_preview() or LIVE_PLAYER_PREVIEW) and request.method == "POST" and path == "/api/play-session":
+    if VERCEL_ENV == "preview" and not (isolated_fair_play_preview() or LIVE_PLAYER_PREVIEW) and request.method == "POST" and path in {"/api/play-session", "/api/tajenka/progress"}:
         return JSONResponse({"detail":"Preview nemá oddělené herní úložiště."},status_code=409)
     monthly_game_evidence = monthly_qa_enabled() and path in {"/api/attempt/start", "/api/attempt/checkpoint", "/api/attempt/finish", "/api/hint-event", "/api/helper-event", "/api/anonymous/claim"}
     if VERCEL_ENV == "preview" and not (LIVE_PLAYER_PREVIEW or monthly_game_evidence or (isolated_fair_play_preview() and (path == "/api/anonymous/claim" or VERCEL_GIT_COMMIT_REF == "work/daily-specials-integrated-20261012"))) and request.method == "POST" and path in {"/api/product-event","/api/product-events","/api/attempt/start","/api/attempt/checkpoint","/api/attempt/finish","/api/hint-event","/api/helper-event","/api/feedback","/api/anonymous/claim"}:
@@ -2876,6 +2876,26 @@ def play_session_config():
     return {"enabled": policy.get("enabled") is True, "dailyFrom": policy.get("daily_from"),
             "isolatedPreview": isolated_fair_play_preview(),
             "heartbeatMs": FAIR_PLAY_HEARTBEAT_MS, "leaseMs": FAIR_PLAY_LEASE_MS}
+
+
+@app.post("/api/tajenka/progress")
+def sync_tajenka_progress(payload: play_sessions.TajenkaSync, request: Request,
+                          authorization: Optional[str] = Header(default=None)):
+    enforce_rate_limit(request, "tajenka_progress", limit=360, window_seconds=3600)
+    player = auth_player(authorization)
+    if not TAJENKA_RELEASE_ENABLED or not play_session_config().get("enabled"):
+        raise HTTPException(503, "Synchronizace Tajenek teď není dostupná")
+    today = current_prague_date()
+    # Seven visible editions plus any older released saves from this device.
+    editions = {p["id"]: p for week in released_tajenka_weeks(today)[-7:]
+                if (p := tajenka_puzzle_for_week(week))}
+    for save in payload.saves:
+        if save.puzzleId not in editions:
+            puzzle = released_tajenka(save.puzzleId, today)
+            if puzzle:
+                editions[save.puzzleId] = puzzle
+    result = play_sessions.tajenka_progress(player["id"], editions, payload.saves, db_rpc)
+    return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
 
 
 @app.get("/api/tajenka/recovery")

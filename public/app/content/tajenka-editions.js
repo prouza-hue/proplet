@@ -94,6 +94,14 @@
  function errorMessage(text,retry){
   const line=make('p','taj-ed-message',text),again=button('secondary-btn','Zkusit znovu');line.setAttribute('role','status');again.onclick=retry;body.replaceChildren(line,again);again.focus({preventScroll:true});
  }
+ function renderStatus(row){
+  const state=deps.status(row.dataset.edition),meta=row.querySelector('.taj-ed-action');
+  meta.textContent=state==='done'?'Výsledek':state==='started'?'Pokračovat':'Luštit';
+  row.setAttribute('aria-label',row.querySelector('.taj-ed-date').textContent+'. '+(state==='done'?'Hotovo, zobrazit výsledek':meta.textContent));
+ }
+ function refreshStatus(){
+  if(dialog?.open)body.querySelectorAll('.taj-ed-row').forEach(renderStatus);
+ }
  async function open(trigger){
   if(!available())return false;
   ensureDialog();
@@ -107,15 +115,15 @@
    const days=make('div','taj-ed-days'),today=isReview()?listing.date:deps.today();
    const weekDay=new Intl.DateTimeFormat('cs-CZ',{weekday:'short',timeZone:'Europe/Prague'});
    listing.editions.forEach(entry=>{
-    const state=deps.status(entry.id),isToday=entry.date===today;
+    const isToday=entry.date===today;
     const row=button('taj-ed-row'+(isToday?' taj-ed-today':''),'');
     const leaf=make('span','taj-ed-leaf'),date=new Date(entry.date+'T12:00:00Z');
     leaf.setAttribute('aria-hidden','true');leaf.append(make('small','',weekDay.format(date)),make('b','',date.getUTCDate()));
     const label=(isToday?'Dnes, ':'')+dateTitle(entry.date);
-    const meta=make('span','taj-ed-action',state==='done'?'Výsledek':state==='started'?'Pokračovat':'Luštit');
+    const meta=make('span','taj-ed-action');
     const arrow=make('span','taj-ed-arrow','›');arrow.setAttribute('aria-hidden','true');
     row.append(leaf,make('strong','taj-ed-date',label),meta,arrow);
-    row.setAttribute('aria-label',label+'. '+(state==='done'?'Hotovo, zobrazit výsledek':meta.textContent));
+    row.dataset.edition=entry.id;renderStatus(row);
     row.onclick=()=>choose(entry);
     days.append(row);
    });body.replaceChildren(days);
@@ -137,6 +145,6 @@
   if(key!==cacheKey){cacheKey=key;stored=null;pendingList=null;reviewList=null;sampleBoards.clear()}
   deps=options;
  }
- const api={configure,available,nextIsTomorrow,readyToday,isReview,remember,cached,list,load,open,openToday,openFromNews,syncPlayEntry,close};
+ const api={configure,available,nextIsTomorrow,readyToday,isReview,remember,cached,list,load,open,openToday,openFromNews,syncPlayEntry,refreshStatus,close};
  global.PropletDailyTajenka=api;
 })(typeof window!=='undefined'?window:globalThis);

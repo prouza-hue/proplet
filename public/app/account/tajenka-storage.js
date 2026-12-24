@@ -23,11 +23,15 @@
     if (!primary.length) return secondary;
     if (!secondary.length) return primary;
     const result = [...primary];
-    const ids = new Set(primary.map(row => row?.answerIndex).filter(Number.isInteger));
+    // Older clients numbered short words too. An original index and a
+    // playable index can refer to different answers in the same edition.
+    const key = row => row?.word && Array.isArray(row.path)
+      ? row.word + ':' + row.path.join(',') : row?.answerIndex;
+    const ids = new Set(primary.map(key));
     for (const row of secondary) {
-      if (!Number.isInteger(row?.answerIndex) || ids.has(row.answerIndex)) continue;
+      if (!Number.isInteger(row?.answerIndex) || ids.has(key(row))) continue;
       result.push(row);
-      ids.add(row.answerIndex);
+      ids.add(key(row));
     }
     return result;
   }
@@ -56,6 +60,7 @@
       ...older,
       ...newer,
       found: mergeFound(newer.found, older.found),
+      accountSynced: false,
       mergedAttempts: !!(newer.mergedAttempts || older.mergedAttempts || differentAttempts),
       timingUnverified: !!(newer.timingUnverified || older.timingUnverified || differentAttempts),
       moves: Math.max(Number(preferred.moves) || 0, Number(fallback.moves) || 0),
@@ -160,14 +165,130 @@
       return true;
     }
 
+    function recoveries(scope, activeId, puzzleFor) {
+      if (!scope || scope === 'guest') return [];
+      const state = read(scope);
+      const completed = completionMap(state);
+      const rows = {...state.progressByPuzzle};
+      if (state.inProgress?.puzzleId) rows[state.inProgress.puzzleId] = state.inProgress;
+      const saves = [];
+      for (const row of Object.values(rows).sort((a,b) => savedAt(b) - savedAt(a))) {
+        const id = row?.puzzleId;
+        if (!/^tajenka-v2-week-[0-9]{2,}$/.test(id) || id === activeId || completed[id] ||
+            row.accountSynced || !row.attemptId || row.attemptId.length < 8 || row.attemptId.length > 80) continue;
+        const puzzle = puzzleFor?.(id);
+        const found = (Array.isArray(row.found) ? row.found : []).filter(f =>
+          Number.isInteger(f?.answerIndex) && f.answerIndex >= 0 && f.answerIndex < 100 &&
+          Array.isArray(f.path) && f.path.length >= 4 && f.path.length <= 100 && f.path.every(Number.isInteger)
+        ).map(({answerIndex, path}) => ({answerIndex, path}));
+        // A pending last word still needs the ordinary finish/receipt flow.
+        if (puzzle && found.length >= puzzle.answers.filter(a => a.word.length >= 4).length) continue;
+        if (!found.length && !row.hints) continue;
+        const count = (key, limit) => Math.min(limit, Math.max(0, Math.round(Number(row[key]) || 0)));
+        saves.push({puzzleId:id, attemptId:row.attemptId, progress:{
+          found, elapsedMs:count('elapsedMs', 2147483647), moves:count('moves', 10000),
+          hints:count('hints', 99), wrongAttempts:count('wrongAttempts', 999),
+          maxHintLevel:count('maxHintLevel', 3), calmMode:!!row.calmMode,
+          unverified:!!row.timingUnverified, mergedAttempts:!!row.mergedAttempts,
+        }});
+        if (saves.length === 7) break;
+      }
+      return saves;
+    }
+
+    function mergeSessions({completed, inProgress}, scope) {
+      if (!scope || scope === 'guest' || !Array.isArray(completed) || !Array.isArray(inProgress)) return false;
+      const changed = mergeRemote(completed, scope);
+      if (!inProgress.length) return changed;
+      // Re-read after the request so a newer local discovery or completion wins.
+      const state = read(scope);
+      const done = completionMap(state);
+      const rows = {...state.progressByPuzzle};
+      if (state.inProgress?.puzzleId) rows[state.inProgress.puzzleId] = state.inProgress;
+      for (const remote of inProgress) {
+        const id = remote?.puzzleId;
+        if (remote?.mode !== 'tajenka' || !/^tajenka-v2-week-[0-9]{2,}$/.test(id) ||
+            done[id] || !Array.isArray(remote.found)) continue;
+        const local = rows[id];
+        const merged = mergeProgress(local, remote, done);
+        // Keep the server attempt for the next open. Reading a card alone
+        // does not acquire a lease or start server timing on this device.
+        rows[id] = {...merged, attemptId:remote.attemptId,
+          accountSynced:merged.found.length === remote.found.length && merged.hints <= remote.hints,
+          calmMode:!!(remote.calmMode || local?.calmMode)};
+      }
+      state.progressByPuzzle = rows;
+      if (state.inProgress) state.inProgress = rows[state.inProgress.puzzleId];
+      state.version = Math.max(Number(state.version) || 0, 3);
+      write(state, scope);
+      return true;
+    }
+
     function remove(scope = getScope()) {
       if (storage) storage.removeItem(key(scope));
     }
 
-    return {key, read, write, migrateLegacy, adoptGuest, mergeRemote, remove, mergeStates};
+    return {key, read, write, migrateLegacy, adoptGuest, mergeRemote, recoveries, mergeSessions, remove, mergeStates};
   }
 
-  const api = {create, mergeStates};
+  function createSync(deps) {
+    let flight = null, lastRead = null;
+    async function sync({reconnect = false} = {}) {
+      const profile = deps.profile();
+      if (!profile?.token || !profile.id || !deps.enabled()) return;
+      if (flight && deps.matches(flight.profile)) {
+        // A request sent before the outage cannot contain newer offline discoveries.
+        if (reconnect) flight.reconnect = true;
+        return flight.promise;
+      }
+      // A single foreground transition often fires pageshow, focus and visibilitychange.
+      if (!reconnect && lastRead && deps.matches(lastRead.profile) && Date.now() - lastRead.at < 1500) return;
+      const request = {profile};
+      request.promise = (async () => {
+        const scope = profile.id;
+        const saves = deps.storage.recoveries(scope, deps.activeId(), deps.puzzleFor);
+        const load = rows => deps.api('/api/tajenka/progress', {
+          method:'POST', authProfile:profile, body:JSON.stringify({saves:rows}), timeoutMs:5000,
+        });
+        const current = () => deps.matches(profile) && deps.enabled();
+        const invalid = error => [400,413,422].includes(error.status);
+        let changed = false;
+        async function apply(rows) {
+          const result = await load(rows);
+          if (current()) changed = deps.storage.mergeSessions(result, scope) || changed;
+        }
+        try {
+          await apply(saves);
+        } catch (error) {
+          if (!invalid(error) || !saves.length || !current()) throw error;
+          // Isolate damaged legacy saves. A bad board must not prevent
+          // uploads of the other valid boards in the same bounded batch.
+          let read = false;
+          if (saves.length > 1) for (const row of saves) {
+            if (!current()) return;
+            try { await apply([row]); read = true; }
+            catch (err) { if (!invalid(err)) throw err; }
+          }
+          if (!read && current()) await apply([]);
+        }
+        if (!current()) return;
+        if (changed) deps.render();
+        lastRead = {profile, at:Date.now()};
+      })().catch(() => {
+        // Leave the device copy intact. A later foreground event retries;
+        // opening a board also reads the authoritative play session.
+      }).finally(() => {
+        if (flight !== request) return;
+        flight = null;
+        if (request.reconnect && deps.matches(profile)) return sync({reconnect:true});
+      });
+      flight = request;
+      return request.promise;
+    }
+    return sync;
+  }
+
+  const api = {create, mergeStates, createSync};
   if (global) global.PropletTajenkaStorage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : typeof self !== 'undefined' ? self : globalThis);

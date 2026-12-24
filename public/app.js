@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.14.3-domu4143r4';
+const APP_PREVIEW_RELEASE='proplet-v4.14.4-taj4144r1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;
@@ -1673,7 +1673,9 @@ function submitPath(){
  else if(alreadyFound){g.wrongAttempts=(g.wrongAttempts||0)+1;message(`„${word}“ už máš. Hledej dál.`,'bad');wrong=true;fx('wrong')}
  else{g.wrongAttempts=(g.wrongAttempts||0)+1;message(g.mode==='starter'?`„${word}“ do řešení této desky nepatří. Hledáš vybraná slova, která zaplní celou plochu.`:`„${word}“ do tohohle Propletu nezapadá.`,'bad');wrong=true;fx('wrong')}
  if(wrong&&g.mode==='playtest')window.PropletPlaytest.record('wrong',g);
- g.path=[];if(wrong)g.wrongPath=path;renderGameBoard();renderGameHUD();$('#currentWord').textContent='—';if(wrong){setTimeout(()=>{if(currentGame!==g)return;g.wrongPath=[];renderGameBoard();renderGameHUD();updateGameFeel()},210)}if(g.mode==='starter'&&ai>=0){const n=g.found.length;if(n<=3&&n>g.starterTrackedWordCount){g.starterTrackedWordCount=n;trackProductEvent(`starter_word_${n}_completed`);if(n===1)trackStarterPhase(g.starterTrace,'first_correct')}updateStarterGuidance()}if(g.mode!=='rescue'&&g.mode!=='starter')saveGameProgress();if(g.found.length===g.puzzle.answers.length){if(g.mode==='rescue')finishRescue(true);else finishGame();}
+ g.path=[];if(wrong)g.wrongPath=path;renderGameBoard();renderGameHUD();$('#currentWord').textContent='—';if(wrong){setTimeout(()=>{if(currentGame!==g)return;g.wrongPath=[];renderGameBoard();renderGameHUD();updateGameFeel()},210)}if(g.mode==='starter'&&ai>=0){const n=g.found.length;if(n<=3&&n>g.starterTrackedWordCount){g.starterTrackedWordCount=n;trackProductEvent(`starter_word_${n}_completed`);if(n===1)trackStarterPhase(g.starterTrace,'first_correct')}updateStarterGuidance()}if(g.mode!=='rescue'&&g.mode!=='starter')saveGameProgress();
+ if(g.mode==='tajenka'&&ai>=0&&g.found.length<g.puzzle.answers.length)fairPlay().checkpointTajenka?.(g);
+ if(g.found.length===g.puzzle.answers.length){if(g.mode==='rescue')finishRescue(true);else finishGame();}
 }
 function resetGame(){gameInputController?.resetStarter();const g=currentGame;if(!g||g.mode==='rescue'||g.finished)return;if(!g.found.length){message('Plocha je už prázdná.');return}if(g.mode==='starter')trackProductEvent('starter_reset');const usedHints=g.hints||0,elapsed=gameElapsed(g),now=performance.now();g.undoSnapshot={found:g.found.map(f=>({...f,path:[...f.path]})),used:[...g.used.entries()]};g.found=[];g.used=new Map();g.path=[];g.wrongPath=[];g.baseElapsedMs=elapsed;g.start=now;if(g.pausedAt!=null)g.pausedAt=now;g.elapsedMs=elapsed;g.lastFound=[];sendAttemptCheckpoint('reset');g.hints=usedHints;g.cleanSolve=usedHints===0;message('Plocha vyčištěna. Čas, tahy i nápovědy běží dál.');if(g.mode==='starter')updateStarterGuidance();else{renderGameBoard();renderGameHUD();updateGameFeel()}saveGameProgress();showGameUndo()
 }
@@ -1705,7 +1707,7 @@ function setTajenkaHintBanner(text=''){
  if(!banner){banner=document.createElement('div');banner.id='tajenkaHintBanner';banner.className='tajenka-hint-banner hidden';banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');stage.before(banner)}
  const value=String(text||'').trim();banner.textContent=value;banner.classList.toggle('hidden',!value);
 }
-function applySmartHint(level){const g=currentGame;if(!g||g.finished)return;const controller=gameHints();closeHintModal();if(!controller){hintContractFailure();return}const pick=controller.pickTarget();if(!pick)return;const plan=controller.applyState(level,pick,{onStarter:({level})=>{hideStarterHintNudge();trackProductEvent('starter_hint_used',{level})},onScored:({level,source,complimentary})=>{sendHintEvent(level,source,complimentary);sendAttemptCheckpoint('hint')}});if(!plan)return;globalThis.PropletArchiveExperience?.hintUsed(g,pick,plan.level);const {starter,tajenka}=plan,path=pick.a.path;level=plan.level;if(tajenka&&level===1){const hintText=`💭 ${pick.a.clue||`Hledáš slovo o ${pick.a.word.length} písmenech.`}`;message(hintText,'good');setTajenkaHintBanner(hintText)}else if(tajenka&&level===2){const c=$(`.cell[data-index="${path[0]}"]`);c?.classList.add('hint');message(`Začni na ${pick.a.word[0]}. Hledáš slovo o ${countCz(pick.a.word.length,'písmenu','písmenech','písmenech')}.`)}else if(level===1){const c=$(`.cell[data-index="${path[0]}"]`);c?.classList.add('hint');message(starter?`Tady začíná ${pick.a.word}. Teď už ho propleť sám.`:`Začni na ${pick.a.word[0]}. Hledáš slovo o ${countCz(pick.a.word.length,'písmenu','písmenech','písmenech')}.`)}else if(level===2){path.slice(0,Math.min(3,path.length)).forEach((i,n)=>{const c=$(`.cell[data-index="${i}"]`);if(c){c.classList.add('hint-route');c.dataset.hintOrder=String(n+1)}});message(starter?`První tři kroky slova ${pick.a.word} svítí. Zbytek je na tobě.`:`První tři kroky svítí. Slovo má ${countCz(pick.a.word.length,'písmeno','písmena','písmen')}.`)}else{path.forEach((i,n)=>{const c=$(`.cell[data-index="${i}"]`);if(c){c.classList.add('hint-full');if(n<3){c.classList.add('hint-route');c.dataset.hintOrder=String(n+1)}}});message(starter?`Takhle vypadá celá cesta slova ${pick.a.word}. Teď ji zkus propojit.`:`Je to „${pick.a.word}“. Cesta na chvíli svítí.`)}renderGameHUD();if(!starter)saveGameProgress();fx('hint');setTimeout(clearHintTrace,level===3?3600:2600)
+function applySmartHint(level){const g=currentGame;if(!g||g.finished)return;const controller=gameHints();closeHintModal();if(!controller){hintContractFailure();return}const pick=controller.pickTarget();if(!pick)return;const plan=controller.applyState(level,pick,{onStarter:({level})=>{hideStarterHintNudge();trackProductEvent('starter_hint_used',{level})},onScored:({level,source,complimentary})=>{sendHintEvent(level,source,complimentary);sendAttemptCheckpoint('hint')}});if(!plan)return;globalThis.PropletArchiveExperience?.hintUsed(g,pick,plan.level);const {starter,tajenka}=plan,path=pick.a.path;level=plan.level;if(tajenka&&level===1){const hintText=`💭 ${pick.a.clue||`Hledáš slovo o ${pick.a.word.length} písmenech.`}`;message(hintText,'good');setTajenkaHintBanner(hintText)}else if(tajenka&&level===2){const c=$(`.cell[data-index="${path[0]}"]`);c?.classList.add('hint');message(`Začni na ${pick.a.word[0]}. Hledáš slovo o ${countCz(pick.a.word.length,'písmenu','písmenech','písmenech')}.`)}else if(level===1){const c=$(`.cell[data-index="${path[0]}"]`);c?.classList.add('hint');message(starter?`Tady začíná ${pick.a.word}. Teď už ho propleť sám.`:`Začni na ${pick.a.word[0]}. Hledáš slovo o ${countCz(pick.a.word.length,'písmenu','písmenech','písmenech')}.`)}else if(level===2){path.slice(0,Math.min(3,path.length)).forEach((i,n)=>{const c=$(`.cell[data-index="${i}"]`);if(c){c.classList.add('hint-route');c.dataset.hintOrder=String(n+1)}});message(starter?`První tři kroky slova ${pick.a.word} svítí. Zbytek je na tobě.`:`První tři kroky svítí. Slovo má ${countCz(pick.a.word.length,'písmeno','písmena','písmen')}.`)}else{path.forEach((i,n)=>{const c=$(`.cell[data-index="${i}"]`);if(c){c.classList.add('hint-full');if(n<3){c.classList.add('hint-route');c.dataset.hintOrder=String(n+1)}}});message(starter?`Takhle vypadá celá cesta slova ${pick.a.word}. Teď ji zkus propojit.`:`Je to „${pick.a.word}“. Cesta na chvíli svítí.`)}renderGameHUD();if(!starter)saveGameProgress();if(tajenka)fairPlay().checkpointTajenka?.(g);fx('hint');setTimeout(clearHintTrace,level===3?3600:2600)
 }
 function message(t,kind=''){
  const el=$('#gameMessage');el.textContent=t;el.className=`game-message ${kind}`;
@@ -3120,6 +3122,16 @@ function bind(){
  document.addEventListener('proplet:account-changed',refreshKdoNotice);
  document.addEventListener('proplet:account-changed',refreshTajenkaPlayer);
  document.addEventListener('proplet:profile-refreshed',hideClaimedKdoNotice);
+ document.addEventListener('proplet:profile-refreshed',syncTajenkaProgress);
+ window.addEventListener('focus',syncTajenkaProgress);
+ window.addEventListener('pageshow',syncTajenkaProgress);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTajenkaProgress()});
+ window.addEventListener('online',()=>{
+  const game=currentGame;
+  if(currentScreen==='game'&&game?.mode==='tajenka'&&game.pausedAt==null&&game.found.length<game.puzzle.answers.length)
+   fairPlay().checkpointTajenka?.(game);
+  else syncTajenkaProgress({reconnect:true});
+ });
  window.addEventListener('online',refreshKdoNotice);
  window.addEventListener('storage',event=>{if(event.key===PROFILE_KEY||event.key===null)refreshTajenkaPlayer();if(event.key===tajenkaStateKey())hideClaimedKdoNotice()});
 
@@ -3223,6 +3235,19 @@ function playableTajenkaPuzzle(puzzle){
  return {...puzzle,answers,tajenka:{...puzzle.tajenka,answerOrder}};
 }
 function adjacentPuzzleCells(a,b,cols){return Math.abs(a-b)===1&&Math.floor(a/cols)===Math.floor(b/cols)||Math.abs(a-b)===cols}
+let tajenkaSyncController=null;
+function syncTajenkaProgress({reconnect=false}={}){
+ if(!window.PropletTajenkaStorage?.createSync||!TAJENKA_RELEASE_ENABLED||TAJENKA_PREVIEW)return;
+ if(!tajenkaSyncController)tajenkaSyncController=window.PropletTajenkaStorage.createSync({
+  profile:getProfile,matches:accountProfileMatches,api,storage:tajenkaStorage(),
+  enabled:()=>navigator.onLine!==false&&!window.PropletDailyTajenka?.isReview()&&accountProgressAvailable(),
+  activeId:()=>currentScreen==='game'&&currentGame?.mode==='tajenka'&&
+   (currentGame.pausedAt==null||!currentGame.disconnected)?currentGame.puzzle.id:null,
+  puzzleFor:id=>id===tajenkaPuzzle?.id?tajenkaPuzzle:window.PropletDailyTajenka?.cached(id),
+  render:()=>{renderTajenkaEntry();window.PropletDailyTajenka?.refreshStatus?.()},
+ });
+ return tajenkaSyncController({reconnect});
+}
 function tajenkaStateKey(scope=playerScope()){return scopedStorageKey(TAJENKA_STATE_KEY,scope)}
 function tajenkaState(scope=playerScope()){if(window.PropletDailyTajenka?.isReview())return tajenkaReviewState;const core=tajenkaStorage();if(core)return core.read(scope);try{const raw=JSON.parse(localStorage.getItem(tajenkaStateKey(scope))||'{}');return raw&&typeof raw==='object'?raw:{}}catch{return {}}}
 function saveTajenkaState(state,scope=playerScope()){if(window.PropletDailyTajenka?.isReview()){tajenkaReviewState=state;return}const core=tajenkaStorage();if(core)return core.write(state,scope);try{localStorage.setItem(tajenkaStateKey(scope),JSON.stringify(state))}catch{}}
@@ -3247,7 +3272,10 @@ function tajenkaFoundFromState(puzzle,row){
   // Older saves include short answers in their numbering. The word and path are stable.
   const answerIndex=puzzle.answers.findIndex(a=>a.word===f?.word&&samePath(a.path,f.path||[]));
   if(answerIndex<0||seen.has(answerIndex))continue;
-  seen.add(answerIndex);found.push({answerIndex,word:f.word,colorIndex:Number.isFinite(f.colorIndex)?f.colorIndex:found.length%COLORS.length,path:[...f.path]});
+  seen.add(answerIndex);
+  const colorIndex=Number.isInteger(f.colorIndex)&&!found.some(w=>w.colorIndex===f.colorIndex)?f.colorIndex:
+   COLORS.findIndex((_,index)=>!found.some(w=>w.colorIndex===index));
+  found.push({answerIndex,word:f.word,colorIndex:colorIndex<0?found.length%COLORS.length:colorIndex,path:[...f.path]});
  }
  return found;
 }

@@ -2,6 +2,21 @@
 
 
 def normalize_tajenka_calendar(contract):
+    sync = contract["paths"].pop("/api/tajenka/progress")
+    assert set(sync) == {"post"}
+    assert [(p["name"], p["in"]) for p in sync["post"]["parameters"]] == [("authorization", "header")]
+    body = sync["post"]["requestBody"]
+    assert body["required"] and body["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/TajenkaSync"}
+    batch = contract["components"]["schemas"].pop("TajenkaSync")
+    save = contract["components"]["schemas"].pop("TajenkaSave")
+    assert batch["additionalProperties"] is save["additionalProperties"] is False
+    assert batch["required"] == list(batch["properties"]) == ["saves"]
+    assert batch["properties"]["saves"]["maxItems"] == 7
+    assert batch["properties"]["saves"]["items"] == {"$ref": "#/components/schemas/TajenkaSave"}
+    assert set(save["required"]) == set(save["properties"]) == {"puzzleId", "attemptId", "progress"}
+    assert save["properties"]["progress"] == {"$ref": "#/components/schemas/Progress"}
+    assert save["properties"]["puzzleId"]["pattern"] == r"^tajenka-v2-week-[0-9]{2,}$"
+    assert save["properties"]["attemptId"]["maxLength"] == 80
     recent = contract["paths"].pop("/api/tajenka/recent")
     assert set(recent) == {"get"} and "requestBody" not in recent["get"]
     assert recent["get"]["parameters"] == [{
