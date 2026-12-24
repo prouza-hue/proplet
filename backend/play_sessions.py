@@ -40,12 +40,16 @@ def playable_answer_indices(mode, answers):
 
 
 def canonical_progress(command, puzzle):
-    result = command.progress.model_dump()
+    return _canonical_progress(command.progress, puzzle, command.mode, command.action == 'finish')
+
+
+def _canonical_progress(progress, puzzle, mode, finishing=False):
+    result = progress.model_dump()
     found = []
     seen = set()
     answers = puzzle.get('answers') or []
-    playable = playable_answer_indices(command.mode, answers)
-    for word in command.progress.found:
+    playable = playable_answer_indices(mode, answers)
+    for word in progress.found:
         index = word.answerIndex
         # Persist original board indices so pre-update sessions still merge by index.
         # Cached clients send those indices directly, new clients index playable words.
@@ -59,11 +63,73 @@ def canonical_progress(command, puzzle):
         seen.add(index)
         found.append({'answerIndex': index, 'word': answer['word'],
                       'path': answer['path'], 'colorIndex': len(found)})
-    if command.action == 'finish' and len(found) != len(playable):
+    if finishing and len(found) != len(playable):
         raise HTTPException(400, 'Deska ještě není dokončená')
     result['found'] = found
     result['moves'] = max(result['moves'], len(found) + result['wrongAttempts'])
     return result
+
+
+class TajenkaSave(BaseModel, extra='forbid'):
+    puzzleId: str = Field(pattern=r'^tajenka-v2-week-[0-9]{2,}$', max_length=100)
+    attemptId: str = Field(min_length=8, max_length=80)
+    progress: Progress
+
+
+class TajenkaSync(BaseModel, extra='forbid'):
+    saves: list[TajenkaSave] = Field(max_length=7)
+
+
+def tajenka_progress(player_id, editions, saves, rpc):
+    """Restore only validated, unfinished discoveries. No implicit open/finish."""
+    uploads = []
+    seen = set()
+    for save in saves:
+        puzzle = editions.get(save.puzzleId)
+        if not puzzle or save.puzzleId in seen:
+            raise HTTPException(400, 'Neplatné vydání Tajenky')
+        seen.add(save.puzzleId)
+        progress = _canonical_progress(save.progress, puzzle, 'tajenka')
+        if len(progress['found']) >= len(playable_answer_indices('tajenka', puzzle['answers'])):
+            raise HTTPException(400, 'Výsledek Tajenky je potřeba uložit po dokončení hry')
+        if progress['found'] or progress['hints']:
+            uploads.append({'puzzle_id': save.puzzleId, 'attempt_id': save.attemptId, 'progress': progress})
+
+    result = rpc('proplet_tajenka_progress_v1', {
+        'p_player': player_id, 'p_editions': list(editions), 'p_saves': uploads,
+    })
+    if not isinstance(result, dict) or not all(isinstance(result.get(k), list) for k in ('completed', 'inProgress')):
+        raise HTTPException(503, 'Rozehrané Tajenky se nepodařilo načíst')
+    completed = [row for row in result['completed']
+                 if row.get('mode') == 'tajenka' and row.get('puzzleId') in editions]
+    done = {row['puzzleId'] for row in completed}
+    rows = []
+    for row in result['inProgress']:
+        puzzle_id = row['puzzle_id']
+        puzzle = editions.get(puzzle_id)
+        if not puzzle or puzzle_id in done:
+            continue
+        # The database keeps original answer indices. The playable board
+        # omits short words, including some in older published editions.
+        answers = puzzle['answers']
+        playable = playable_answer_indices('tajenka', answers)
+        progress = row['progress']
+        words = []
+        for word in progress.get('found', []):
+            index = word.get('answerIndex')
+            if index not in playable or answers[index]['path'] != word.get('path'):
+                continue
+            words.append({'answerIndex': playable.index(index), 'word': answers[index]['word'],
+                          'path': word['path'], 'colorIndex': len(words)})
+        if not words and not progress.get('hints'):
+            continue
+        rows.append({
+            'puzzleId': puzzle_id, 'mode': 'tajenka', 'attemptId': row['attempt_id'], 'found': words,
+            'elapsedMs': max(row['elapsed_ms'], progress.get('elapsedMs', 0)),
+            'timingUnverified': not row['verified'], 'calmMode': bool(progress.get('calmMode')),
+            **{k: progress.get(k, 0) for k in ('moves', 'hints', 'wrongAttempts', 'maxHintLevel')},
+        })
+    return {'inProgress': rows, 'completed': completed}
 
 
 def execute(command, actor, puzzle, rpc):
