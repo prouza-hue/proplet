@@ -1,7 +1,6 @@
-"""Validate a successful, released round before asking the ledger for the one-off award."""
+"""Validate released Zápletka rounds. Only /result can request a one-off award."""
 
 import os
-import unicodedata
 from datetime import date
 from typing import Optional
 
@@ -10,6 +9,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt, StrictStr
 
 from backend.zapletka import PACKS, XP, published_on
+from backend.zapletka_progress import (
+    ProgressRoute, ZapletkaSync, published_progress, selected_words, uploads, valid_solution,
+)
 
 
 class ZapletkaResult(BaseModel):
@@ -22,24 +24,7 @@ class ZapletkaResult(BaseModel):
 
 def winning_selection(board: dict, result: ZapletkaResult) -> bool:
     """Check one or more exact cross-word finds and the canonical successful answer."""
-    labels = board.get("forms") or {}
-    if result.solution != board["answer"] and not (result.solution.strip() and labels.get(result.solution)):
-        return False
-    seen = set()
-    for row_index, first, last in result.finds:
-        if row_index in seen or not (0 <= row_index < 4 and 0 <= first < last):
-            return False
-        seen.add(row_index)
-        row = board["rows"][row_index]
-        tokens = unicodedata.normalize("NFC", row[0]).upper().split()
-        indexed = [(ch, i) for i, word in enumerate(tokens) for ch in word if ch.isalpha()]
-        if last >= len(indexed) or indexed[first][1] == indexed[last][1]:
-            return False
-        selected = "".join(ch for ch, _ in indexed[first:last + 1])
-        variants = (board.get("alternatives") or {}).get(str(row_index), [])
-        if selected != row[2] and selected not in variants:
-            return False
-    return True
+    return valid_solution(board, result.solution) and bool(selected_words(board, result.finds))
 
 
 def catalogue(day: date) -> dict:
@@ -50,10 +35,13 @@ def catalogue(day: date) -> dict:
 
 
 def install(ns):
+    def preview():
+        return ns["VERCEL_ENV"] == "preview" or (os.getenv("VERCEL") == "1" and ns["VERCEL_ENV"] != "production")
+
     @ns["app"].post("/api/zapletka/result")
     def complete_zapletka(payload: ZapletkaResult, request: Request,
                           authorization: Optional[str] = Header(default=None)):
-        if ns["VERCEL_ENV"] == "preview" or (os.getenv("VERCEL") == "1" and ns["VERCEL_ENV"] != "production"):
+        if preview():
             raise HTTPException(403, "Tento náhled nepřipisuje XP.")
         ns["enforce_rate_limit"](request, "zapletka_result", limit=120, window_seconds=3600)
         player = ns["auth_player"](authorization)
@@ -76,3 +64,21 @@ def install(ns):
         return JSONResponse({k: receipt[k] for k in (
             "boardId", "newlyGranted", "points", "grantedAt", "monthlyEditionPoints"
         )}, headers={"Cache-Control": "private, no-store"})
+
+    def sync_zapletka(payload: ZapletkaSync, request: Request,
+                      authorization: Optional[str] = Header(default=None)):
+        if preview():
+            raise HTTPException(403, "Tento náhled nesynchronizuje Zápletku.")
+        ns["enforce_rate_limit"](request, "zapletka_progress", limit=900, window_seconds=3600)
+        player = ns["auth_player"](authorization)
+        today = ns["datetime"].now(ns["TZ"]).date()
+        decks = catalogue(today)["decks"]
+        boards = {b["id"]: b for pack in PACKS for b in decks[pack]}
+        result = ns["db_rpc"]("proplet_zapletka_progress_v1", {
+            "p_player": player["id"], "p_rounds": uploads(payload.rounds, boards),
+        })
+        return JSONResponse(published_progress(result, boards, today, ns["TZ"]),
+                            headers={"Cache-Control": "private, no-store"})
+
+    ns["app"].router.add_api_route("/api/zapletka/progress", sync_zapletka,
+                                   methods=["POST"], route_class_override=ProgressRoute)

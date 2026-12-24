@@ -74,8 +74,11 @@
     if (!record(value) || !record(value.solved)) return null;
     const { solved, h, blocked, win, first, guesses, alt, pad, groups, winAt } = value;
     const found = Object.keys(solved).length;
+    const receiptOnly = win && value.receiptOnly === true && !alt && winAt === undefined;
+    const blockedRows = value.blockedRows ?? (blocked === found ? Object.keys(solved).map(Number) : []);
+    if (!indices(blockedRows,4) || blockedRows.length > blocked || blockedRows.some(i => !solved[i])) return null;
     if (typeof win !== 'boolean' || typeof first !== 'boolean' || !integer(guesses) ||
-        !integer(blocked, found) || (!first && (found || guesses)) || (win && (!found || !guesses)) ||
+        !integer(blocked, found) || (!first && (found || guesses)) || (win && !receiptOnly && (!found || !guesses)) ||
         typeof alt !== 'string' || alt.length > 120 || (alt && (!win || /[<>]/.test(alt))) ||
         !Array.isArray(h) || h.length !== 5 || !h.every(n => integer(n, 3)) ||
         !Array.isArray(pad) || pad.length !== 4 || !indices(groups, 4) || groups.some(i => !solved[i])) return null;
@@ -86,7 +89,8 @@
     }
     if (!pad.every((row, i) => indices(row, solved[i]?.length || 0))) return null;
     if (board && alt && alt !== board.answer && !(record(board.forms) && Object.hasOwn(board.forms, alt))) return null;
-    const round = { solved, h, blocked, win, first, guesses, alt, pad, groups };
+    const round = { solved, h, blocked, blockedRows, win, first:first || h.some(Boolean), guesses, alt, pad, groups };
+    if (receiptOnly) round.receiptOnly = true;
     if (winAt !== undefined) {
       if (!win || !record(winAt) || !integer(winAt.found, found) || !winAt.found ||
           winAt.early !== (winAt.found < 4) || typeof winAt.assisted !== 'boolean') return null;
@@ -95,17 +99,7 @@
     return round;
   }
 
-  // A second tab or an account transfer must not undo a find or change the first win.
-  function merge(old, incoming) {
-    if (!old) return incoming;
-    const result = old.win ? old : incoming;
-    const solved = { ...old.solved, ...incoming.solved };
-    return { ...result, solved, first: old.first || incoming.first,
-      h: old.h.map((n, i) => Math.max(n, incoming.h[i])),
-      blocked: Math.max(old.blocked, incoming.blocked), guesses: Math.max(old.guesses, incoming.guesses),
-      groups: incoming.groups, pad: incoming.pad.map((row, i) => incoming.solved[i] ? row : old.pad[i]) };
-  }
-
+  const { merge, ranges } = global.PropletZapletkaSync;
   function progress(owner) {
     const value = read(progressKey(owner));
     const rounds = Object.create(null);
@@ -114,7 +108,14 @@
       if (round) rounds[id] = round;
     }
     const order = Array.isArray(value?.order) ? value.order.filter(id => validId(id) && rounds[id]) : [];
-    return { rounds, order, pack: packs.includes(value?.pack) ? value.pack : null };
+    const revisions = Object.create(null);
+    const pending = new Set(Array.isArray(value?.pending) ? value.pending.filter(id => rounds[id]) : []);
+    for (const [id, round] of Object.entries(rounds)) {
+      if (integer(value?.revisions?.[id]) && value.revisions[id] > 0) revisions[id] = value.revisions[id];
+      // Existing 4.14.4 saves predate server revisions. Import automatically.
+      else if (round.first && !round.receiptOnly) pending.add(id);
+    }
+    return { rounds, order, pack:packs.includes(value?.pack) ? value.pack : null, revisions, pending:[...pending] };
   }
   function summary(owner, data) {
     const saved = progress(owner), unfinished = new Map();
@@ -150,19 +151,35 @@
     const guest = progress('guest');
     if (!guest.pack && !Object.keys(guest.rounds).length) return;
     const target = progress(owner);
-    for (const [id, round] of Object.entries(guest.rounds)) target.rounds[id] = merge(target.rounds[id], round);
+    for (const [id, round] of Object.entries(guest.rounds)) {
+      target.rounds[id] = merge(target.rounds[id], round);
+      if (round.first && !target.pending.includes(id)) target.pending.push(id);
+    }
     target.order = [...new Set([...guest.order, ...target.order])];
     target.pack = guest.pack || target.pack;
     if (write(progressKey(owner), target)) write(progressKey('guest'), null);
   }
   function removeAccount(owner) {
     if (!owner) return;
+    sync.reset();
     write(progressKey(owner), null);
     if (session?.owner === owner) global.nav('daily', { replace: true });
     announce();
   }
 
   const current = run => session === run && run.owner === scope();
+  const sync = global.PropletZapletkaSync.create({
+    profile:() => { try { return global.getProfile?.(); } catch { return null; } },
+    scope, read:progress, roundOf, online:() => navigator.onLine !== false && typeof global.api === 'function',
+    boards:() => available() ? boards(catalogue) : [],
+    api:(path, options) => global.api(path, options),
+    receipt:(owner, value) => global.PropletZapletkaAwards?.restore(owner, value),
+    apply(owner, state) {
+      write(progressKey(owner), state);
+      announce();
+      if (session?.view && current(session)) session.view.refreshProgress?.(bridgeFor(session, catalogue));
+    }
+  });
   function leave(run) {
     if (session !== run) return;
     if (history.state?.screen === 'zapletka' && history.length > 1) history.back();
@@ -176,6 +193,7 @@
       if (!current(run) || !packs.includes(pack) || (id !== null && byId.get(id)?.pack !== pack)) return false;
       const state = progress(run.owner);
       state.pack = pack;
+      let changed = false;
       if (id !== null) {
         const board = byId.get(id), old = roundOf(state.rounds[id], board);
         if (raw !== undefined) {
@@ -184,12 +202,15 @@
           if (round.first && !old?.first) milestones.add('move:' + id);
           if (round.win && !old?.win) milestones.add('win:' + id);
           state.rounds[id] = merge(old, round);
+          changed = round.first && JSON.stringify(old) !== JSON.stringify(state.rounds[id]);
+          if (changed && !state.pending.includes(id)) state.pending.push(id);
         }
         if (state.rounds[id]?.first && !state.rounds[id].win) {
           state.order = [id, ...state.order.filter(key => key !== id)];
         }
       }
       const stored = write(progressKey(run.owner), state);
+      if (changed) sync.sync('save');
       announce();
       return stored;
     }
@@ -208,12 +229,8 @@
         if (!round?.win) return;
         // Only the chosen letter ranges and a curated label are sent. There
         // is no free-form input, guest id, client time or XP amount in a claim.
-        const finds = Object.entries(round.solved).map(([row, word]) => {
-          const line = board.rows[row][0].normalize('NFC').toUpperCase().replace(/[^\p{L}]/gu,'');
-          const start = line.indexOf(word);
-          return [Number(row), start, start + word.length - 1];
-        });
-        if (finds.length && finds.every(([, start]) => start >= 0)) {
+        const finds = ranges(board, round.solved);
+        if (finds?.length && !round.receiptOnly) {
           global.PropletZapletkaAwards.record(run.owner, { boardId: id, finds, solution: round.alt || board.answer });
         }
       },
@@ -250,6 +267,14 @@
   function render(run) {
     if (!current(run) || run.view) return;
     if (!available() || !run.owner) return fallback(run, !!pending, catalogue?.next);
+    if (sync.signedIn() && navigator.onLine !== false && !run.refreshed) {
+      if (!run.waiting) {
+        run.waiting = true;
+        fallback(run, true);
+        sync.sync().finally(() => { run.refreshed = true; render(run); });
+      }
+      return;
+    }
     try {
       host.scrollTop = 0;
       run.view = global.PropletZapletkaView.mount(host, catalogue, bridgeFor(run, catalogue));
@@ -278,6 +303,7 @@
         session.view.updateCatalogue?.(data, bridgeFor(session, data));
       }
       write(cacheKey, data.available ? data : null);
+      if (data.available) sync.sync();
     }).catch(() => { /* Preserve the last published catalogue on network failure. */ }).finally(() => {
       clearTimeout(timeout);
       pending = null;
@@ -337,19 +363,27 @@
     adoptGuest, removeAccount
   };
   document.addEventListener('proplet:screen-changed', event => syncScreen(event.detail.screen));
-  document.addEventListener('proplet:account-changed', ownerChanged);
+  function userChanged() {
+    sync.reset();
+    ownerChanged();
+    sync.sync();
+  }
+  document.addEventListener('proplet:account-changed', userChanged);
+  document.addEventListener('proplet:ready', () => sync.sync());
   document.addEventListener('proplet:zapletka-award', event => {
     if (session?.view && session.owner === event.detail?.owner && current(session)) {
       session.view.refreshAward?.(event.detail.boardId);
     }
   });
   global.addEventListener('storage', event => {
-    if (event.key === null || event.key === 'proplet-v2-profile') ownerChanged();
+    if (event.key === null || event.key === 'proplet-v2-profile') userChanged();
     if (event.key === null || event.key === progressKey(scope())) {
       // Another tab may have deleted the account just before the profile key changes.
       if (event.newValue === null) {
         volatile.delete(progressKey(scope()));
         if (session) global.nav('daily', { replace: true });
+      } else if (session?.view && current(session) && available()) {
+        session.view.refreshProgress?.(bridgeFor(session, catalogue));
       }
       announce();
     }
@@ -357,11 +391,13 @@
   function resume() {
     ownerChanged();
     refresh();
+    sync.sync();
     scheduleMidnight();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) resume(); });
   global.addEventListener('pageshow', event => { if (event.persisted) resume(); });
-  global.addEventListener('online', () => refresh(true));
+  global.addEventListener('focus', () => { if (!document.hidden) sync.sync(); });
+  global.addEventListener('online', () => { sync.sync('online'); refresh(true); });
   refresh();
   scheduleMidnight();
 })(globalThis);
