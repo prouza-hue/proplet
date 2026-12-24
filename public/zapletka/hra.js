@@ -44,7 +44,7 @@ const helpIcon='<img class="mini" src="/assets/hints/printshop/gentle-v1.webp" a
 const packs={easy:'Na pohodu',hard:'Pro pokročilé',master:'Pro mistry'};
 const rewardFor=board=>({easy:100,hard:150,master:200})[board.pack];
 const eligibleForDecember=board=>board.published>='2026-12-24'&&board.published<='2026-12-31'&&catalogue.serverToday<='2026-12-31'&&board.editionPoints!==0;
-const fresh=()=>({solved:{},h:[0,0,0,0,0],blocked:0,win:false,first:false,guesses:0,alt:'',pad:[[],[],[],[]],groups:[]});
+const fresh=()=>({solved:{},h:[0,0,0,0,0],blocked:0,blockedRows:[],win:false,first:false,guesses:0,alt:'',pad:[[],[],[],[]],groups:[]});
 const dateLabel=s=>s.split('-').reverse().slice(0,2).map(p=>Number(p)+'.').join(' ');
 let db,editions,pack,hard,master,storageOK=true;
 let index=-1,g,E,mode='menu',pending=null,drag=null,feedback=null,clock,zoom=-1,tutorial=false;
@@ -58,7 +58,7 @@ loadSet(bridge.initialPack);
 function save(){
  if(index<0||signal.aborted)return;
  storageOK=bridge.save(E.id,pack,g)!==false;
- if(!storageOK)alertText('Postup zůstane jen do zavření hry.')
+ if(!storageOK)alertText(bridge.isGuest()?'Postup zůstane jen do zavření hry.':'Prohlížeč nemůže uložit místní kopii.')
 }
 const count=()=>Object.keys(g.solved).length,canTry=()=>!g.win&&(count()===4||count()>g.blocked);
 function record(event,props={}){
@@ -105,7 +105,7 @@ function home(){
  const tile=i=>{
   const e=editions[i],s=games[i],done=Object.keys(s.solved).length;
   const note=s.win?'Vyřešeno':s.first?'Rozehráno':!launch&&e.published===catalogue.latest?'Nová partie':'Hrát';
-  return btn('go:'+i,`<span class="stamp">${ico(e.symbol,29)}<b>${i+1}</b></span><span class="cardtext"><strong>${e.title}</strong><span>${note}${s.first?' · '+done+'/4':''}${s.win?'':' · '+rewardFor(e)+' XP'}</span></span>${ico(s.win?'check':'next',19)}`,'edition e'+i%6+(s.win?' complete':''))
+  return btn('go:'+i,`<span class="stamp">${ico(e.symbol,29)}<b>${i+1}</b></span><span class="cardtext"><strong>${e.title}</strong><span>${note}${s.first&&(!s.receiptOnly||done)?' · '+done+'/4':''}${s.win?'':' · '+rewardFor(e)+' XP'}</span></span>${ico(s.win?'check':'next',19)}`,'edition e'+i%6+(s.win?' complete':''))
  };
  $('#main').innerHTML=`<section class="hero"><div class="itext"><h1 tabindex="-1">Zápletka</h1>
  <p>${done?(games.every(x=>Object.keys(x.solved).length===4)?'V téhle sadě jsi našel všechno!':'Všechny hádanky v téhle sadě už máš. Zbývající slova jsou pro radost.'):intro}</p>
@@ -113,7 +113,7 @@ function home(){
  <div class="pack" role="group" aria-label="Obtížnost">${Object.entries(packs).map(([k,name])=>`<button data-act="${k}" aria-pressed="${pack===k}" ${catalogue.decks[k].length?'':'disabled'}>${name}${k===newLevel&&k!==pack?'<span class="new-edition">Nová<span class="sr"> partie</span></span>':''}</button>`).join('')}</div>
  <div class="shelf"><h2>Přehled partií</h2><span>Vyřešeno ${wins} ${[4,6,7].includes(games.length)?'ze':'z'} ${games.length}</span></div>
  <div class="editions">${order.map(tile).join('')}</div>
- <div class="privacy"><span>${storageOK?'Postup se ukládá v tomto prohlížeči.':'Prohlížeč nemůže uložit postup.'}</span>
+ <div class="privacy"><span>${!storageOK?'Prohlížeč nemůže uložit místní kopii.':bridge.isGuest()?'Postup se ukládá v tomto prohlížeči. Přihlas se a můžeš pokračovat i jinde.':navigator.onLine===false?'Po připojení se postup uloží na účet.':'Postup se ukládá na tvůj účet.'}</span>
  ${catalogue.next?`<span>Další Zápletka ${dateLabel(catalogue.next)}</span>`:''}</div>`;
  focusPage()
 }
@@ -298,7 +298,7 @@ function adjust(edge,dx){
 function help(i,more=false){
  close();feedback=null;renderResponse();
  const row=E.rows[i];
- if(!g.h[i]||more){g.h[i]=Math.min(3,g.h[i]+1);record('hint')}
+ if(!g.h[i]||more){if(!g.win)firstMove();g.h[i]=Math.min(3,g.h[i]+1);record('hint')}
  const stepLength=()=>row[2].length===3?'Má tři písmena.':row[2].length===4?'Má čtyři písmena.':'Má '+row[2].length+' písmen.';
  const start=()=> 'Začni na „'+row[2][0]+'“ ve slově „'+startsIn(row[0],row[2])+'“.';
  const steps=i===4?(hard?E.hints:[...E.hints.slice(0,2),'Odpověď je schovaná i v téhle větě. '+E.hints[2]]):master?['K téhle větě patří stopa „'+row[1].replace(/\.$/,'')+'“.',row[3],stepLength()+' '+start()]:[
@@ -323,7 +323,7 @@ function checkAnswer(v){
    g.guesses++;g.win=true;g.alt=answer.label||'';
    record('win',{found:count(),assisted:g.h.some(Boolean),early:count()<4});result(true);return
  }
- g.guesses++;g.blocked=count();record('guess');
+ g.guesses++;g.blocked=count();g.blockedRows=Object.keys(g.solved).map(Number);record('guess');
  if(count()===4)fail('Tohle nesedí ke všem slovům. Zkus to znovu, pokusy máš neomezené.');
  else{$('#final').innerHTML=panel();alertText('Další slovo ti otevře nový pokus.')}
 }
@@ -519,6 +519,39 @@ listen('keydown',e=>{
  else home();
  return {
   refreshAward(id){if(mode==='result'&&E?.id===id)showAward()},
+  refreshProgress(nextBridge){
+   if(signal.aborted)return;
+   bridge=nextBridge;
+   const y=host.scrollTop,previous=surface.activeElement?.dataset.act;
+   if(mode==='menu'){
+    loadSet(pack);
+    if(!$('#pop').open){
+     home();host.scrollTop=y;
+     if(previous)root.querySelector('[data-act="'+previous+'"]')?.focus({preventScroll:true});
+    }
+    return;
+   }
+   for(const [i,edition] of editions.entries()){
+    const updated=bridge.read(edition.id);
+    if(updated)db.rounds[i]=updated;
+   }
+   const next=db.rounds[index];
+   if(!next||JSON.stringify(g)===JSON.stringify(next))return;
+   const won=g.win;
+   // An account refresh must not discard a tip that is being typed. Keep it
+   // only in this page, and only while this attempt is still open.
+   const field=$('#answer'),draft=field?.value,focused=field&&surface.activeElement===field;
+   const selection=focused?[field.selectionStart,field.selectionEnd]:null;
+   g=next;
+   if(g.win&&(!won||mode==='result')){result(false);return}
+   pending=drag=feedback=null;hideGlass();
+   draw();host.scrollTop=y;
+   const restored=$('#answer');
+   if(restored&&draft!==undefined){
+    restored.value=draft;
+    if(focused){restored.focus({preventScroll:true});restored.setSelectionRange(...selection)}
+   }
+  },
   updateCatalogue(data,nextBridge){
    if(signal.aborted||!data?.available)return;
    refreshed={data,bridge:nextBridge};

@@ -6,8 +6,10 @@ PATH = "/api/zapletka"
 def normalize_zapletka_routes(routes):
     routes = list(routes)
     added = [r for r in routes if r[0] == PATH or r[0].startswith(PATH + "/")]
-    assert sorted(added) == [(PATH, ("GET",), "zapletka"), (PATH + "/result", ("POST",), "complete_zapletka")], added
-    return [r for r in routes if r[0] not in {PATH, PATH + "/result"}]
+    assert sorted(added) == [(PATH, ("GET",), "zapletka"),
+                             (PATH + "/progress", ("POST",), "sync_zapletka"),
+                             (PATH + "/result", ("POST",), "complete_zapletka")], added
+    return [r for r in routes if r not in added]
 
 
 def normalize_zapletka_calendar(contract):
@@ -21,6 +23,23 @@ def normalize_zapletka_calendar(contract):
         "200": {"description": "Successful Response", "content": {"application/json": {"schema": {}}}},
     }
     del contract["paths"][PATH]
+    sync = contract["paths"].pop(PATH + "/progress")
+    assert set(sync) == {"post"}
+    operation = sync["post"]
+    assert operation["operationId"] == "sync_zapletka_api_zapletka_progress_post"
+    assert [(p["name"], p["in"]) for p in operation["parameters"]] == [("authorization", "header")]
+    body = operation["requestBody"]
+    assert body["required"] and body["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/ZapletkaSync"}
+    models = contract["components"]["schemas"]
+    batch, state, win = (models.pop(n) for n in ("ZapletkaSync", "ZapletkaSave", "ZapletkaWinAt"))
+    assert all(m["additionalProperties"] is False for m in [batch, state, win])
+    assert batch["required"] == list(batch["properties"]) == ["rounds"]
+    assert batch["properties"]["rounds"]["maxItems"] == 32
+    assert batch["properties"]["rounds"]["items"] == {"$ref": "#/components/schemas/ZapletkaSave"}
+    assert set(state["required"]) == {"boardId", "revision", "finds", "h", "blocked", "blockedRows", "guesses", "pad", "groups"}
+    assert set(state["properties"]) == set(state["required"]) | {"solution", "winAt"}
+    assert state["properties"]["finds"]["maxItems"] == 4
+    assert set(win["required"]) == set(win["properties"]) == {"early", "found", "assisted"}
     claim = contract["paths"].pop(PATH + "/result")
     assert set(claim) == {"post"}
     post = claim["post"]

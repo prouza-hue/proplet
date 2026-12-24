@@ -95,6 +95,16 @@
     const row = load(owner, boardId);
     return !row || row.state === 'confirmed' ? row : { state: row.state };
   }
+  // Only a server receipt may mark a win from another device as paid.
+  function restore(owner, value) {
+    if (!validId(owner) || owner === 'guest' || owner !== scope() || !validId(value?.boardId)) return false;
+    const receipt = receiptOf(value, value.boardId);
+    if (!receipt || receipt.newlyGranted) return false;
+    if (load(owner, receipt.boardId)?.state !== 'confirmed') {
+      write(owner, receipt.boardId, { state:'confirmed', receipt });
+    }
+    return true;
+  }
   function record(owner, value) {
     const proof = proofOf(value);
     if (!proof || !validId(owner) || owner !== scope()) return null;
@@ -225,7 +235,7 @@
     return job.promise;
   }
 
-  window.PropletZapletkaAwards = { record, read, adoptGuest, removeAccount, flush };
+  window.PropletZapletkaAwards = { record, read, restore, adoptGuest, removeAccount, flush };
   for (const event of ['proplet:ready', 'proplet:account-changed']) document.addEventListener(event, flush);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) flush(); });
   window.addEventListener('online', flush);
