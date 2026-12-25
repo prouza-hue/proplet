@@ -43,6 +43,20 @@ def main():
    grant select on public.account_rewards to service_role;""")
    c.execute((ROOT/'supabase/migrations/20261124210000_pet_otisku.sql').read_text(encoding='utf8'))
    c.execute((ROOT/'supabase/migrations/20261126080000_monthly_gift_editions.sql').read_text(encoding='utf8'))
+   c.execute((ROOT/'supabase/migrations/20261225101047_patron_account_delete_preferences.sql').read_text(encoding='utf8'))
+  # Account deletion must remove only its own offer timing and preferences.
+  # These unseeded synthetic players have never created a receipt or payment.
+  deleting,retained=(str(uuid4()) for _ in range(2))
+  for pid in (deleting,retained):
+   c.execute("insert into public.players(id,name,family_code,token_hash) values(%s,%s,'patron-test',%s)",(pid,'Delete SQL '+pid[:8],secrets.token_hex(32)))
+   c.execute("insert into proplet_private.patron_first_seen(player_id) values(%s)",(pid,))
+   c.execute("insert into proplet_private.patron_preferences(player_id,offers_disabled) values(%s,true)",(pid,))
+  assert c.execute("delete from public.players where id=%s returning id",(deleting,)).fetchone() is not None
+  for table in ('patron_first_seen','patron_preferences'):
+   rows=c.execute(sql.SQL("select player_id::text from proplet_private.{} where player_id in (%s,%s)").format(sql.Identifier(table)),(deleting,retained)).fetchall()
+   assert rows==[(retained,)], (table,rows)
+  assert c.execute("select 1 from public.players where id=%s",(retained,)).fetchone() is not None
+  c.execute("delete from public.players where id=%s",(retained,))
   ids=[str(uuid4()) for _ in range(4)];player,other,balanced,admin=ids
   for index,pid in enumerate(ids):c.execute('insert into public.players(id,name,family_code,token_hash,support_mode,public_rankings) values(%s,%s,%s,%s,%s,true)',(pid,'Patron SQL '+str(index),'patron-test',secrets.token_hex(32),'younger' if pid==balanced else 'none'))
   # Use the existing schema's required admin columns, if present.
