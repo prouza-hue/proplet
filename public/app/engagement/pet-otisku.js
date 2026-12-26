@@ -2,7 +2,25 @@
 (() => {
   'use strict';
   const november = '2026-11', december = '2026-12';
-  const editions = [november, december]; // Append only released, playable sets.
+  const january = '2027-01';
+  const letters = {
+    [november]: {
+      title:'Pět desek do vlastních rukou', month:'listopadového', askTitle:'Pomůžete s listopadovým provozem?',
+      gift:'Děkuju, že podporujete Proplet. Tentokrát posílám něco já Vám. V obálce je pět desek. Až na ně budete mít chuť, najdete je i na kartě Hrát.',
+      ask:'Pokud se chcete přidat, budu rád. Pro každého podporovatele jsem připravil pět speciálních desek.'
+    },
+    [december]: {
+      title:'Ještě jeden plech', month:'prosincového', askTitle:'Pomůžete s prosincovým provozem?',
+      gift:'Děkuju, že pomáháte držet Proplet v chodu. Z prvního plechu jsem pro Vás schoval pět kousků. Najdete je i na kartě Hrát.',
+      ask:'Pokud chcete přispět na provoz Propletu, budu rád. Z prvního plechu jsem pro Vás schoval pět kousků.'
+    },
+    [january]: {
+      title:'Kdo prošel zahradou?', month:'lednového', askTitle:'Pomůžete s lednovým provozem?',
+      gift:'Děkuju, že pomáháte držet Proplet v chodu. Ráno jsem otevřel branku a ve sněhu našel stopy. Schoval jsem pro Vás pět desek. Vezmete to po stopách?',
+      ask:'Pokud chcete přispět na provoz Propletu, budu rád. Jako poděkování jsem pro Vás připravil pět desek ze zasněžené zahrady.'
+    }
+  };
+  const editions = Object.keys(letters); // Append only released, playable sets.
   const params = new URLSearchParams(location.search);
   const mode = params.get('pet_otisku');
   const preview = window.PROPLET_RUNTIME_META?.environment === 'preview' && ['dar', 'prosba'].includes(mode);
@@ -60,9 +78,8 @@
     displayedAmount = amount;
     const sum = document.createElement('strong');
     sum.textContent = crown.format(amount) + ' Kč';
-    copy.replaceChildren(month === december ? 'Do prosincového cíle zbývá ' : 'Do listopadového cíle zbývá ', sum,
-      month === december ? '. Pokud chcete přispět na provoz Propletu, budu rád. Z prvního plechu jsem pro Vás schoval pět kousků.' :
-        '. Pokud se chcete přidat, budu rád. Pro každého podporovatele jsem připravil pět speciálních desek.');
+    const letter = letters[month];
+    copy.replaceChildren('Do ' + letter.month + ' cíle zbývá ', sum, '. ' + letter.ask);
   }
   async function refresh() {
     const edition = dataMonth(), owner = account();
@@ -90,13 +107,10 @@
     dialog.querySelector('[role=status]').textContent = '';
     dialog.querySelector('[data-letter-preview]').hidden = !preview;
     action.disabled = false;
-    title.textContent = type === 'gift' ? (month === december ? 'Ještě jeden plech' : 'Pět desek do vlastních rukou') :
-      (month === december ? 'Pomůžete s prosincovým provozem?' : 'Pomůžete s listopadovým provozem?');
-    if (type === 'gift') {
-      copy.textContent = month === december ?
-        'Děkuju, že pomáháte držet Proplet v chodu. Z prvního plechu jsem pro Vás schoval pět kousků. Najdete je i na kartě Hrát.' :
-        'Děkuju, že podporujete Proplet. Tentokrát posílám něco já Vám. V obálce je pět desek. Až na ně budete mít chuť, najdete je i na kartě Hrát.';
-    } else renderAsk(amount);
+    const letter = letters[month];
+    title.textContent = type === 'gift' ? letter.title : letter.askTitle;
+    if (type === 'gift') copy.textContent = letter.gift;
+    else renderAsk(amount);
     action.textContent = type === 'gift' ? 'Rozbalit dárek' : 'Přispět na Proplet';
     closeButton.textContent = type === 'gift' ? 'Později' : 'Teď ne';
     if (!dialog.open) dialog.showModal();

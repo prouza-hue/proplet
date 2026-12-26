@@ -1,4 +1,4 @@
-const APP_PREVIEW_RELEASE='proplet-v4.14.6-zpoll4146r1';
+const APP_PREVIEW_RELEASE='proplet-v4.14.7-giftjan1';
 const APP_VERSION=window.PROPLET_RUNTIME_META?.version||'0.0.0';
 function resetReloadEntry(){
  if(globalThis.performance?.getEntriesByType?.('navigation')?.[0]?.type!=='reload')return;

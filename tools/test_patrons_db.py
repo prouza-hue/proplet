@@ -44,6 +44,7 @@ def main():
    c.execute((ROOT/'supabase/migrations/20261124210000_pet_otisku.sql').read_text(encoding='utf8'))
    c.execute((ROOT/'supabase/migrations/20261126080000_monthly_gift_editions.sql').read_text(encoding='utf8'))
    c.execute((ROOT/'supabase/migrations/20261225101047_patron_account_delete_preferences.sql').read_text(encoding='utf8'))
+   c.execute((ROOT/'supabase/migrations/20261226080000_january_gift_edition.sql').read_text(encoding='utf8'))
   # Account deletion must remove only its own offer timing and preferences.
   # These unseeded synthetic players have never created a receipt or payment.
   deleting,retained=(str(uuid4()) for _ in range(2))

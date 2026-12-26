@@ -13,6 +13,11 @@
       title: 'Ještě jeden plech', finale: 'NÁŠUP',
       thanks: 'Když zbude poslední linecké, každý ho nabízí tomu druhému. Já ho dneska nabízím Vám. Děkuju, že Proplet může mít další rok.',
       bank: '/app/content/2026-12.json?v=2', api: '/api/gift-editions/2026-12', storage: '2026-12-r2'
+    }],
+    ['2027-01', {
+      title: 'Kdo prošel zahradou?', finale: 'VEVERKA',
+      thanks: 'Kocour za oknem ji viděl. Nám nechala pod smrkem okousanou šišku. Děkuju, že jste se mnou šli po stopách.',
+      bank: '/app/content/2027-01.json?v=1', api: '/api/gift-editions/2027-01', storage: '2027-01'
     }]
   ]);
   const banks = new Map();
