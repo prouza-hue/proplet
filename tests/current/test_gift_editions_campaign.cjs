@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const source = fs.readFileSync('public/app/engagement/pet-otisku.js', 'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
-function environment({date='2026-12-25T09:00:00Z', prior=1, donor=false, signed=true, shared}={}) {
+function environment({date='2026-12-25T09:00:00Z', prior=1, donor=false, signed=true, owned=['2026-11','2026-12'], shared}={}) {
   let now = Date.parse(date);
   class Clock extends Date {
     constructor(...args) { super(...(args.length ? args : [now])); }
@@ -23,7 +23,7 @@ function environment({date='2026-12-25T09:00:00Z', prior=1, donor=false, signed=
     });
     return nodes.get(key);
   }
-  const state = {eligible:donor, remainingCzk:680, askActive:!donor, pending:false, editions:donor?['2026-11','2026-12']:[]};
+  const state = {eligible:donor, remainingCzk:680, askActive:!donor, pending:false, editions:donor?owned:[]};
   const model = {enabled:true, authenticated:signed, offersDisabled:false, paid:false};
   const entries = new Map(), store = new Map();
   const context = {
@@ -108,10 +108,26 @@ async function main() {
   assert.equal(gift.clients[0].edition,'2026-12');
   gift.handlers.get('#otiskyEntry:click')();
   assert.deepEqual(Array.from(gift.clients[1].editions),['2026-11','2026-12']);
-  const archive=environment({date:'2027-01-01T08:00:00Z',donor:true}); await flush();
+  const januaryGift=environment({date:'2026-12-31T23:00:00Z',donor:true}); await flush();
+  assert.equal(januaryGift.can('gift'),true);
+  await januaryGift.show('gift');
+  assert.equal(januaryGift.node('h2').textContent,'Kdo prošel zahradou?');
+  await januaryGift.handlers.get('[data-letter-action]:click')();
+  assert.equal(januaryGift.clients[0].edition,'2027-01');
+  for (const [date, eligible] of [['2027-01-24T22:59:59Z',false],['2027-01-24T23:00:00Z',true]]) {
+    const january=environment({date}); await flush(); january.finish(); january.manualReturn(); await flush();
+    assert.equal(january.can('ask'),eligible);
+    if (eligible) {
+      await january.show('ask');
+      assert.match(january.node('[data-letter-copy]').textContent,/lednového cíle zbývá 680 Kč/);
+      january.date('2027-01-31T23:00:00Z'); january.timers.clock(); await flush();
+      assert.equal(january.dialog.open,false);
+    }
+  }
+  const archive=environment({date:'2027-02-01T08:00:00Z',donor:true,owned:['2026-11','2026-12','2027-01']}); await flush();
   assert.equal(archive.can('gift'),false);
   archive.handlers.get('#otiskyEntry:click')();
-  assert.deepEqual(Array.from(archive.clients[0].editions),['2026-11','2026-12']);
+  assert.deepEqual(Array.from(archive.clients[0].editions),archive.state.editions);
   const click=environment(); await flush(); click.finish(); click.manualReturn(); await flush(); await click.show('ask');
   click.state.remainingCzk=250; await click.handlers.get('[data-letter-action]:click')();
   assert.equal(click.dialog.open,true); assert.match(click.node('[data-letter-copy]').textContent,/250 Kč/);

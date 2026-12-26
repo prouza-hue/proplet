@@ -32,8 +32,9 @@ def solutions():
 def edition_solutions(edition):
     if edition == "2026-11":
         return solutions()
-    if edition == "2026-12":
-        return json.loads((SOLUTION_FILE.parent / "gift_2026_12_solutions.json").read_text(encoding="utf8"))
+    if edition in {"2026-12", "2027-01"}:
+        name = f"gift_{edition.replace('-', '_')}_solutions.json"
+        return json.loads((SOLUTION_FILE.parent / name).read_text(encoding="utf8"))
     raise HTTPException(404, "Tato edice není dostupná.")
 
 

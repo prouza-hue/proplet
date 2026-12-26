@@ -148,5 +148,18 @@ def monthly_acceptance(client, headers, unpaid, opts, owner):
         assert not state(unpaid)["eligible"]
         # A December bank transfer confirmed after the calendar flips belongs to December.
         bank_receipt(db,intent["id"],99,"2026-12-31")
-        assert state(unpaid)["editions"] == ["2026-12"] and not claim(unpaid,"gift")
+        assert state(unpaid)["editions"] == ["2027-01", "2026-12"] and not claim(unpaid,"gift")
+        december_finish = finish(1).json()
+        assert december_finish["awardedXp"] == 0
+        path = "/api/gift-editions/2027-01"
+        boards = json.loads((Path(__file__).resolve().parents[1] / "public/app/content/2027-01.json").read_text())["boards"]
+        assert state(headers)["completed"] == []
+        assert race(lambda: claim(headers, "gift")) == [False, True]
+        before = xp(db)
+        regular = db.execute("select count(*) from public.results where player_id=%s", (owner,)).fetchone()
+        assert race(lambda: finish(1).json()["awardedXp"]) == [0, 300]
+        for n in range(2, 6):
+            assert finish(n).json()["awardedXp"] == 300
+        assert finish(4).json()["awardedXp"] == 0 and xp(db) == before + 1500
+        assert regular == db.execute("select count(*) from public.results where player_id=%s", (owner,)).fetchone()
     print("PASS monthly series: release boundary, two-device awards/receipts, archive, late bank date, opt-out, pending and meter.")

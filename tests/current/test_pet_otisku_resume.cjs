@@ -149,5 +149,22 @@ async function run() {
       assert.match(JSON.stringify(result),/Pavel/);
     }
   }
+  const january='2027-01';
+  assert.deepEqual(Array.from(gift.previewCompleted(january)),[]);
+  for (let n=1;n<=5;n++) {
+    await gift.open({edition:january,preview:true});
+    const game=context.currentGame;
+    assert.equal(game.otisky.board,n);
+    game.found=game.puzzle.answers.map(item);
+    await gift.finish(game);
+    const result=await overview(january);
+    if(n<5) assert.doesNotMatch(JSON.stringify(result),/VEVERKA|okousanou šišku|otisky-sign/i);
+    else {
+      assert.equal(result.children[0].textContent,'VEVERKA');
+      assert.match(JSON.stringify(result),/Pavel/);
+    }
+  }
+  assert.deepEqual(Array.from(gift.previewCompleted(december)),[1,2,3,4,5]);
+
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
