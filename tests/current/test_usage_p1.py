@@ -91,11 +91,45 @@ with (
             assert [r["id"] for r in rows] == [e["id"] for e in expected_rows]
             assert all(datetime.fromisoformat(r["created_at"]) == datetime.fromisoformat(event_time) for r in rows)
 
+    # Only an exact provider JWT timing rejection can replay a queued write.
+    # A single and a batch request must reuse the identical database payload.
+    for path, data, headers in (
+        ("/api/product-events", {"events": events}, {}),
+        ("/api/product-event", {"event_type": events[0]["event_type"]},
+         {"X-Proplet-Event-ID": events[0]["id"], "X-Proplet-Event-Time": event_time}),
+    ):
+        for code in ("PGRST301", "PGRST303"):
+            timing_error = httpx.Response(401, json={"code": code, "message": "JWT issued at future"})
+            for second, expected in (
+                (httpx.Response(201), 200),
+                (timing_error, 503),
+                (httpx.ConnectError("second attempt lost"), 503),
+            ):
+                db.request.reset_mock()
+                db.request.side_effect = [timing_error, second]
+                with patch("backend.db.time.sleep") as pause:
+                    reply = client.post(path, json=data, headers=headers)
+                assert reply.status_code == expected, (path, code, reply.text)
+                assert db.request.call_count == 2
+                assert db.request.call_args_list[0] == db.request.call_args_list[1]
+                pause.assert_called_once_with(1.0)
+                db.request.side_effect = None
+
+    # An unrelated or malformed 401 must still return 503 without retrying.
+    db.request.reset_mock()
+    db.request.return_value = httpx.Response(401, json={"code": "PGRST303", "message": "JWT expired"})
+    with patch("backend.db.time.sleep") as pause:
+        assert client.post("/api/product-events", json={"events": events}).status_code == 503
+    db.request.assert_called_once()
+    pause.assert_not_called()
+
     # Legacy clients without a stable ID cannot safely replay an event.
     db.request.reset_mock()
-    db.request.return_value = httpx.Response(401)
-    assert client.post("/api/product-event", json={"event_type": "app_open"}).status_code == 400
+    db.request.return_value = httpx.Response(401, json={"code": "PGRST303", "message": "JWT issued at future"})
+    with patch("backend.db.time.sleep") as pause:
+        assert client.post("/api/product-event", json={"event_type": "app_open"}).status_code == 400
     db.request.assert_called_once()
+    pause.assert_not_called()
 
 
 checkpoint_calls = []

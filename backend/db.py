@@ -97,6 +97,18 @@ def db_request(
     def send():
         return client.request(method, url, params=params, json=body, headers=headers)
 
+    # Only the existing UUID-backed queue paths request duplicate suppression.
+    queued_event_write = (
+        method == "POST"
+        and table == "product_events"
+        and "resolution=ignore-duplicates" in (prefer or "").split(",")
+    )
+    event_rows = body if isinstance(body, list) else [body]
+    stable_event_ids = queued_event_write and bool(event_rows) and all(
+        isinstance(row, dict) and isinstance(row.get("id"), str) and bool(row["id"])
+        for row in event_rows
+    )
+
     retried = False
     try:
         response = send()
@@ -118,7 +130,7 @@ def db_request(
             response = send()
         except httpx.HTTPError as exc:
             raise HTTPException(503, "Databáze je momentálně nedostupná") from exc
-    if method == "GET" and not retried and response.status_code == 401:
+    if (method == "GET" or (queued_event_write and stable_event_ids)) and not retried and response.status_code == 401:
         try:
             auth_error = response.json()
         except Exception:
@@ -131,9 +143,11 @@ def db_request(
         ):
             # Opaque secret keys are exchanged for a JWT by Supabase's gateway.
             # PostgREST can briefly validate that token against a stale clock.
-            # Retry this rejected read once, without modifying credentials or
-            # replaying writes. Keep the pooled connection that reached it.
-            logger.warning("Supabase read JWT timing retry table=%s status=401", table)
+            # Retry once on the same connection without changing credentials.
+            # The only eligible write carries stable event IDs and an explicit
+            # duplicate-ignore preference; an ambiguous write failure is never retried.
+            logger.warning("Supabase %s JWT timing retry table=%s status=401",
+                           "read" if method == "GET" else "queued event", table)
             time.sleep(1.0)
             try:
                 response = send()
@@ -157,13 +171,8 @@ def db_request(
             raise HTTPException(409, "Konflikt při ukládání dat")
         # A PostgREST 401 here concerns our database credentials, not the
         # player's event. Keep UUID-backed events queued for later delivery
-        # instead of returning 400 (discard). Never replay a write here.
-        queued_event_unavailable = (
-            method == "POST"
-            and table == "product_events"
-            and response.status_code in {401, 408, 429}
-            and "resolution=ignore-duplicates" in (prefer or "").split(",")
-        )
+        # instead of returning 400 (discard), even after a failed timing retry.
+        queued_event_unavailable = queued_event_write and response.status_code in {401, 408, 429}
         if response.status_code >= 500 or queued_event_unavailable:
             raise HTTPException(503, "Databáze je momentálně nedostupná")
         raise HTTPException(400, "Data se nepodařilo zpracovat")
